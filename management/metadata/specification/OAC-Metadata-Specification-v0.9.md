@@ -34,7 +34,6 @@ This document is a Draft specification. Contents are subject to revision by the 
    - 7.2 oac_metadata Object
    - 7.3 files Object
    - 7.4 File Descriptor Object
-   - 7.5 Vendor-Defined Roles
 8. Metadata Retrieval and Validation
    - 8.1 Retrieval Sequence
    - 8.2 Validation Requirements
@@ -43,7 +42,7 @@ This document is a Draft specification. Contents are subject to revision by the 
    - 9.1 OAC Implementation Requirements
    - 9.2 Upstream Management Controller Requirements
 
-Annex A (informative) -- Example OAC Metadata Documents
+Annex A (informative) -- Example OAC Metadata Document
 Annex B (informative) -- PLDM Protocol Field Value Reference
 
 ---
@@ -97,7 +96,7 @@ The following documents are normative references for this specification. For dat
 
 **OAC Metadata file** — the JSON document defined by this specification, enumerating the management files an OAC exposes.
 
-**File role** — the key under which a management file appears in the `files` object. The OCP-defined roles are `cid`, `scdd`, and `scda`.
+**File role** — the key under which a management file appears in the `files` object. This specification defines three, `cid`, `scdd`, and `scda`, and defines no mechanism by which an implementation may add a fourth.
 
 **File Descriptor PDR** — the Platform Descriptor Record defined in DSP0248 that describes a device file, carrying among other fields the `FileIdentifier` and `FileName` of that file.
 
@@ -119,7 +118,6 @@ The following documents are normative references for this specification. For dat
 | MCTP | Management Component Transport Protocol |
 | OAC | Open Adapter Card |
 | PDR | Platform Descriptor Record |
-| PEN | Private Enterprise Number (IANA) |
 | PLDM | Platform Level Data Model |
 | SCD | Slot Configuration Data |
 | SCDA | Slot Configuration Assignment |
@@ -131,9 +129,11 @@ The following documents are normative references for this specification. For dat
 
 ### 5.1 Purpose
 
-The OAC Metadata file carries a mapping from file role to the pair of values needed to open that file, and two revision declarations that let a controller judge what it is holding before it opens anything. It carries no connector data, no power data, and no configuration data, and an implementation shall not place such data in it. Its sole function is indirection, and the value of that indirection is extensibility — a management file role can be added to the OAC model without reserving a new `FileName` in a specification and without a controller needing to know the name in advance.
+The OAC Metadata file carries a mapping from file role to the pair of values needed to open that file, and two revision declarations that let a controller judge what it is holding before it opens anything. It carries no connector data, no power data, and no configuration data, and an implementation shall not place such data in it. Its sole function is indirection, and the value of that indirection is extensibility — a management file role can be added to the OAC model in a later revision of this specification without reserving a new `FileName` and without a controller needing to know the name in advance.
 
-A controller that does not recognize a role ignores it. This is what permits the set of roles to grow: an OAC publishing a role from a later revision of this specification, or a vendor-defined role under Section 7.5, remains fully usable by a controller that understands only `cid`, `scdd`, and `scda`.
+That extensibility is a property of the specification, not a facility offered to an implementation. The set of roles is closed in this revision: an OAC publishes exactly the three roles of Section 7.3 and no others, and this specification defines no namespace in which an implementation may declare one of its own. An OAC with files of its own to expose publishes them by means outside this document.
+
+The two rules are not in tension, because they govern different parties at different times. A controller shall nonetheless ignore a role it does not recognize, as Section 5.2 requires. The role set is closed as of this revision and a later revision may open it further; a controller built today will then meet a card publishing a role that did not exist when the controller was written, and the only safe behavior is to pass over it. Were a controller instead to reject the document, every future addition to the role set would strand every controller already deployed, and the indirection this file exists to provide would buy nothing.
 
 The metadata file is read before the CID. This ordering is load-bearing and is stated normatively in Section 8.1.
 
@@ -143,7 +143,9 @@ The `schema_version` field declares the revision of this specification the docum
 
 An upstream management controller shall accept a metadata document whose `major` component matches a revision the controller implements, and shall ignore any file role within it that the controller does not recognize. A controller shall reject a document whose `major` component it does not implement.
 
-This rule deliberately differs from the SCD, where `SCHEMA_VERSIONS` is the exact set `{"0.9"}` and any other value is answered `UNSUPPORTED_SCHEMA_VERSION`. The difference is intentional and follows from what each document is. The SCD Definition describes a configuration contract whose field semantics a controller must understand exactly or not at all; a partially understood Definition could produce a configuration both sides believe is valid and that is not. The metadata file describes only where files are. A role a controller does not recognize is a file it will not open, which is the same outcome as the role not being present, and is safe. Minor-version tolerance here costs nothing and is the mechanism by which the extensibility described in Section 5.1 is actually realized.
+This rule deliberately differs from the SCD, where `SCHEMA_VERSIONS` is the exact set `{"0.9"}` and any other value is answered `UNSUPPORTED_SCHEMA_VERSION`. The difference is intentional and follows from what each document is. The SCD Definition describes a configuration contract whose field semantics a controller must understand exactly or not at all; a partially understood Definition could produce a configuration both sides believe is valid and that is not. The metadata file describes only where files are. A role a controller does not recognize is a file it will not open, and because every conformant document carries the three roles of Table 7.3-1 — which no revision of this specification removes — a controller passing over an unfamiliar role still holds everything the energization sequence requires. The unopened file is one the controller had no use for. Minor-version tolerance here therefore costs nothing and is the mechanism by which the extensibility described in Section 5.1 is actually realized.
+
+This is not the same as a role being absent, and the two shall not be conflated. An absent role is a malformed document and stops the sequence, per Section 8.2; an unrecognized role is a well-formed document from a revision the controller has not caught up with, and is passed over.
 
 An implementation shall not infer from this rule that minor revisions may change the meaning of an existing field. A minor revision may add roles and may add optional members; it shall not alter the semantics of `cid`, `scdd`, `scda`, `file_identifier`, or `file_name`.
 
@@ -229,23 +231,29 @@ An upstream management controller shall ignore unrecognized keys wherever they a
 |-------|------|----------|-------------|-------------|
 | `schema_version` | string | Required | Pattern `^[0-9]+\.[0-9]+$` | Revision of this specification the document conforms to, as `major.minor`. See Section 5.2. |
 | `oac_spec_revision` | string | Required | Pattern `^[0-9]+\.[0-9]+$` | OAC Base Specification revision the OAC was designed against. The same value the OAC declares in its CID. See Section 5.3. |
-| `files` | object | Required | At least one member; see Section 7.3 | The management files this OAC exposes, keyed by role. |
+| `files` | object | Required | Exactly the three roles of Table 7.3-1; see Section 7.3 | The management files this OAC exposes, keyed by role. |
 
 ### 7.3 files Object
 
 The `files` object maps a file role to a File Descriptor object. Each member key is a role.
 
-**Table 7.3-1: OCP-defined file roles**
+**Table 7.3-1: File roles**
 
 | Role | Required | Describes |
 |------|----------|-----------|
 | `cid` | Mandatory | The Connector Interface Definition, per OAC-CID-SPEC |
-| `scdd` | Conditional | The Slot Configuration Definition, per OAC-SCD-SPEC |
-| `scda` | Conditional | The Slot Configuration Assignment, per OAC-SCD-SPEC |
+| `scdd` | Mandatory | The Slot Configuration Definition, per OAC-SCD-SPEC |
+| `scda` | Mandatory | The Slot Configuration Assignment, per OAC-SCD-SPEC |
 
-An OAC shall declare the `cid` role. The CID is the artifact on which the energization decision is made, and an OAC that publishes no CID cannot be evaluated.
+An OAC shall declare all three roles. A document omitting any of them is malformed, and an upstream management controller shall not energize the slot on it.
 
-An OAC shall declare `scdd` and `scda` together or declare neither. The two are halves of one exchange: a Definition with no Assignment to write gives a controller nothing to do with the fields it describes, and an Assignment with no Definition gives it no field descriptors to compose one from. An OAC that implements no Slot Configuration Data declares neither role, and a controller that finds neither shall proceed to energization on the CID alone.
+The `cid` role is mandatory because the CID is the artifact on which the energization decision is made, and an OAC that publishes no CID cannot be evaluated.
+
+The `scdd` and `scda` roles are mandatory because an OAC presents a connector whose configuration the slot must be able to establish, and Slot Configuration Data is the only mechanism this model defines for establishing it. A card that declines to publish a Definition is not thereby simpler to integrate; it is a card whose configurable behavior the controller must either guess at or leave at whatever the card powers up with. This specification does not provide for that. The two roles are also halves of one exchange and could not be separated in any case: a Definition with no Assignment to write gives a controller nothing to do with the fields it describes, and an Assignment with no Definition gives it no field descriptors to compose one from.
+
+This is not a demand that every OAC be extensively configurable. An OAC with little to configure publishes a small Definition — OAC-SCD-SPEC Section 7.3 requires at least one field descriptor — and the controller answers it with an Assignment that accepts the declared defaults. OAC-SCD-SPEC Section 9.3 states that such an Assignment may carry no members at all and is complete rather than absent. The exchange still happens, and that is the point: the controller learns what the card can be told, is told that the answer is "very little," and records a configuration both parties agree on. A missing Definition conveys none of that, and under the earlier model it was indistinguishable from a card that had failed to publish one.
+
+The role set is closed. An OAC shall declare no role other than the three of Table 7.3-1, and a document carrying another key under `files` is malformed. This specification defines no vendor namespace and no other extension point here; a later revision may define further roles, and Section 5.2 governs how a controller treats one it does not recognize.
 
 Role keys are case-sensitive and shall appear exactly as given.
 
@@ -258,7 +266,7 @@ Each member of `files` is an object with the following members.
 | Field | Type | Required | Constraints | Description |
 |-------|------|----------|-------------|-------------|
 | `file_identifier` | integer | Required | 0 to 65535 inclusive | The `FileIdentifier` field of this file's DSP0248 File Descriptor PDR. This is the parameter `DfOpen` takes. |
-| `file_name` | string | Required | Minimum length 1; fixed per Table 7.4-2 for the OCP-defined roles | The `FileName` field of that same File Descriptor PDR, as a `strASCII` string. |
+| `file_name` | string | Required | Minimum length 1; fixed per Table 7.4-2 | The `FileName` field of that same File Descriptor PDR, as a `strASCII` string. |
 
 The two members are snake_case renderings of the DSP0248 File Descriptor PDR fields `FileIdentifier` and `FileName`, and carry those values unchanged. The renaming is for consistency with the CID and SCD documents, which are snake_case throughout; it signifies no transformation of the values.
 
@@ -270,27 +278,13 @@ The two members are snake_case renderings of the DSP0248 File Descriptor PDR fie
 | `scdd` | `OAC_SCDD.json` |
 | `scda` | `OAC_SCDA.json` |
 
-The `file_name` values for the OCP-defined roles remain fixed by specification. This may appear to contradict the purpose of the metadata file, and the distinction is worth stating. Before this specification, those names were the *discovery mechanism* — a controller had no other way to find the files. They are now descriptive: a controller locates each file by the `file_identifier` the metadata hands it, and the name is retained so that the three OCP-defined files remain identifiable in a PDR repository dump, in a firmware image, and to diagnostic tooling. Fixing them costs nothing, because these three roles are defined by OCP specifications that fix the names anyway. A vendor-defined role under Section 7.5 carries no such constraint.
+The `file_name` values remain fixed by specification. This may appear to contradict the purpose of the metadata file, and the distinction is worth stating. Before this specification, those names were the *discovery mechanism* — a controller had no other way to find the files. They are now descriptive: a controller locates each file by the `file_identifier` the metadata hands it, and the name is retained so that the three files remain identifiable in a PDR repository dump, in a firmware image, and to diagnostic tooling. Fixing them costs nothing, because all three roles are defined by OCP specifications that fix the names anyway.
 
 `file_identifier` values shall be distinct across all roles within one metadata document. DSP0248 defines `FileIdentifier` as unique relative to the PLDM Terminus ID, so two roles sharing a value describe the same file and at most one of them can be correct. This is the defect with the worst failure mode in this document: a controller handed a duplicate identifier opens a file successfully, parses it successfully, and finds the wrong content, with no error raised anywhere in the transport. An OAC shall not publish such a document and a validator shall reject it.
 
 `file_name` values shall likewise be distinct across all roles within one metadata document.
 
 The value `OAC_METADATA.json` shall not appear as a `file_name` in any role. That name denotes the metadata file itself, per Section 6.3, and an entry carrying it would describe a file that is already open.
-
-### 7.5 Vendor-Defined Roles
-
-A vendor may declare additional file roles. A vendor-defined role key shall take the form:
-
-```
-pen.<IANA PEN>.<name>
-```
-
-where `<IANA PEN>` is the vendor's IANA Private Enterprise Number expressed in decimal and `<name>` is a lowercase identifier composed of `a`–`z`, `0`–`9`, and underscore.
-
-This follows the namespacing convention of the SCD field catalogue rather than the `vendor_<name>_` prefix convention of the CID. The choice is deliberate: a role key identifies a file in the same sense that an SCD field identifier identifies a field, and an IANA PEN is globally unique where a vendor name string is not. No OCP registration is required to use a PEN namespace.
-
-An upstream management controller shall ignore any role it does not recognize, whether vendor-defined or defined by a later revision of this specification. A vendor-defined role carries no fixed `file_name`.
 
 ---
 
@@ -306,7 +300,7 @@ The upstream management controller shall perform the following sequence in Opera
 4. Validate it per Section 8.2.
 5. Resolve the `cid` role to a `file_identifier` and retrieve the CID using it. Evaluate slot energization eligibility per OAC-CID-SPEC Section 9.
 6. If the OAC may not be energized, stop. The busbar is never energized and the remaining roles are not retrieved.
-7. If the `scdd` and `scda` roles are present, resolve and retrieve the SCD Definition, compose an Assignment, and write it per OAC-SCD-SPEC. If they are absent, proceed.
+7. Resolve the `scdd` role, retrieve the SCD Definition, compose an Assignment, and write it to the file the `scda` role resolves to, per OAC-SCD-SPEC.
 8. Assert `OAC_PWR_EN`.
 
 The metadata file shall be retrieved before the CID. A controller shall not retrieve the CID by assuming a `FileName`, and an OAC shall not require it to.
@@ -321,15 +315,17 @@ An upstream management controller shall verify the following before using the co
 2. The root key is `oac_metadata`.
 3. `schema_version` is present, matches the pattern `^[0-9]+\.[0-9]+$`, and declares a `major` component the controller implements, per Section 5.2.
 4. `oac_spec_revision` is present and matches the pattern `^[0-9]+\.[0-9]+$`.
-5. `files` is present and declares the `cid` role.
-6. `scdd` and `scda` are either both present or both absent.
-7. Every declared role carries both `file_identifier` and `file_name`.
-8. Every `file_identifier` is in the range 0 to 65535 inclusive.
-9. No two roles share a `file_identifier`.
-10. No two roles share a `file_name`.
-11. No role carries the reserved `file_name` `OAC_METADATA.json`.
-12. For the roles `cid`, `scdd`, and `scda`, `file_name` matches Table 7.4-2.
-13. Every vendor-defined role key matches the form of Section 7.5.
+5. `files` is present and declares all three roles of Table 7.3-1.
+6. Every declared role carries both `file_identifier` and `file_name`.
+7. Every `file_identifier` is in the range 0 to 65535 inclusive.
+8. No two roles share a `file_identifier`.
+9. No two roles share a `file_name`.
+10. No role carries the reserved `file_name` `OAC_METADATA.json`.
+11. Every `file_name` matches Table 7.4-2.
+
+Check 5 is the whole of the role-presence rule as of this revision. A controller shall not accept a document declaring `cid` alone, nor one declaring `cid` with only one of the two SCD roles.
+
+Check 5 concerns only the roles this specification defines. A role key the controller does not recognize is not a failure of check 5 and shall not be treated as one; per Section 5.2 the controller ignores it and validates the roles it does recognize. The distinction matters because the two cases look alike in a conformance tool and are opposite in consequence: a missing `scdd` is a card the controller cannot configure, and an unfamiliar role is a card built to a revision the controller has not caught up with.
 
 Check 4 is a presence and syntax check only. A controller shall not extend it into a comparison against a list of revisions it implements, and shall not fail a document whose `oac_spec_revision` it does not recognize; per Section 5.3 the compatibility decision is made on the CID.
 
@@ -365,13 +361,12 @@ An upstream management controller shall not fall back to matching a `FileName` o
 | Use `oac_metadata` as the root key | Mandatory | 7.1 |
 | Declare `schema_version`, `oac_spec_revision`, and `files` | Mandatory | 7.2 |
 | Declare the same `oac_spec_revision` in the metadata file as in the CID | Mandatory | 5.3 |
-| Declare the `cid` role | Mandatory | 7.3 |
-| Declare `scdd` and `scda` together or declare neither | Mandatory | 7.3 |
-| Use the `file_name` values of Table 7.4-2 for the OCP-defined roles | Mandatory | 7.4 |
+| Declare the `cid`, `scdd`, and `scda` roles | Mandatory | 7.3 |
+| Declare no role other than the three of Table 7.3-1 | Mandatory | 7.3 |
+| Use the `file_name` values of Table 7.4-2 | Mandatory | 7.4 |
 | Assign distinct `file_identifier` values across roles | Mandatory | 7.4 |
 | Assign distinct `file_name` values across roles | Mandatory | 7.4 |
 | Omit `OAC_METADATA.json` from every role's `file_name` | Mandatory | 7.4 |
-| Namespace vendor-defined roles as `pen.<IANA PEN>.<name>` | Mandatory | 7.5 |
 | Publish the metadata file in minified format | Recommended | 6.2 |
 | Store the metadata file in persistent, non-volatile storage | Recommended | 6.1 |
 
@@ -387,31 +382,31 @@ An upstream management controller shall not fall back to matching a `FileName` o
 | Reject a document whose `schema_version` major component the controller does not implement | Mandatory | 5.2 |
 | Refrain from withholding `OAC_PWR_EN` on the basis of `oac_spec_revision` alone | Mandatory | 5.3 |
 | Treat the CID's `oac_spec_revision` as governing where the two documents disagree | Mandatory | 5.3 |
-| Ignore unrecognized file roles | Mandatory | 5.1, 7.5 |
+| Ignore unrecognized file roles | Mandatory | 5.1, 5.2 |
 | Ignore unrecognized keys at any level of nesting | Mandatory | 7.1 |
 | Ignore `$comment` members | Mandatory | 7.1 |
 | Perform every check of Section 8.2 before using the document | Mandatory | 8.2 |
 | Treat a `file_identifier` with no corresponding File Descriptor PDR as a malformed document | Mandatory | 8.2 |
 | Withhold `OAC_PWR_EN` when metadata retrieval or validation fails | Mandatory | 8.3 |
-| Proceed to energization on the CID alone when `scdd` and `scda` are absent | Mandatory | 7.3, 8.1 |
+| Treat a document omitting any role of Table 7.3-1 as malformed | Mandatory | 7.3, 8.2 |
 | Refrain from falling back to a `FileName` match when metadata retrieval fails | Mandatory | 8.3 |
 | Accept either expanded or minified JSON | Mandatory | 6.2 |
 
 ---
 
-## Annex A (informative) -- Example OAC Metadata Documents
+## Annex A (informative) -- Example OAC Metadata Document
 
-Three examples accompany this specification in `../examples/`. All are pretty-printed for readability; a production metadata file is minified.
+One example accompanies this specification in `../examples/`. It is pretty-printed for readability; a production metadata file is minified.
 
 | File | Illustrates |
 |------|-------------|
-| `OAC-METADATA-0.9-ExampleA-Minimal.json` | The ordinary case. All three OCP-defined roles, distinct identifiers, fixed names. |
-| `OAC-METADATA-0.9-ExampleB-VendorFile.json` | A vendor-defined role under `pen.32473.telemetry_map`, alongside the three OCP-defined roles. PEN 32473 is the value IANA reserves for documentation. |
-| `OAC-METADATA-0.9-ExampleC-CID-Only.json` | An OAC that implements no Slot Configuration Data. `cid` alone; `scdd` and `scda` both absent, per Section 7.3. |
+| `OAC-METADATA-0.9-ExampleA-Minimal.json` | The conformant document. All three roles, distinct identifiers, fixed names. |
+
+There is one example because the role set is closed and all three roles are mandatory, so every conformant metadata document has this shape. What varies between one card's metadata file and another's is three `file_identifier` values, and nothing else.
 
 A template for authoring is provided at `../templates/OAC-METADATA-TEMPLATE.json`, and the JSON Schema at `../OAC-Metadata-v0.9.schema.json`. The schema expresses the structural rules of Section 7; the rules of Section 8.2 that JSON Schema cannot express — identifier uniqueness, name uniqueness, the reserved-name prohibition, and the fixed names of Table 7.4-2 — are implemented in `../tools/validate-metadata.py`.
 
-### A.1 Minimal document
+### A.1 Conformant document
 
 ```json
 {

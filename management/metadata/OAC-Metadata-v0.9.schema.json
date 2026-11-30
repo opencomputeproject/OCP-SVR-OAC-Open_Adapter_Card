@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/main/management/metadata/OAC-Metadata-v0.9.schema.json",
   "title": "OAC Metadata",
-  "description": "The OAC Metadata file. Enumerates the management files an OAC exposes, each with the FileIdentifier and FileName carried in its DSP0248 File Descriptor PDR. An upstream management controller reads this file first, in Operational State O3, and uses it to locate the CID, the SCD Definition, and the SCD Assignment.",
+  "description": "The OAC Metadata file. Enumerates the management files an OAC exposes, each with the FileIdentifier and FileName carried in its DSP0248 File Descriptor PDR. An upstream management controller reads this file first, in Operational State O3, and uses it to locate the CID, the SCD Definition, and the SCD Assignment. All three are required; this revision defines no further roles and no vendor role namespace.",
   "type": "object",
   "additionalProperties": false,
   "required": ["oac_metadata"],
@@ -29,20 +29,15 @@
         },
         "files": {
           "type": "object",
-          "description": "The management files this OAC exposes, keyed by role. OCP-defined roles are cid, scdd, and scda. A vendor adds a file under pen.<IANA PEN>.<name>; an upstream management controller shall ignore any role it does not recognize.",
-          "minProperties": 1,
+          "description": "The management files this OAC exposes, keyed by role. This revision defines exactly three roles -- cid, scdd, and scda -- and all three are required. The role set is closed in this revision, so any other role key is a malformed document. A later revision of this specification may define further roles, which is why an upstream management controller is nonetheless required to ignore a role it does not recognize rather than reject the document carrying it.",
           "propertyNames": {
-            "pattern": "^(\\$comment|cid|scdd|scda|pen\\.[0-9]+\\.[a-z0-9_]+)$"
+            "pattern": "^(\\$comment|cid|scdd|scda)$"
           },
           "properties": {
             "$comment": { "type": "string" }
           },
           "additionalProperties": { "$ref": "#/$defs/fileDescriptor" },
-          "required": ["cid"],
-          "dependentRequired": {
-            "scdd": ["scda"],
-            "scda": ["scdd"]
-          }
+          "required": ["cid", "scdd", "scda"]
         }
       }
     }
@@ -63,7 +58,7 @@
         "file_name": {
           "type": "string",
           "minLength": 1,
-          "description": "The FileName field of this file's DSP0248 File Descriptor PDR, as a strASCII string. For the OCP-defined roles this is OAC_CID.json, OAC_SCDD.json, and OAC_SCDA.json respectively."
+          "description": "The FileName field of this file's DSP0248 File Descriptor PDR, as a strASCII string. Fixed by Specification Table 7.4-2: OAC_CID.json for cid, OAC_SCDD.json for scdd, and OAC_SCDA.json for scda. The reserved name OAC_METADATA.json shall not appear here; it denotes the metadata file itself."
         }
       }
     }

@@ -1,18 +1,18 @@
-# Reference Examples
+# Reference Example
 
 **OAC Metadata Specification Version:** 0.9
 
-Three reference documents, each validating cleanly against [`../OAC-Metadata-v0.9.schema.json`](../OAC-Metadata-v0.9.schema.json) and [`../tools/validate-metadata.py`](../tools/). All are pretty-printed for readability; a production metadata file is minified.
+One reference document, validating cleanly against [`../OAC-Metadata-v0.9.schema.json`](../OAC-Metadata-v0.9.schema.json) and [`../tools/validate-metadata.py`](../tools/). It is pretty-printed for readability; a production metadata file is minified.
 
 | File | Exercises |
 |------|-----------|
-| [OAC-METADATA-0.9-ExampleA-Minimal.json](OAC-METADATA-0.9-ExampleA-Minimal.json) | The ordinary case — all three OCP-defined roles |
-| [OAC-METADATA-0.9-ExampleB-VendorFile.json](OAC-METADATA-0.9-ExampleB-VendorFile.json) | A vendor-defined role alongside the three defined ones |
-| [OAC-METADATA-0.9-ExampleC-CID-Only.json](OAC-METADATA-0.9-ExampleC-CID-Only.json) | **Conformance case.** `cid` alone; no Slot Configuration Data |
+| [OAC-METADATA-0.9-ExampleA-Minimal.json](OAC-METADATA-0.9-ExampleA-Minimal.json) | The conformant document — all three roles |
+
+There is one example because there is one legal shape. All three roles are mandatory and the role set is closed, so the only thing that differs between one card's metadata file and another's is the three `file_identifier` values. Two earlier examples, a vendor-role document and a CID-only document, were withdrawn in revision 2 along with the rules that permitted them; see [`../CHANGELOG.md`](../CHANGELOG.md).
 
 ---
 
-## Example A — Minimal
+## Example A
 
 ```json
 {
@@ -28,7 +28,7 @@ Three reference documents, each validating cleanly against [`../OAC-Metadata-v0.
 }
 ```
 
-What a fully featured OAC publishes, and the shape most implementations will carry. There is no metadata entry for the metadata file itself; it is located by the reserved `FileName` `OAC_METADATA.json`, and an entry describing it would describe a file that is already open.
+What every conformant OAC publishes. There is no metadata entry for the metadata file itself; it is located by the reserved `FileName` `OAC_METADATA.json`, and an entry describing it would describe a file that is already open.
 
 The two revisions both read `0.9` here, and that coincidence is the one thing in this example most likely to mislead. `schema_version` says which revision of the metadata specification this *document* conforms to; `oac_spec_revision` says which revision of the OAC Base Specification the *card* was designed against, and is the same value the card's CID carries. They are equal in every document in this repository only because both specifications currently sit at 0.9. Specification Section 5.3 states they move independently, and the self-test has a `SPEC_REVISION_INDEPENDENT` case asserting a document in which they differ is accepted.
 
@@ -38,60 +38,29 @@ What they must be is **distinct**. Setting `scdd` to 1608 here would produce a d
 
 ---
 
-## Example B — Vendor file
+## What a conformant document may not do
 
-Example A plus a fourth role:
+Four mutations of the document above are rejected, and each has a case in the negative half of the self-test. They are listed here because the example cannot show them and because two of them were permitted at initial publication.
 
-```json
-"pen.32473.telemetry_map": {
-  "file_identifier": 1712,
-  "file_name": "VENDOR_TELEMETRY_MAP.json"
-}
-```
+**It may not omit `scdd` and `scda`.** A card that implements no Slot Configuration Data is no longer a conformant OAC. This was permitted in the published revision — it was Example C, and it was described there as the conformance case — and it is now the `CID_ONLY_REJECTED` case instead. An OAC with little to configure publishes a small Definition and receives an Assignment accepting its defaults; Specification Section 7.3 gives the reasoning. The exchange is mandatory, not the complexity.
 
-This is the extensibility the metadata file exists to provide, in the smallest form that shows it. Under the previous model this file was unreachable: a controller located management files by matching `FileName` strings fixed in OCP specifications, and no specification fixes `VENDOR_TELEMETRY_MAP.json`. Here the OAC simply advertises it, and a controller that knows the role opens it with the identifier given.
+**It may not declare one SCD role without the other.** Unchanged, and now a consequence of both being required rather than a rule of its own. The two are halves of one exchange: a Definition the controller cannot answer leaves the fields it describes unset with no way to set them, and an Assignment with no Definition gives the controller no field descriptors to compose one from.
 
-Three details are load-bearing.
+**It may not add a role of its own.** The role set is closed. The `pen.<IANA PEN>.<name>` vendor namespace was withdrawn in revision 2, and a document carrying such a key is now rejected by the schema — the `PEN_ROLE_REJECTED` case. An OAC with files of its own to expose publishes them by means outside the OAC management model.
 
-**The namespace is `pen.<IANA PEN>.<name>`**, following the SCD field-identifier convention rather than the CID's `vendor_<name>_` prefix. A PEN is globally unique; a vendor name string is not, and two companies both calling themselves `acme` is not a hypothetical. No OCP registration is required.
+**It may not name the metadata file.** `OAC_METADATA.json` is reserved, and an entry carrying it would describe a file that is already open.
 
-**PEN 32473 is IANA's documentation PEN.** It appears throughout this repository's examples for the same reason `192.0.2.0/24` appears in networking documentation. A real OAC uses its own.
-
-**The `file_name` is unconstrained.** Table 7.4-2 fixes names only for `cid`, `scdd`, and `scda`. A vendor role names its file whatever its PDR carries — but the name must still be distinct from every other role's in the document, and must not be `OAC_METADATA.json`.
-
-A controller that has never heard of `pen.32473.telemetry_map` ignores it and proceeds. That is the whole mechanism: the unknown role costs it nothing, and the known roles are unaffected.
+A controller, as distinct from a validator, still ignores a role it does not recognize rather than rejecting the document (Specification Section 5.2). That rule survives the closing of the role set and is aimed at a different moment: a later revision may define a fourth role, and a controller written today should pass over it rather than refuse the card.
 
 ---
 
-## Example C — CID only
-
-```json
-{
-  "oac_metadata": {
-    "schema_version": "0.9",
-    "oac_spec_revision": "0.9",
-    "files": {
-      "cid": { "file_identifier": 1608, "file_name": "OAC_CID.json" }
-    }
-  }
-}
-```
-
-**This is the conformance case, and it is here to be failed by a wrong validator.** An OAC that implements no Slot Configuration Data declares `cid` and nothing else. A tool that treats `scdd` and `scda` as mandatory — a reasonable-seeming assumption, since they appear in every other example — rejects this document, and the card it describes never gets powered.
-
-The document also pins the rule in the other direction. Adding `scdd` here *without* `scda`, or `scda` without `scdd`, is rejected. The two are halves of one exchange: a Definition the controller cannot answer leaves the fields it describes unset with no way to set them, and an Assignment with no Definition gives the controller no field descriptors to compose one from. The schema expresses this with `dependentRequired`; the negative half of the self-test asserts both directions.
-
-A controller finding neither role proceeds to energization on the CID alone. That is a normal outcome, not a degraded one.
-
----
-
-## What the examples cannot show
+## What the example cannot show
 
 The structural rules are all visible above. Three requirements are not, because they concern the card rather than the document.
 
 **Every `file_identifier` must correspond to a File Descriptor PDR that actually exists.** Specification Section 8.2 requires the controller to verify this as it resolves each role, and classifies a dangling identifier as a *malformed metadata document* rather than a missing file — the card said the file was there, and it was not. No amount of validating this JSON detects it.
 
-**Every `file_name` must match the `FileName` in that same PDR.** The validator checks the three OCP-defined roles against Table 7.4-2, which catches a typo in the document. It cannot catch a PDR that disagrees with a document that is correct.
+**Every `file_name` must match the `FileName` in that same PDR.** The validator checks all three roles against Table 7.4-2, which catches a typo in the document. It cannot catch a PDR that disagrees with a document that is correct.
 
 **`oac_spec_revision` must match the value the card declares in its CID.** The metadata validator checks the field's presence and syntax, which is all Specification Section 8.2 asks of it, and it never opens the CID. A card declaring `0.9` here and `0.8` there produces two documents that each validate cleanly and that cannot both be true. Section 5.3 names the CID as governing so a controller meeting the pair has a defined answer, but the disagreement is a defect in the card and should be caught before it ships.
 

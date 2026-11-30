@@ -28,19 +28,19 @@ The template carries `$comment` keys for authoring guidance. **Every `$comment` 
 
    The values must be **distinct across roles**. `FileIdentifier` is unique relative to the PLDM Terminus ID, so two roles sharing one describe the same file. This is the failure the metadata file exists to prevent and the one with the worst consequences: a controller handed a duplicate opens a file successfully, parses it successfully, and acts on the wrong content. Nothing in the transport reports an error. The validator catches it; JSON Schema cannot.
 
-5. **Leave `file_name` alone for the three OCP-defined roles.** `OAC_CID.json`, `OAC_SCDD.json`, and `OAC_SCDA.json` are fixed by Table 7.4-2 and must match the `FileName` strings in the corresponding PDRs. If your PDR carries a different string, change the PDR, not this file.
+5. **Leave `file_name` alone.** `OAC_CID.json`, `OAC_SCDD.json`, and `OAC_SCDA.json` are fixed by Table 7.4-2 and must match the `FileName` strings in the corresponding PDRs. If your PDR carries a different string, change the PDR, not this file.
 
-6. **Delete `scdd` and `scda` together if your OAC implements no Slot Configuration Data.** Deleting one and keeping the other is rejected. They are halves of one exchange: a Definition with no Assignment to write gives the controller nothing to do with the fields it describes, and an Assignment with no Definition gives it nothing to compose one from. An OAC declaring neither is fully conformant and the controller proceeds to energization on the CID alone — see [Example C](../examples/).
+6. **Delete nothing.** All three roles are mandatory as of revision 2. A document omitting `cid` describes a card that cannot be evaluated for energization at all; a document omitting either SCD role describes a card whose configuration the controller has no defined way to establish. If your OAC has little to configure, that is expressed in the Definition — a small one, with defaults the controller can accept — and not by withholding the file. Specification Section 7.3 gives the full reasoning.
 
-7. **Do not delete `cid`.** It is mandatory. The CID is what the energization decision is made on, and an OAC that publishes no CID cannot be evaluated.
+   This is the step most likely to catch out anyone working from the published v0.9 material, where `scdd` and `scda` were conditional and a CID-only document was a shipped example. That document is now rejected.
 
-8. **Add vendor files under `pen.<your IANA PEN>.<name>`.** No OCP registration is needed. The name segment is lowercase `a`–`z`, `0`–`9`, and underscore. A vendor role carries no fixed `file_name` — use whatever your PDR carries. A controller that does not recognize the role ignores it.
+7. **Add nothing.** The role set is closed: `cid`, `scdd`, `scda`, and no fourth key. The `pen.<IANA PEN>.<name>` vendor namespace was withdrawn in revision 2, and the validator rejects a document using it. If your OAC exposes files of its own, publish them by some means outside the OAC management model; this file is not the place.
 
-9. **Do not add an entry for the metadata file itself.** `OAC_METADATA.json` is reserved for it, and an entry carrying that name would describe a file that is already open. The validator rejects it.
+8. **Do not add an entry for the metadata file itself.** `OAC_METADATA.json` is reserved for it, and an entry carrying that name would describe a file that is already open. The validator rejects it.
 
-10. **Do not add a file-type key.** The root key `oac_metadata` already identifies the document. A second type declaration admits the case where the two disagree, and then something has to arbitrate.
+9. **Do not add a file-type key.** The root key `oac_metadata` already identifies the document. A second type declaration admits the case where the two disagree, and then something has to arbitrate.
 
-11. Delete every `$comment`, validate with [`tools/validate-metadata.py`](../tools/), minify, and publish as a FRU Data File whose File Descriptor PDR carries the `FileName` `OAC_METADATA.json`, with `FcWritesPermitted` and `ExWriteOpen` both zero.
+10. Delete every `$comment`, validate with [`tools/validate-metadata.py`](../tools/), minify, and publish as a FRU Data File whose File Descriptor PDR carries the `FileName` `OAC_METADATA.json`, with `FcWritesPermitted` and `ExWriteOpen` both zero.
 
 ## Checking your work against the PDR repository
 
@@ -75,9 +75,9 @@ What the tool cannot check from here is the part most worth checking: that each 
 |-----|------|----------|-------|
 | `schema_version` | string | Yes | `major.minor`, multiple digits permitted in each. A property of this document |
 | `oac_spec_revision` | string | Yes | `major.minor`. A property of the card; the same value the CID carries. Need not equal `schema_version` |
-| `files` | object | Yes | At least one member; `cid` mandatory |
+| `files` | object | Yes | Exactly `cid`, `scdd`, and `scda`; all three mandatory, no others permitted |
 | `files.<role>.file_identifier` | integer | Yes | 0–65535; distinct across roles; what `DfOpen` takes |
-| `files.<role>.file_name` | string | Yes | Fixed per Table 7.4-2 for `cid`, `scdd`, `scda`; free for vendor roles; distinct across roles |
+| `files.<role>.file_name` | string | Yes | Fixed per Table 7.4-2; distinct across roles |
 | `$comment` | string | No | Permitted at any level; ignored; delete before shipping |
 
 The full structural rules are in the [schema](../OAC-Metadata-v0.9.schema.json); the rules the schema cannot express are in [`tools/validate-metadata.py`](../tools/).

@@ -8,6 +8,57 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-11-30 — Workstream review revision 2
+
+In-place revision of the v0.9 document. The version identifier is unchanged, deliberately: the CID and SCD specifications it accompanies still read 0.9, and the three are meant to be read as a consistent set. Nothing about discovery, transport, encoding, or the retrieval sequence moves. Two rules about the contents of the `files` object change, both at the direction of the OCP OAC workstream, and both narrow what a conformant document may contain.
+
+**Breaking against the material as published** at commit `2bc9b78` — the commit that introduced the role rules, unchanged by `f66233e`, which only made `oac_spec_revision` required. Two documents that were conformant then are rejected now, and both of them shipped in this directory as reference examples:
+
+- a document declaring `cid` alone, which was Example C and was described there as *the conformance case*; and
+- a document declaring a `pen.<IANA PEN>.<name>` vendor role, which was Example B.
+
+An OAC built to the published revision and publishing no SCD files is therefore no longer conformant. An OAC publishing all three roles and nothing else is unaffected, as is every controller: the controller-side rules are unchanged, including the requirement to ignore an unrecognized role.
+
+### Changed
+
+- **`scdd` and `scda` become required** (Specification Section 7.3). All three roles — `cid`, `scdd`, and `scda` — are now mandatory in every conformant document. The workstream's position is that there is no near-term scenario in which an OAC has no Slot Configuration Data, and that making the roles conditional buys an allowance nobody needs at the cost of a branch every controller has to implement.
+
+  The reasoning is recorded in Section 7.3 because the mandate is easy to misread as a demand that every OAC be extensively configurable, and it is not. An OAC with little to configure publishes a small Definition — OAC-SCD-SPEC Section 7.3 requires the field descriptor array to carry at least one element — and the controller answers with an Assignment accepting the declared defaults, which OAC-SCD-SPEC Section 9.3 permits to carry no members at all and treats as complete rather than absent. The exchange is mandatory; its contents need not be elaborate.
+
+  This supersedes the "declared together or not at all" rule of the initial-publication entry, and with it the consequence that entry drew. A card with no SCD no longer says so explicitly; it is simply not a conformant card. The inference the rule was written to close — an OAC with no Definition looking identical to an OAC that failed to publish one — stays closed, because neither card now produces a metadata document a controller will accept.
+
+- **The role set is closed** (Specification Section 7.3, with the rationale in Section 5.1). `files` admits `cid`, `scdd`, and `scda`, and no other key. The `pen.<IANA PEN>.<name>` vendor namespace is withdrawn; see *Removed*.
+
+- **Section 5.1 states the relationship between the closed set and the controller's tolerance**, because the two rules read as a contradiction and are not. An OAC may publish only the three defined roles. A controller shall nonetheless ignore a role it does not recognize rather than reject the document carrying it. The rules bind different parties at different times: the second exists so that a later revision of this specification can define a fourth role without stranding every controller already deployed. The validator in this directory enforces today's closed set; Section 5.2 requires controllers to be ready for tomorrow's larger one. The same reconciliation appears in this directory's `README.md` and in `specification/README.md`, so no reader has to derive it.
+
+- **Section 5.2's justification for minor-version tolerance is rewritten**, because the argument it rested on no longer holds. The initial-publication entry below calls an unrecognized role "the same outcome as the role being absent," which was true when a role could legitimately be absent. It is not true now: an absent role is a malformed document and stops the sequence, while an unrecognized role is a well-formed document from a later revision. The conclusion is unchanged — minor-version tolerance is still safe and still costs nothing — but it now follows from the three defined roles being present in every conformant document, so a controller passing over an unfamiliar role still holds everything the sequence requires. Section 5.2 now states the distinction rather than relying on the equivalence.
+
+- **The schema.** `required` becomes `["cid", "scdd", "scda"]`; the `dependentRequired` block pairing `scdd` with `scda` is deleted, having become a consequence of `required` rather than a rule of its own; `minProperties` is deleted for the same reason; and the `propertyNames` pattern drops the `pen.` alternative, leaving `^(\$comment|cid|scdd|scda)$`.
+
+- **The self-test** is 32 cases, down from 34. The positive case exercising two vendor roles under one PEN is removed along with the rule it tested. Two negative cases are added or rewritten to pin the rule changes: `CID_ONLY_REJECTED` and `PEN_ROLE_REJECTED`. These two carry more weight than their size suggests — a validator left at the published rules passes every other case in the suite and quietly accepts both withdrawn documents.
+
+- **`validate-metadata.py`** gains no new logic. Both rules are structural and the schema carries them; only comments change. The Table 7.4-2 fixed-name check is now stated to cover the whole document rather than "the OCP-defined roles," since there are no others.
+
+- **The template and its README.** Authoring guidance collapses to two rules where there were several — *delete nothing* and *add nothing* — and both name the published revision explicitly, since anyone working from it is the reader most likely to be caught out.
+
+### Removed
+
+- **Specification Section 7.5, "Vendor-Defined Roles,"** in full, and every reference to the `pen.<IANA PEN>.<name>` namespace in the specification, schema, template, examples, and READMEs. An OAC with files of its own to expose publishes them by some means outside the OAC management model. The IANA PEN reference in Section 4 goes with it, as does the Section 8.2 check that policed the form of a vendor role key.
+
+  Section 8.2 loses a second check at the same time, for the other reason: the check asserting that `scdd` and `scda` were either both present or both absent is now a consequence of all three roles being required, and is absorbed into the role-presence check. Eleven checks remain, renumbered 5 through 11 below check 4.
+
+- **`examples/OAC-METADATA-0.9-ExampleB-VendorFile.json`** and **`examples/OAC-METADATA-0.9-ExampleC-CID-Only.json`**. Both documents are now malformed. Example A remains and is the only example, because there is now one legal shape: three roles, three fixed names, and three identifiers a card chooses for itself. Both withdrawn documents survive as negative self-test cases.
+
+### Companion changes
+
+Changes made outside this directory in the same pass:
+
+- **SCD specification Sections 6.3, 8.1, and 11.1, and both compliance tables** — "together or neither" becomes "both, always"; step 0 of the energization sequence loses its no-SCD branch; and the controller row directing energization on the CID alone is replaced by one treating a metadata file that omits either SCD role as malformed. Recorded in [`scd/CHANGELOG.md`](../scd/CHANGELOG.md) as workstream review revision 4.
+- **`management/README.md`** — the four-document table now reads *Always* for all four; the sequence diagram's skip-to-step-6 branch is removed; the vendor-role interoperability bullet is replaced by one stating that an OAC's own files stay outside the management model; and the closed-set-with-tolerant-controller rule is stated alongside the major-version rule rather than folded into it.
+- **The CID specification is untouched.** Neither rule reaches it.
+
+---
+
 ## [0.9] — 2026-11-09 — Initial publication
 
 First publication of the OAC Metadata file. The version identifier matches the CID and SCD specifications it accompanies, because the three are read together and a reader should not have to reconcile three revision numbers to know they hold a consistent set.

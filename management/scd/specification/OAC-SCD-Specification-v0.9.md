@@ -283,9 +283,11 @@ The OAC shall publish the Definition in minified format JSON. An upstream manage
 
 The SCD Definition shall be represented in the OAC's PDR repository by a File Descriptor PDR as defined in DSP0248, with `EntityType` set to Device File and `FileClassification` set to `FRUDataFile`. The file so described is a FRU Data File per DSP0257 and is retrieved as required by Section 6.1.
 
-The Definition is located through the OAC Metadata file. An OAC that implements Slot Configuration Data shall declare the Definition under the `scdd` role of its metadata file, and an upstream management controller shall resolve that role to obtain the Definition's `FileIdentifier`. The metadata file and its own discovery are defined in OAC-METADATA-SPEC.
+The Definition is located through the OAC Metadata file. An OAC shall declare the Definition under the `scdd` role of its metadata file, and an upstream management controller shall resolve that role to obtain the Definition's `FileIdentifier`. The metadata file and its own discovery are defined in OAC-METADATA-SPEC.
 
-An OAC shall declare the `scdd` and `scda` roles together or declare neither. An OAC that implements no Slot Configuration Data declares neither, and a controller that finds neither proceeds to energization on the CID alone. This is a conformant outcome and not a degraded one. It also replaces an inference a controller previously had to make: under the earlier model, an OAC with no Definition was indistinguishable from an OAC that had failed to publish one, because both presented the controller with no matching record. The metadata file makes the absence explicit.
+An OAC shall declare both the `scdd` and the `scda` role. Neither is optional, and neither may be declared without the other: OAC-METADATA-SPEC requires all three roles — `cid`, `scdd`, and `scda` — in every conformant metadata document. A document declaring fewer is malformed; it does not describe a card that implements no Slot Configuration Data. A controller that finds either SCD role absent therefore draws no inference about the card's capabilities. It rejects the metadata document per OAC-METADATA-SPEC Section 8.3 and does not energize the slot.
+
+An OAC with little to configure is not exempt from the exchange on that account. It publishes a small Definition — Section 7.3 requires the field descriptor array to carry at least one element — and the controller answers with an Assignment that accepts the declared defaults, which Section 9.3 permits to carry no members at all. What is mandatory is the exchange, not the complexity of what is exchanged.
 
 A controller shall not locate either SCD file by matching a `FileName` against the OAC's File Descriptor PDRs, and shall not fall back to doing so when metadata retrieval fails.
 
@@ -540,7 +542,7 @@ The SCD Assignment shall not be stored in non-volatile memory. The Assignment as
 
 The SCD Assignment shall be represented in the OAC's PDR repository by a File Descriptor PDR as defined in DSP0248, with `EntityType` set to Device File and `FileClassification` set to `OtherFile`. The Assignment is not FRU data and shall not be classified as such.
 
-The Assignment is located through the OAC Metadata file, as the Definition is. An OAC that implements Slot Configuration Data shall declare the Assignment under the `scda` role of its metadata file, and an upstream management controller shall resolve that role to obtain the `FileIdentifier` it will open for write. The two roles are declared together or not at all, per Section 6.3.
+The Assignment is located through the OAC Metadata file, as the Definition is. An OAC shall declare the Assignment under the `scda` role of its metadata file, and an upstream management controller shall resolve that role to obtain the `FileIdentifier` it will open for write. Both SCD roles are mandatory in every conformant metadata document, per Section 6.3.
 
 The OAC shall set the `FileName` field of that File Descriptor PDR, which is a `strASCII` string, to:
 
@@ -782,7 +784,7 @@ Each declared mode's segments shall sum to the bound CID group's `total_lanes`. 
 
 The following sequence shall be followed. Steps 0 through 6 occur entirely within O3.
 
-0. The upstream management controller retrieves and validates the **OAC Metadata file** per OAC-METADATA-SPEC Section 8, and resolves the roles it will need. **Failure here terminates the sequence**; nothing else is retrieved and the OAC is not powered. If the metadata file declares neither the `scdd` nor the `scda` role, the OAC implements no Slot Configuration Data: the controller performs step 1 and then proceeds directly to step 6.
+0. The upstream management controller retrieves and validates the **OAC Metadata file** per OAC-METADATA-SPEC Section 8, and resolves the roles it will need. **Failure here terminates the sequence**; nothing else is retrieved and the OAC is not powered. A metadata file that does not declare all three of `cid`, `scdd`, and `scda` is malformed and is a failure at this step; there is no branch in which the controller proceeds on the CID alone.
 1. The upstream management controller retrieves the **CID**, using the `FileIdentifier` the `cid` role advertised, and determines electrical and mechanical compatibility, including whether the platform can supply the OAC's `opl_emg_w`. **Failure here terminates the sequence**; the Definition is never retrieved and the OAC is not powered.
 2. The controller retrieves the **SCD Definition**, using the `FileIdentifier` the `scdd` role advertised, and resolves each `cid_binding` against the CID it has just evaluated, per Section 11.2.
 3. The controller composes the **SCD Assignment**, echoing `definition_revision` from the Definition.
@@ -1066,7 +1068,7 @@ In practice a typical Assignment is a few hundred bytes, and neither limit is a 
 | Store the Definition in persistent, non-volatile storage | Recommended | 6.1 |
 | Return identical Definition content for as long as its management controller remains ready | Mandatory | 6.1, 6.4 |
 | Describe the Definition with a File Descriptor PDR carrying `EntityType` Device File, `FileClassification` `FRUDataFile`, and `FileName` `OAC_SCDD.json` | Mandatory | 6.3 |
-| Declare the Definition and the Assignment under the `scdd` and `scda` roles of the OAC Metadata file, or declare neither role | Mandatory | 6.3, 8.1 |
+| Declare the Definition and the Assignment under the `scdd` and `scda` roles of the OAC Metadata file, both roles always | Mandatory | 6.3, 8.1 |
 | Assign the `FileName` values `OAC_SCDD.json` and `OAC_SCDA.json` to no other file, and carry them as the `file_name` of the corresponding metadata role | Mandatory | 6.3, 8.1 |
 | Provide a Device File State sensor PDR for the Definition | Mandatory (DSP0242, Fixed Length File) | 6.3 |
 | Provide a File Size Monitoring sensor PDR for the Definition | Mandatory (this specification; DSP0242 recommends) | 6.3 |
@@ -1131,7 +1133,7 @@ In practice a typical Assignment is a few hundred bytes, and neither limit is a 
 | Retrieve the SCD Definition via DSP0257 | Mandatory | 6.1 |
 | Locate each SCD file by resolving the `scdd` and `scda` roles of the OAC Metadata file, not by matching `FileName` and not by PDR order | Mandatory | 6.3, 8.1 |
 | Open each SCD file using the `FileIdentifier` the metadata file advertises, not the name string | Mandatory | 6.3, 8.1 |
-| Proceed to energization on the CID alone when the metadata file declares neither SCD role | Mandatory | 6.3 |
+| Treat a metadata file that omits either SCD role as malformed, and not energize the slot | Mandatory | 6.3 |
 | Refrain from falling back to a `FileName` match when metadata retrieval fails | Mandatory | 6.3 |
 | Read the Definition size from its File Size Monitoring Sensor rather than assuming it | Mandatory | 6.3 |
 | Parse minified format JSON | Mandatory | 6.2 |

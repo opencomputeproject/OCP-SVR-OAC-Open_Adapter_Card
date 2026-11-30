@@ -42,7 +42,9 @@ DEFAULT_SCHEMA = Path(__file__).resolve().parent.parent / "OAC-Metadata-v0.9.sch
 # exact-match rule.
 SUPPORTED_MAJOR = "0"
 
-# Table 7.4-2. Fixed for the OCP-defined roles; a vendor role may use any name.
+# Table 7.4-2. All three roles are required and all three carry fixed names, so
+# this mapping is both the name table and the complete role set. The schema
+# enforces presence; this tool checks that each one names the right file.
 CANONICAL_FILE_NAMES = {
     "cid": "OAC_CID.json",
     "scdd": "OAC_SCDD.json",
@@ -106,8 +108,8 @@ def semantic_errors(instance, resolve_dir: Path = None):
     if not isinstance(files, dict):
         return errors
 
-    # Table 7.4-2 -- the OCP-defined roles carry fixed names. A vendor role may
-    # name its file anything, so only the three defined roles are checked.
+    # Table 7.4-2 -- every defined role carries a fixed name. The role set is
+    # closed in this revision, so this loop covers the whole document.
     for role, expected in CANONICAL_FILE_NAMES.items():
         entry = files.get(role)
         if isinstance(entry, dict):

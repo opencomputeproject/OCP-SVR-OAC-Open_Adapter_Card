@@ -4,7 +4,7 @@
     "schema_version": "0.9",
     "oac_spec_revision": "0.9",
     "files": {
-      "$comment": "One entry per management file, keyed by role. The OCP-defined roles are 'cid', 'scdd', and 'scda'. 'cid' is required. 'scdd' and 'scda' are declared together or not at all -- an OAC that implements no SCD declares neither. A vendor adds files under 'pen.<IANA PEN>.<name>', following the SCD namespacing convention; a controller ignores roles it does not recognize. file_identifier is the uint16 FileIdentifier from this file's File Descriptor PDR and is what DfOpen takes; the OAC assigns it and no value is fixed by specification. file_identifier values shall be distinct across roles. file_name is the strASCII FileName from that same PDR, and for the three OCP-defined roles it is fixed to the values shown.",
+      "$comment": "One entry per management file, keyed by role. There are exactly three roles -- 'cid', 'scdd', and 'scda' -- and all three are required. Do not delete any of them, and do not add a fourth: the role set is closed in this revision and there is no vendor namespace. file_identifier is the uint16 FileIdentifier from this file's File Descriptor PDR and is what DfOpen takes; the OAC assigns it and no value is fixed by specification. file_identifier values shall be distinct across roles -- the placeholders 1, 2, 3 below are valid and are almost certainly not yours. file_name is the strASCII FileName from that same PDR and is fixed to the values shown; if your PDR carries a different string, change the PDR rather than this file.",
       "cid": {
         "file_identifier": 1,
         "file_name": "OAC_CID.json"

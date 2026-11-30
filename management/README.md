@@ -72,7 +72,7 @@ configuration document never raises a hardware limit.
 | Size limit | — | — | 64 KB transferred | 64 KB transferred |
 | Density | Complete | Complete | Complete | **Sparse** |
 | Retention | Persistent | Persistent | Persistent | Volatile, bounded by +12V Aux |
-| Required | Always | Always | Only if the OAC has an SCD | Only if the OAC has an SCD |
+| Required | Always | Always | Always | Always |
 
 All four are minified UTF-8 JSON per ECMA-404, carried over MCTP on the OAC Management USB 2.0
 interface on CONN0.
@@ -93,8 +93,9 @@ now, not functional.
 The hard-coded string does not disappear; it reduces from three to one. A controller still has to
 know `OAC_METADATA.json` by name in order to find the metadata file, and nothing can remove that —
 discovery has to start somewhere. What changes is that the CID, the Definition, and the Assignment
-are now found through a document the OAC controls, which is what makes adding a fourth or fifth file
-a metadata-only change.
+are now found through a document the OAC publishes, which is what reduces adding a fourth management
+file to defining a role in a later revision of the metadata specification rather than reserving
+another name in a published document and recompiling every controller.
 
 Falling back to name matching when metadata retrieval fails is prohibited in all three
 specifications, not merely discouraged. It is the obvious compatibility shim and it is exactly wrong:
@@ -116,7 +117,7 @@ good and the MCTP session is up, but **before `OAC_PWR_EN` is asserted**.
   2.  Controller evaluates compatibility and power feasibility
           └─ incompatible?  stop here. The busbar is never energized.
   3.  Controller reads the Definition        (PLDM for FRU Data)
-          └─ no scdd role in the metadata?  skip to step 6
+          opened by the FileIdentifier the scdd role advertises
   4.  Controller composes a sparse Assignment from the Definition
   5.  Controller writes the Assignment       (PLDM for File Transfer)
           DfOpen (write, exclusive) → DfWrite → DfClose
@@ -137,9 +138,12 @@ The accepted configuration **shall not be stored in non-volatile memory**; a per
 would carry the previous chassis's slot identifier and power level into a new platform while
 reporting itself as latched.
 
-The metadata file also removes an inference the controller previously had to make. `scdd` and `scda`
-are declared together or not at all, so an OAC that has no SCD is now distinguishable from an OAC
-that failed to publish its SCD records. Before, both looked the same from the controller's side.
+The sequence has no branches. Every conformant metadata file declares all three roles, so there is
+no path in which the controller skips the configuration exchange and energizes on the CID alone.
+This also disposes of an inference the controller previously had to make: an OAC that published no
+SCD records used to look exactly like an OAC that had failed to publish them, and now neither card
+gets past step 0 — a metadata file missing a role is malformed, not descriptive. An OAC with little
+to configure publishes a small Definition and is answered with an Assignment accepting its defaults.
 
 ---
 
@@ -212,12 +216,16 @@ configuration. Each exists because removing it breaks that case.
   absent, and does not treat the containing object as malformed. Without this, the first additive
   extension — `power.excursion` is the one that arrived — would break every controller that predated
   it.
-- **Unrecognized metadata roles are ignored, and a matching major version is enough.** The metadata
-  file accepts any `schema_version` whose major component the controller implements, and skips roles
-  it does not know. This is looser than the SCD's exact-version match, deliberately: the metadata
-  file is the one document a controller must be able to read before it knows anything else about the
-  card, so it is the one place where refusing to proceed on a minor version difference would cost
-  more than it protects.
+- **The metadata role set is closed, and the controller is nonetheless tolerant.** An OAC publishes
+  exactly `cid`, `scdd`, and `scda` — all three mandatory, no fourth key, and no vendor namespace. A
+  *controller* still ignores a role it does not recognize rather than rejecting the document. The
+  two rules bind different parties at different times: the second is what lets a later revision
+  define a fourth role without stranding every controller already in the field.
+- **A matching major version is enough.** The metadata file accepts any `schema_version` whose major
+  component the controller implements. This is looser than the SCD's exact-version match,
+  deliberately: the metadata file is the one document a controller must be able to read before it
+  knows anything else about the card, so it is the one place where refusing to proceed on a minor
+  version difference would cost more than it protects.
 - **All three OAC-authored documents declare `oac_spec_revision`, and the CID governs.** The
   metadata file, the CID, and the SCD Definition each name the OAC Base Specification revision the
   card was designed against, so a controller learns it from the first file it opens rather than the
@@ -225,9 +233,11 @@ configuration. Each exists because removing it breaks that case.
   file and the CID disagree, the CID wins, because it is the document the energization decision is
   made on. Note that the metadata file's `schema_version` is a different thing — a property of the
   document, not of the card — and the two need not match.
-- **Metadata vendor roles use `pen.<IANA PEN>.<name>`,** the SCD's namespacing convention rather than
-  the CID's `vendor_<name>_` prefix. A role names a file in a shared namespace, which is the problem
-  `pen.` was introduced to solve.
+- **An OAC's own files stay outside the management model.** The metadata file offered a
+  `pen.<IANA PEN>.<name>` vendor role namespace when it was first published; the workstream withdrew
+  it, and a document using it is now rejected by the schema. Vendor namespacing survives where it
+  earns its keep — inside the SCD, for field and metadata keys — but the metadata file's `files`
+  object catalogues the OCP-defined management files and nothing else.
 
 ---
 
@@ -242,7 +252,7 @@ configuration. Each exists because removing it breaks that case.
 | Validating what you wrote | [scd/tools/](scd/tools/) — `validate-scd.py` · [metadata/tools/](metadata/tools/) — `validate-metadata.py` |
 
 The SCD examples are the fastest way in. They are the only place the CID, Definition, and Assignment
-appear side by side, and a Definition only makes sense against its CID. Read the metadata examples
+appear side by side, and a Definition only makes sense against its CID. Read the metadata example
 separately; the metadata file is small and self-contained, and pairing it with the others adds
 nothing to either.
 

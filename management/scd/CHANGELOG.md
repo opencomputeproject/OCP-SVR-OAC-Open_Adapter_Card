@@ -8,6 +8,34 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-11-30 — Workstream review revision 4
+
+In-place revision of the v0.9 document. The version identifier is unchanged. Nothing in the Definition or Assignment document structure moves, no field identifier is renumbered, no rejection code changes meaning, and neither the schemas nor the validator in this directory is touched. One rule changes, and it is a rule about the metadata file rather than about either SCD document.
+
+**Breaking for an OAC that implements no Slot Configuration Data.** Revision 3 permitted such a card to declare neither the `scdd` nor the `scda` role and called the resulting energization-on-the-CID-alone a conformant outcome. That allowance is withdrawn by the OCP workstream. Both SCD roles are now mandatory in every conformant metadata document, so a card built to revision 3 as published at commit `2bc9b78` and shipping no SCD files is no longer conformant. A controller meeting one rejects its metadata document and does not energize the slot.
+
+**Not breaking for any OAC that already implements SCD, or for any controller that already handles one.** Every sequence, transfer, validation, and rejection path is unchanged. What is removed is a branch that led away from them.
+
+### Changed
+
+- **Section 6.3 — "together or neither" becomes "both, always."** An OAC shall declare both the `scdd` and the `scda` role. A metadata document declaring fewer than all three roles is malformed rather than descriptive of a card with nothing to configure, and a controller finding either SCD role absent draws no inference about the card's capabilities — it rejects the document per OAC-METADATA-SPEC Section 8.3.
+
+  The inference this closed in revision 3 stays closed, by a shorter route. Revision 3's concern was that an OAC with no Definition looked identical to an OAC that had failed to publish one; making the absence explicit resolved it. Making the absence non-conformant resolves it as well, and leaves the controller with one path instead of two.
+
+- **Section 6.3 gains the reasoning for the mandate.** An OAC with little to configure is not exempt from the exchange on that account. It publishes a small Definition — Section 7.3 requires the field descriptor array to carry at least one element — and receives an Assignment accepting the declared defaults, which Section 9.3 permits to carry no members at all. The exchange is mandatory; the complexity of what is exchanged is not.
+
+- **Section 8.1's cross-reference** to the two roles now reads that both are mandatory, in place of "declared together or not at all."
+
+- **Section 11.1 step 0 loses its no-SCD branch.** A metadata file that does not declare all three roles is a failure at step 0, which already terminates the sequence. There is no longer a path from step 1 directly to step 6.
+
+- **Compliance tables.** The OAC row reading "or declare neither role" now reads "both roles always." The controller row "Proceed to energization on the CID alone when the metadata file declares neither SCD role" is replaced by "Treat a metadata file that omits either SCD role as malformed, and not energize the slot."
+
+### Companion changes outside this directory
+
+The governing change is in [OAC-METADATA-SPEC](../metadata/specification/), whose own [CHANGELOG](../metadata/CHANGELOG.md) records it as revision 2: `scdd` and `scda` become required members of the `files` object, and the vendor role namespace is withdrawn. The metadata schema, validator, self-test, template, and examples all move with it. This entry records only the consequences for the SCD document.
+
+---
+
 ## [0.9] — 2026-11-09 — Workstream review revision 3
 
 In-place revision of the v0.9 document, changing how the two SCD files are discovered. The version identifier is unchanged. Nothing in the Definition or Assignment document structure moves, no field identifier is renumbered, and no rejection code changes meaning.
