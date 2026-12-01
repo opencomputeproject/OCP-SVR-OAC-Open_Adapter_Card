@@ -85,8 +85,9 @@ The following documents are normative references for this specification. For dat
 | DSP0236 | DMTF, "Management Component Transport Protocol (MCTP) Base Specification" |
 | DSP0240 | DMTF, "PLDM Base Specification," Version 1.2 |
 | DSP0242 | DMTF, "PLDM for File Transfer Specification" |
-| DSP0248 | DMTF, "PLDM for Platform Monitoring and Control Specification," Version 1.3.1 |
+| DSP0248 | DMTF, "PLDM for Platform Monitoring and Control Specification," Version 1.4.0 |
 | DSP0249 | DMTF, "PLDM State Set Specification," Version 1.4.0 |
+| DSP0251 | DMTF, "PLDM Platform Descriptor Record (PDR) Specification," Version 1.0.0 |
 | DSP0257 | DMTF, "PLDM for FRU Data Specification," Version 2.0 |
 | ECMA-404 | ECMA International, "JSON Data Interchange Syntax," 2nd Edition |
 | OAC-METADATA-SPEC | OCP, "OAC Metadata Specification," Version 0.9 |
@@ -102,7 +103,7 @@ For the purposes of this specification, the following terms and definitions appl
 A machine-readable JSON document conforming to this specification that declares the connector population, power requirements, Operational Power Levels, high-speed signaling assignments, reference clocking, and vendor-defined discrete signals of a specific OAC.
 
 **3.2 FRU File**
-As defined in DSP0220 and DSP0257: a logically coherent data unit published by a PLDM FRU Data agent and retrieved using PLDM for FRU Data. The CID is a FRU File of classification `FRUDataFile` per DSP0257.
+As defined in DSP0220 and DSP0257: a logically coherent data unit published by a PLDM FRU Data agent and retrieved using PLDM for FRU Data. The CID is a FRU File, described by a File Descriptor PDR whose `FileClassification` is `FRUDataFile` per DSP0251 and whose content and retrieval are governed by DSP0257.
 
 **3.4 OAC (Open Adapter Card)**
 An OAC form factor defined by the OCP Open Adapter Card Base Specification v0.9, characterized by a standardized connector topology supporting up to seven high-speed connector positions (CONN0 through CONN6) and one cable connector position (CABLE).
@@ -200,7 +201,9 @@ The same encoding rules apply to the connector profile definition files of Secti
 
 ### 6.3 File Classification and Access
 
-The CID shall be represented in the OAC's PDR repository by a File Descriptor PDR as defined in DSP0248, with EntityType set to Device File and FileClassification set to FRUDataFile. The file so described is a FRU Data File per DSP0257 and is retrieved as required by Section 6.1.
+The CID shall be represented in the OAC's PDR repository by a File Descriptor PDR as defined in DSP0251, with EntityType set to Device File and FileClassification set to FRUDataFile. The file so described is a FRU Data File per DSP0257 and is retrieved as required by Section 6.1.
+
+PDR definitions were carried in DSP0248 through version 1.3.1 and DMTF relocated them into DSP0251 at DSP0248 version 1.4.0. This specification cites DSP0251 for every PDR record format and field, and DSP0248 for PLDM monitoring and control behavior. An implementation working from DSP0248 1.3.1 will find the same records there.
 
 The CID is located through the OAC Metadata file. An OAC shall declare the CID under the `cid` role of its metadata file, and an upstream management controller shall resolve that role to obtain the CID's FileIdentifier. The metadata file and its own discovery are defined in OAC-METADATA-SPEC; the whole of that mechanism reduces to a single reserved FileName, `OAC_METADATA.json`, from which every other management file on the OAC is reached.
 
@@ -214,7 +217,7 @@ OAC_CID.json
 
 This value is fixed, and an OAC shall not assign it to any other file. It is no longer the discovery mechanism; it is retained so that the CID remains identifiable in a PDR repository dump, in a firmware image, and to diagnostic tooling, and so that the value the metadata file advertises under the `cid` role can be checked against the record it describes. The metadata file's `file_name` member for the `cid` role shall carry this same string.
 
-FileName names the CID; it is not how the CID is opened. The same File Descriptor PDR carries a FileIdentifier, a uint16 that DSP0248 defines as unique relative to the PLDM Terminus ID, and DSP0242 requires that value, rather than the name string, as the parameter to DfOpen, DfGetFileAttribute, and DfSetFileAttribute. The metadata file carries both values for the CID so that a controller obtains the identifier directly and performs no name matching of its own. The OAC assigns the FileIdentifier; this specification fixes no value for it, and a controller shall not assume one.
+FileName names the CID; it is not how the CID is opened. The same File Descriptor PDR carries a FileIdentifier, a uint16 that DSP0251 defines as unique relative to the PLDM Terminus ID, and DSP0242 requires that value, rather than the name string, as the parameter to DfOpen, DfGetFileAttribute, and DfSetFileAttribute. The metadata file carries both values for the CID so that a controller obtains the identifier directly and performs no name matching of its own. The OAC assigns the FileIdentifier; this specification fixes no value for it, and a controller shall not assume one.
 
 A FileIdentifier advertised under the `cid` role for which no File Descriptor PDR exists is a malformed metadata document, not a missing CID, and is handled per OAC-METADATA-SPEC Section 8.3. The slot is not energized.
 
@@ -1122,55 +1125,12 @@ per Section 7.2.1.
 
 ## Annex B (informative) -- PLDM Protocol Field Value Reference
 
-This annex collects the PLDM field values this specification constrains. It lists only those fields; every other field of each record is governed by the referenced DMTF specification and is an implementation matter. Byte offsets and field widths are not reproduced here — see DSP0248 for the File Descriptor PDR and the sensor PDR formats, DSP0242 for the file sensor requirements and the transfer commands, DSP0249 for entity type codes and State Set 68, and DSP0257 for FRU Data File structure.
+The PLDM field values an OAC sets on the records describing the CID are collected in the OAC PDR Reference, published at [`management/pdr/`](../../pdr/) in the OAC repository. That document carries the CID's File Descriptor PDR, its File Size Monitoring Sensor and Device File State Sensor, the Entity Association PDRs that place the CID and the other management files under the OAC, and the equivalent records for the OAC Metadata file and the two SCD files, in one place and in a single record-by-record format.
 
-### B.1 CID
+The content formerly reproduced here is not lost. It was moved so that it would be stated once rather than three times: the OAC Metadata Specification and the SCD Specification each carried an overlapping annex of the same kind, and a field value that appears in three documents is a field value that can disagree with itself. The fields most exposed to that are the ones the four files share — `ContainerID`, `PLDMTerminusHandle`, and the entity instance numbering that binds a sensor to the file it reports on — which are precisely the fields a reader has to see together to get right.
 
-**Table B-1: PLDM FRU Record Fields for the CID**
+The normative requirements themselves remain in this document, not in the PDR Reference, which is informative throughout. Section 6.1 fixes the access path, the FRU Data File context, and the Fixed Length File characteristic; Section 6.3 fixes the `FileClassification`, the `FileName`, the `FileCapabilities` bits that the transfer path depends on, and the `FileMaximumSize` rule, and requires both sensors. Where the PDR Reference and this specification differ, this specification governs.
 
-| Field | Value |
-|-------|-------|
-| FRU Record Type | OEM (per DSP0257) |
-| Access context | FRU Data File, per DSP0257 |
-| Storage | Persistent, non-volatile storage recommended; on-demand generation permitted |
-| Access | Read-only |
-| File characteristic | Fixed Length File, per DSP0242 |
+---
 
-**Table B-2: CID File Descriptor PDR**
-
-| Field | Value | Note |
-|-------|-------|------|
-| `EntityType` | 9 (Device File) | |
-| `FileClassification` | `FRUDataFile` | The file content is FRU data per DSP0257. |
-| `FileName` | `OAC_CID.json` (`strASCII`) | Fixed, and assigned to no other file. Descriptive rather than the discovery mechanism; the metadata file's `cid` role carries this same string. |
-| `FileIdentifier` | Implementation-chosen `uint16` | What `DfOpen` takes. A controller obtains this value from the metadata file's `cid` role, not by matching `FileName`. |
-| `FileCapabilities` | `FcWritesPermitted` = 0, `ExWriteOpen` = 0, `DataType` = 0 | The CID is read-only from the upstream management controller's perspective. `DataType` = 0 declares a regular file rather than a streaming FIFO. |
-| `FileMaximumSize` | The exact transferred size of the CID, not greater than the applicable size limit | For a fixed-length file DSP0242 equates file size to this field, so it is exact rather than an upper bound. The OAC shall update this field whenever the CID is replaced by a firmware update. |
-| `SuperiorDirectoryFileIdentifier` | `0xFFFF` | The CID is a flat file; no directory is required. |
-| `ContainerID` | Implementation-chosen, one value per OAC | The same value appears on every File Descriptor PDR and associated sensor PDR published by the OAC management controller. It identifies the OAC. |
-| `EntityInstanceNumber` | Implementation-chosen, unique within the `ContainerID` | This value is repeated on both sensor PDRs below, per Section 6.3. |
-
-**Table B-3: CID File Size Monitoring Sensor**
-
-| Field | Value | Note |
-|-------|-------|------|
-| Sensor kind | Compact or Numeric sensor (DSP0242 File Size Monitoring Sensor) | |
-| `EntityType` | 9 (Device File) | Matches Table B-2. |
-| `EntityInstanceNumber`, `ContainerID` | As in Table B-2 | This match is what associates the sensor with the file. |
-| Reading | Current CID size in bytes, as transferred | The byte count of the CID as published, in whichever encoding the OAC uses. Changes when a firmware update replaces the CID. |
-| Units | `BaseUnit` Bytes, `UnitModifier` 0 | Per DSP0242. Numeric: `RateUnit` None, `Offset` 0, `Resolution` 1.00. Compact: `OccurrenceRate` No Occurrence Rate. |
-| Thresholds | Should not be set | DSP0242 advises against thresholds on a fixed-length file. |
-| Requirement | Shall, per this specification | DSP0242 makes it a *should* for a Fixed Length File; Section 6.3 tightens it. The sensor allows the upstream management controller to detect a change in CID size without a second PDR lookup. |
-
-**Table B-4: CID Device File State Sensor**
-
-| Field | Value | Note |
-|-------|-------|------|
-| Sensor kind | State sensor | |
-| State set | 68 (Device File), per DSP0249 | |
-| `EntityType` | 9 (Device File) | Matches Table B-2. |
-| `EntityInstanceNumber`, `ContainerID` | As in Table B-2 | |
-| States reported | 1 (File has Not Changed), 2 (File is Updated) | State 3 (File is at Maximum Size) shall not be reported — a fixed-length file is always at its maximum size, so the state carries no information. States 4 and 5 are not applicable to a file published whole and never appended to. |
-| Requirement | Shall, per DSP0242 | Mandatory for a Fixed Length File. |
-| Interpretation | File state, including modification signalling | State 2 indicates the CID has changed, typically following a firmware update. The upstream management controller shall re-retrieve the CID when State 2 is observed before the next slot energization evaluation. |
-
+**End of Specification**

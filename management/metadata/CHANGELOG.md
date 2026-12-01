@@ -8,6 +8,34 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-01 — Workstream review revision 4
+
+In-place revision of the v0.9 document. **Not breaking for the document; breaking for an implementation.** The metadata file's content, schema, template, examples, and validator are untouched, and a document conformant to revision 3 is conformant to this one. What changes is how the file is published and retrieved, which is a firmware change rather than a document change.
+
+### Changed
+
+- **`FileClassification` becomes `MetaDataFile`** (Specification Sections 6.1 and 6.3). It was `FRUDataFile`. `MetaDataFile` is the classification for a file that describes the characteristics of other files, which is exactly and only what the metadata file does.
+
+- **Retrieval moves from PLDM for FRU Data (DSP0257) to PLDM for File Transfer (DSP0242).** The metadata file is a **Device File**. The CID is now the one OAC management file that is FRU data; the metadata file joins the SCD Definition and SCD Assignment on file transfer.
+
+  This corrects an inconsistency the specification has carried since the file was introduced, rather than introducing one. Section 6.3 has always required a controller to locate the metadata file by `FileName` and then open it with the `FileIdentifier` from the same File Descriptor PDR — the `DfOpen` path, which is file transfer. Calling the file FRU data while describing a file-transfer access path left the two halves of the clause describing different mechanisms. They now describe one. An implementation that followed Section 6.3 literally is already serving the file the way this revision requires; only the classification byte in its File Descriptor PDR moves.
+
+  Revision 3's entry below argues that the metadata file keeps `FRUDataFile` "for the same reason the CID does." That reasoning is superseded. It reads classification as a statement about *provenance* — data fixed at manufacture rather than negotiated with the platform — when the field is a statement about *content*. The metadata file describes other files; the CID describes what is on the card's connectors. Only the second is an inventory of a field-replaceable unit.
+
+- **PDR citations move to DSP0251.** Every reference in this directory to a File Descriptor PDR record format or field now cites DSP0251 v1.0.0 rather than DSP0248. PDR definitions were carried in DSP0248 through version 1.3.1 and DMTF relocated them into DSP0251 at DSP0248 version 1.4.0. DSP0248, now at v1.4.0, is still cited for PLDM monitoring and control behavior. Both documents are added to or updated in the normative reference tables of the specification and `README.md`.
+
+- **Annex B becomes a pointer.** Its PLDM field value tables moved to the new [OAC PDR Reference](../pdr/) at `management/pdr/`, where the same records are given once for all four OAC management files instead of three times across three specifications. The annex keeps its letter and heading so cross-references survive. Where the PDR Reference and this specification differ, this specification governs.
+
+- **`README.md`, `specification/README.md`, `templates/README.md`, `tools/README.md`, the JSON Schema, and the authoring template** pick up the new classification, the DSP0242 access path, and the DSP0251 citations. No schema keyword, constraint, or `$id` changes.
+
+- **The document now ends with an `**End of Specification**` marker,** matching OAC-CID-SPEC and OAC-SCD-SPEC. It had none, which made it impossible to tell a truncated copy from a complete one.
+
+### Implementation note
+
+An OAC built to revision 3 publishes its metadata file with `FileClassification` set to `FRUDataFile`. A controller built to this revision locates the file by its `FileName`, `OAC_METADATA.json`, which is unchanged, so discovery still succeeds. Nothing in this specification requires a controller to match on classification, and none should: the file characteristic, not the classification, governs access.
+
+---
+
 ## [0.9] — 2026-12-01 — Workstream review revision 3
 
 In-place revision of the v0.9 document. **Not breaking.** Nothing about the metadata file changes: it remains a FRU Data File classified `FRUDataFile`, retrieved per DSP0257, named `OAC_METADATA.json`, carrying the same three required roles. The schema, validator, template, and examples are untouched, and a document conformant to revision 2 is conformant to this one.

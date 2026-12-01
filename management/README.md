@@ -16,11 +16,17 @@ own schema, templates, examples, and tooling.
 | [metadata/](metadata/) | OAC Metadata Specification, v0.9 | `OAC_METADATA.json` |
 | [cid/](cid/) | OAC Connector Interface Definition (CID), v0.9 | `OAC_CID.json` |
 | [scd/](scd/) | OAC Slot Configuration Data (SCD), v0.9 | `OAC_SCDD.json`, `OAC_SCDA.json` |
+| [pdr/](pdr/) | OAC PDR Reference, v0.9 (informative) | The Platform Descriptor Records describing all four files |
 
-They are listed in the order a controller reads them. The metadata file is read first and is a
+The first three are listed in the order a controller reads them. The metadata file is read first and is a
 different kind of document from the other three: it declares nothing about the card, it only says
 which files the card publishes and under which `FileIdentifier` each one is opened. Everything the
 controller decides, it decides from the CID and the SCD.
+
+`pdr/` is not a fourth specification. It is an informative reference collecting, in one place, every
+Platform Descriptor Record the three specifications require an OAC to publish — the File Descriptor
+PDRs, the sensor PDRs, and the Entity Association PDRs that relate them. The three specifications'
+PLDM field value annexes point there rather than repeating the records.
 
 ---
 
@@ -80,7 +86,7 @@ what compliance obliges is the exchange, not the complexity of what is exchanged
 | Root key | `oac_metadata` | `oac_cid` | `oac_scdd` | `oac_scda` |
 | `FileName` | `OAC_METADATA.json` | `OAC_CID.json` | `OAC_SCDD.json` | `OAC_SCDA.json` |
 | Direction | OAC → controller | OAC → controller | OAC → controller | controller → OAC |
-| Transport | PLDM for FRU Data (DSP0257) | PLDM for FRU Data (DSP0257) | PLDM for File Transfer (DSP0242) | PLDM for File Transfer (DSP0242) |
+| Transport | PLDM for File Transfer (DSP0242) | PLDM for FRU Data (DSP0257) | PLDM for File Transfer (DSP0242) | PLDM for File Transfer (DSP0242) |
 | File kind | Fixed Length File | Fixed Length File | Fixed Length File | Regular File |
 | Writable by controller | No | No | No | Yes — this is the only one |
 | Size limit | — | — | 64 KB transferred | 64 KB transferred |
@@ -123,7 +129,7 @@ Everything here happens in Operational State **O3 (Management Initialized)** —
 good and the MCTP session is up, but **before `OAC_PWR_EN` is asserted**.
 
 ```
-  0.  Upstream management controller reads OAC_METADATA.json  (PLDM for FRU Data)
+  0.  Upstream management controller reads OAC_METADATA.json  (PLDM for File Transfer)
           └─ resolves the cid, scdd, and scda roles to FileIdentifiers
           └─ retrieval or validation failure?  stop here. No fallback.
   1.  Upstream management controller reads the CID            (PLDM for FRU Data)
@@ -180,25 +186,33 @@ publishes a small Definition, and the Assignment that answers it is correspondin
 
 ## PLDM Data Model
 
-Every OAC-published file is described by a **File Descriptor PDR per DSP0248 §28.30**. This is worth
+Every OAC-published file is described by a **File Descriptor PDR per DSP0251**. This is worth
 stating explicitly because it is a common misreading: DSP0257 governs FRU *content*, while the PDR
-that describes the file lives in DSP0248.
+that describes the file is a separate record with its own home. That home moved — PDR definitions
+were carried in DSP0248 through version 1.3.1 and DMTF relocated them into DSP0251 at DSP0248
+version 1.4.0. Across this repository, DSP0251 is cited for PDR record formats and fields, and
+DSP0248 for PLDM monitoring and control behavior such as effecters and sensor readings.
 
-**`FileClassification` describes content; the file characteristic governs access.** Only the
-metadata file and the CID carry FRU content, so only those two are `FRUDataFile`. The Definition is
-a configuration template and the Assignment is a configuration document; neither is FRU data, and
-both are `OtherFile`. This says nothing about how either is read or written — PLDM for File Transfer
-serves both classifications, and the sensor obligations DSP0242 imposes follow the *file
-characteristic*, Fixed Length File or Regular File, not the classification. The Definition remains a
-Fixed Length File and remains read-only.
+**`FileClassification` describes content; the file characteristic governs access.** Each of the four
+files is classified by what it holds. The CID is an inventory of what the card has on its
+connectors, so it alone is `FRUDataFile`. The metadata file describes *other files*, which is what
+`MetaDataFile` is for. The Definition is a configuration template and the Assignment is a
+configuration document; neither is FRU data, and both are `OtherFile`. This says nothing about how
+any of them is read or written — PLDM for File Transfer serves every classification here, and the
+sensor obligations DSP0242 imposes follow the *file characteristic*, Fixed Length File or Regular
+File, not the classification. The Definition remains a Fixed Length File and remains read-only.
 
 | | Metadata | CID | Definition | Assignment |
 |---|---|---|---|---|
 | `EntityType` | Device File | Device File | Device File | Device File |
-| `FileClassification` | `FRUDataFile` | `FRUDataFile` | `OtherFile` | `OtherFile` |
+| `FileClassification` | `MetaDataFile` | `FRUDataFile` | `OtherFile` | `OtherFile` |
 | `FileName` | `OAC_METADATA.json` | `OAC_CID.json` | `OAC_SCDD.json` | `OAC_SCDA.json` |
 | `FcWritesPermitted` | 0 | 0 | 0 | 1 |
-| `SuperiorDirectoryFileIdentifier` | `0xFFFF` | `0xFFFF` | `0xFFFF` | `0xFFFF` |
+| `SuperiorDirectoryFileIdentifier` | `0xFFFF` | `0xFFFF`* | `0xFFFF` | `0xFFFF` |
+
+\* OAC-METADATA-SPEC Section 6.3 and OAC-SCD-SPEC Section 6.3 each require `0xFFFF` on their own
+files, absent a directory. OAC-CID-SPEC does not state it for the CID; the value is given here for
+consistency, and the gap is carried as an open item in [`pdr/`](pdr/), reference Section 12.
 
 The `FileName` row replaces an `OemFileClassificationName` row that appeared here in earlier
 revisions, carrying `oac_scdd` and `oac_scda`. That mechanism was superseded by `FileName` in the
@@ -214,8 +228,13 @@ Required sensors:
 | Sensor | State Set | Applies to |
 |--------|-----------|-----------|
 | Device File State Sensor | DSP0249 State Set 68 (Device File) | Metadata, CID, Definition, Assignment |
-| File Size Monitoring Sensor | Numeric or Compact, BaseUnit Bytes | CID, Definition |
+| File Size Monitoring Sensor | Numeric or Compact, BaseUnit Bytes | CID, Definition, Assignment |
 | SCDA Acceptance State Sensor | DSP0249 State Set 15 (Configuration) | Assignment |
+
+A size sensor on the metadata file is recommended rather than required — DSP0242 makes it a *should*
+for a Fixed Length File, and the Metadata Specification does not tighten it the way the CID and SCD
+specifications do for their own files. Every record above is given field by field in
+[`pdr/`](pdr/).
 
 The **SCDA Acceptance State Sensor** is how an Assignment's outcome is reported — 1 Valid
 Configuration, 2 Invalid Configuration, 3 Not Configured, 4 Missing Configuration. It is the reason
@@ -223,10 +242,12 @@ there is no digest or acknowledgement document in the SCD exchange, and it is wh
 sequence above reads. Earlier revisions of the SCD specification called it the Configuration State
 Sensor; the state set, the four states, and their values are unchanged.
 
-Only state 1 advances the sequence. States 2 and 3 stop it. State 4 is the one most likely to be
-mishandled: the Assignment was accepted and the OAC would run, but it would run on a default for a
-field the Definition marked `required`, so the slot is not energized until the upstream management
-controller supplies that field.
+Only state 1 advances the sequence. State 2 is terminal — the Assignment was rejected and the
+controller does not retry it unchanged. States 3 and 4 are recoverable: the controller composes a
+new Assignment and writes it again. State 4 is the one most likely to be mishandled, because it is
+the only one that follows an *accepted* Assignment: the OAC would run, but it would run on a default
+for a field the Definition marked `required`, so the slot is not energized until the upstream
+management controller supplies that field.
 
 ---
 

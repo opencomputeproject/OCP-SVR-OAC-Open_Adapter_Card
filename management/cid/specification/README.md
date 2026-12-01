@@ -22,7 +22,7 @@ Levels, high-speed signaling assignments, reference clocking, and vendor-defined
 an OAC.
 
 The CID is published by the OAC's management controller as a **FRU Data File** per DSP0257,
-described by a **File Descriptor PDR per DSP0248**, and retrieved over MCTP on the OAC Management
+described by a **File Descriptor PDR per DSP0251**, and retrieved over MCTP on the OAC Management
 USB 2.0 interface. The upstream management controller reads and evaluates it in Operational State
 **O3 (Management Initialized)**, before enabling primary busbar power.
 
@@ -36,7 +36,7 @@ The CID answers exactly one question — may this OAC be powered at all — and 
 | Section | Content |
 |---------|---------|
 | 1. Scope | What the CID covers and what is out of scope |
-| 2. Normative References | DSP0220, DSP0236, DSP0240, DSP0242, DSP0248, DSP0249, DSP0257, ECMA-404, OCP OAC Base Specification, OAC-METADATA-SPEC |
+| 2. Normative References | DSP0220, DSP0236, DSP0240, DSP0242, DSP0248, DSP0249, DSP0251, DSP0257, ECMA-404, OCP OAC Base Specification, OAC-METADATA-SPEC |
 | 3. Terms and Definitions | CID, FRU Data File, FRU Bundle, OPL, Operational State, upstream management controller, expanded and minified JSON |
 | 4. Symbols and Abbreviated Terms | CID, FRU, OPL, PLDM, MCTP, TX, RX |
 | 5. CID Overview | Purpose, the categories of information the CID declares, and how the CID and mechanical keying divide the compatibility problem between them |
@@ -46,7 +46,7 @@ The CID answers exactly one question — may this OAC be powered at all — and 
 | 9. CID Retrieval and Validation | 9.1 Storage and exposure · 9.2 Retrieval sequence, beginning with the metadata file · 9.3 Validation requirements, including Table 9.3-1 for `power.excursion` · 9.4 Timeout handling |
 | 10. Compliance | 10.1 OAC implementation requirements · 10.2 Upstream management controller requirements |
 | Annex A (informative) | Two complete example CID documents — A.1 profile-referencing, A.2 explicitly defined |
-| Annex B (informative) | PLDM protocol field value reference |
+| Annex B (informative) | Pointer to the OAC PDR Reference at `management/pdr/` |
 
 ---
 
@@ -54,7 +54,7 @@ The CID answers exactly one question — may this OAC be powered at all — and 
 
 | Topic | Requirement |
 |-------|-------------|
-| Access path | DSP0257 FRU Data File, located via a DSP0248 File Descriptor PDR. **No alternative access path is defined**, and an OAC shall not require one |
+| Access path | DSP0257 FRU Data File, located via a DSP0251 File Descriptor PDR. **No alternative access path is defined**, and an OAC shall not require one |
 | Discovery | The controller resolves the `cid` role of the [OAC Metadata file](../../metadata/specification/) to a `FileIdentifier` and opens that. It shall not locate the CID by matching `FileName`, shall not rely on PDR ordering, and shall not fall back to name matching when metadata retrieval fails |
 | File naming | `FileName` is `OAC_CID.json`, fixed, and assigned to no other file — but **descriptive, not functional**. It keeps the CID identifiable in a PDR dump, a firmware image, and diagnostic tooling, and is what the metadata advertises alongside the identifier so the two can be cross-checked. The name names; the identifier opens |
 | Unrecognized keys | Ignored at **every level of nesting**, not only the top level of `"oac_cid"`. Ignoring means proceeding as though the key were absent; it does not license treating the containing object as malformed |

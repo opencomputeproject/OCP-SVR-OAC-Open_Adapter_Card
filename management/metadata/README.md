@@ -19,7 +19,7 @@ This directory contains the OAC Metadata specification, its JSON Schema, an anno
    OAC  ◄─── SCDA (assigned field values) ──────────────────┘
 ```
 
-The file carries a mapping from file role to the `FileIdentifier` and `FileName` of the DSP0248 File Descriptor PDR that describes that file, plus two revision declarations. It carries no connector data, no power data, and no configuration data.
+The file carries a mapping from file role to the `FileIdentifier` and `FileName` of the DSP0251 File Descriptor PDR that describes that file, plus two revision declarations. It carries no connector data, no power data, and no configuration data.
 
 ```json
 {
@@ -61,7 +61,9 @@ The `file_name` values remain fixed by specification, which looks at first like 
 
 ### Transport and timing
 
-The metadata file is published as a **FRU Data File** and read via PLDM for FRU Data (DSP0257) over MCTP on the OAC Management USB 2.0 interface — the same path the CID uses. The two SCD documents it points at are not FRU data; they are classified `OtherFile` and move by PLDM for File Transfer (DSP0242). It is read-only; an OAC rejects writes to it.
+The metadata file is published as a **Device File** classified `MetaDataFile` and read via PLDM for File Transfer (DSP0242) over MCTP on the OAC Management USB 2.0 interface — the same path the two SCD documents it points at use. The CID is the one OAC management file that is FRU data, retrieved per DSP0257. It is read-only; an OAC rejects writes to it.
+
+`MetaDataFile` is the classification DSP0251 defines for a file that describes other files, which is exactly and only what this one does. The earlier `FRUDataFile` classification sat awkwardly beside the access path: the specification has always required a controller to find the record by `FileName` and then open it with `DfOpen`, which is file transfer, not FRU retrieval. Classification and access now agree.
 
 It is retrieved in Operational State **O3**, before `OAC_PWR_EN` is asserted, and before the CID. If it cannot be read or fails validation, the slot is **not** energized, and a controller shall **not** fall back to matching `OAC_CID.json` directly. That fallback would reintroduce the assumption this file exists to remove, and would energize a slot on data obtained by a path the OAC never advertised.
 
@@ -131,7 +133,7 @@ A controller does **not** withhold power on the strength of this field. It is no
 ## Quick Start
 
 1. Locate the File Descriptor PDR whose `FileName` is `OAC_METADATA.json`.
-2. Open it with the `FileIdentifier` from that same PDR and retrieve the file over DSP0257.
+2. Open it with the `FileIdentifier` from that same PDR and retrieve the file over DSP0242.
 3. Validate per Specification Section 8.2 — including that each declared `file_identifier` corresponds to a PDR that actually exists. A role naming an identifier the repository does not contain is a malformed document, not a missing file.
 4. Resolve the `cid` role and retrieve the CID using its identifier. Decide whether to power the OAC at all.
 5. Resolve `scdd` and retrieve the Definition, compose an Assignment, and write it to the file `scda` resolves to.
@@ -182,8 +184,9 @@ These are the normative references of Specification Section 2.
 | DSP0236 | DMTF, "Management Component Transport Protocol (MCTP) Base Specification" |
 | DSP0240 | DMTF, "PLDM Base Specification," v1.2 |
 | DSP0242 | DMTF, "PLDM for File Transfer Specification" |
-| DSP0248 | DMTF, "PLDM for Platform Monitoring and Control Specification," v1.3.1 |
+| DSP0248 | DMTF, "PLDM for Platform Monitoring and Control Specification," v1.4.0 |
 | DSP0249 | DMTF, "PLDM State Set Specification," v1.4.0 |
+| DSP0251 | DMTF, "PLDM Platform Descriptor Record (PDR) Specification," v1.0.0 |
 | DSP0257 | DMTF, "PLDM for FRU Data Specification," v2.0 |
 | ECMA-404 | ECMA International, "JSON Data Interchange Syntax," 2nd Ed. |
 | OAC-CID-SPEC | OCP, "OAC Connector Interface Definition (CID) Specification," v0.9 |

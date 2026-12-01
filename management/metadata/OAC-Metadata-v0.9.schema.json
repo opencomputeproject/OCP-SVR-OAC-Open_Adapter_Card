@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/main/management/metadata/OAC-Metadata-v0.9.schema.json",
   "title": "OAC Metadata",
-  "description": "The OAC Metadata file. Enumerates the management files an OAC exposes, each with the FileIdentifier and FileName carried in its DSP0248 File Descriptor PDR. An upstream management controller reads this file first, in Operational State O3, and uses it to locate the CID, the SCD Definition, and the SCD Assignment. All three are required; this revision defines no further roles and no vendor role namespace.",
+  "description": "The OAC Metadata file. Enumerates the management files an OAC exposes, each with the FileIdentifier and FileName carried in its DSP0251 File Descriptor PDR. An upstream management controller reads this file first, in Operational State O3, and uses it to locate the CID, the SCD Definition, and the SCD Assignment. All three are required; this revision defines no further roles and no vendor role namespace.",
   "type": "object",
   "additionalProperties": false,
   "required": ["oac_metadata"],
@@ -53,12 +53,12 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 65535,
-          "description": "The FileIdentifier field of this file's DSP0248 File Descriptor PDR. A uint16, unique relative to the PLDM Terminus ID, and the parameter DSP0242 requires for DfOpen. The OAC assigns this value; a controller shall not assume one."
+          "description": "The FileIdentifier field of this file's DSP0251 File Descriptor PDR. A uint16, unique relative to the PLDM Terminus ID, and the parameter DSP0242 requires for DfOpen. The OAC assigns this value; a controller shall not assume one."
         },
         "file_name": {
           "type": "string",
           "minLength": 1,
-          "description": "The FileName field of this file's DSP0248 File Descriptor PDR, as a strASCII string. Fixed by Specification Table 7.4-2: OAC_CID.json for cid, OAC_SCDD.json for scdd, and OAC_SCDA.json for scda. The reserved name OAC_METADATA.json shall not appear here; it denotes the metadata file itself."
+          "description": "The FileName field of this file's DSP0251 File Descriptor PDR, as a strASCII string. Fixed by Specification Table 7.4-2: OAC_CID.json for cid, OAC_SCDD.json for scdd, and OAC_SCDA.json for scda. The reserved name OAC_METADATA.json shall not appear here; it denotes the metadata file itself."
         }
       }
     }

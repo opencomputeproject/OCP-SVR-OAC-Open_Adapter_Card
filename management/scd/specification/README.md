@@ -27,7 +27,7 @@ Both documents are transferred using PLDM for File Transfer (DSP0242) over MCTP 
 | Section | Content |
 |---------|---------|
 | 1. Scope | What the SCD covers and what is deliberately excluded |
-| 2. Normative References | DSP0236, DSP0240, DSP0241, DSP0242, DSP0248, DSP0249, DSP0257, ECMA-404, OAC-CID-SPEC v0.9, OCP OAC v0.9 |
+| 2. Normative References | DSP0236, DSP0240, DSP0241, DSP0242, DSP0248, DSP0249, DSP0251, DSP0257, ECMA-404, OAC-CID-SPEC v0.9, OCP OAC v0.9 |
 | 3. Terms and Definitions | Definition, Assignment, field descriptor, response class, sentinel default, protocol group, link subdivision mode, OPL, latch |
 | 4. Symbols and Abbreviated Terms | SCD, SCDD, SCDA, CID, OPL, PLDM, MCTP, PEN |
 | 5. SCD Overview | The two artifacts and where they sit on the power enablement path; the relationship to the CID — what SCD carries, what remains in the CID, and how vendor extension works |
@@ -42,7 +42,7 @@ Both documents are transferred using PLDM for File Transfer (DSP0242) over MCTP 
 | 14. Compliance | OAC and controller compliance requirement tables |
 | Annex A | Informative paired CID + Definition + Assignment walkthrough |
 | Annex B | Informative algorithm — how a controller composes an Assignment from a Definition |
-| Annex C | PLDM protocol field value reference |
+| Annex C | Pointer to the OAC PDR Reference at `management/pdr/` (informative) |
 
 Items left open for OCP OAC workstream resolution are flagged in place as **Work in progress** notes at the section they belong to, rather than gathered into an annex.
 
@@ -50,7 +50,7 @@ Items left open for OCP OAC workstream resolution are flagged in place as **Work
 
 | Topic | Requirement |
 |-------|-------------|
-| Transport and classification | Both documents are Device Files described by a DSP0248 File Descriptor PDR, classified `OtherFile`, located through the OAC Metadata file, opened by `FileIdentifier`, and transferred per DSP0242. Neither is FRU data. No alternative access path is defined, and an OAC shall not require one |
+| Transport and classification | Both documents are Device Files described by a DSP0251 File Descriptor PDR, classified `OtherFile`, located through the OAC Metadata file, opened by `FileIdentifier`, and transferred per DSP0242. Neither is FRU data. No alternative access path is defined, and an OAC shall not require one |
 | Mandatory defaults | Every field descriptor shall carry a `default`. This is what makes a sparse Assignment safe, and there is no exemption |
 | Sparse assignment | The Assignment carries only the fields the controller wishes to change. Omission means the default applies and is a valid, complete outcome |
 | Response classes | `response` classifies the *value*, not the document, and binds the two parties differently. The OAC shall accept an Assignment that omits a `required` field, apply the declared default, and report State Set 15 state 4 rather than refusing it; the upstream management controller shall not assert `OAC_PWR_EN` on that reading, and instead supplies the field and writes a replacement while the OAC is still in O3. `optional` is the only other class |

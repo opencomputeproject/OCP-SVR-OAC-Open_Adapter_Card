@@ -12,7 +12,7 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 In-place revision of the v0.9 document. The version identifier is unchanged. No field identifier is renumbered, no rejection code changes meaning, and the Definition and Assignment document structures are untouched — a document that validated against revision 4 still validates, byte for byte.
 
-Three changes, all of them about what happens *around* the documents rather than inside them: a sensor is renamed, a response class acquires teeth, and the Definition stops being FRU data.
+Three changes, all of them about what happens *around* the documents rather than inside them: a sensor is renamed, a response class acquires teeth, and the Definition stops being FRU data. Two editorial changes accompany them: the PDR citations are rebased onto the DMTF specification that now carries the PDR definitions, and Annex C becomes a pointer to a consolidated reference.
 
 **Breaking for an upstream management controller.** A controller built to revision 4 energized the slot on acceptance. Acceptance is no longer sufficient. A controller that does not read the SCDA Acceptance State Sensor before asserting `OAC_PWR_EN`, or that proceeds on any state other than 1, is non-conformant. It will also fail to find the Definition, which has moved from PLDM for FRU Data to PLDM for File Transfer.
 
@@ -42,13 +42,13 @@ Revision 4 made `required` advisory: the under-configured case was reported and 
 
 ### Changed — the SCD Definition is no longer FRU data
 
-- **`FileClassification` for the Definition changes from `FRUDataFile` to `OtherFile`,** and the Definition is retrieved by PLDM for File Transfer (DSP0242) rather than PLDM for FRU Data (DSP0257). Section 6 is retitled "SCD Definition as a PLDM File"; Sections 6.1, 6.3, 14.1, 14.2, and Annex C.1 follow.
+- **`FileClassification` for the Definition changes from `FRUDataFile` to `OtherFile`,** and the Definition is retrieved by PLDM for File Transfer (DSP0242) rather than PLDM for FRU Data (DSP0257). Section 6 is retitled "SCD Definition as a PLDM File"; Sections 6.1, 6.3, 14.1, and 14.2 follow. Annex C followed too, and is then replaced wholesale by a pointer in the same revision — see below.
 
   The reasoning is in Section 6.1 and is a content argument, not a transport one. DSP0257 describes what a part *is* — manufacturer, part number, revision — all of it settled before the card is installed and none of it responsive to the platform. The Definition is the opposite kind of document: an enumeration of choices the OAC is prepared to have made for it, which exists to be answered. An inventory record and a negotiation template are not the same class of content.
 
   The practical consequence is that the two SCD documents become a matched pair — both Device Files, both described by a File Descriptor PDR, both located through the OAC Metadata file, both opened by `FileIdentifier`, both moved by DSP0242 — differing in direction and write permission and nothing else. A controller implements one retrieval mechanism for one exchange instead of two.
 
-- **The CID is unaffected and remains FRU data,** classified `FRUDataFile` and retrieved per DSP0257, because the CID genuinely is an inventory of what the card has on its connectors. So is the OAC Metadata file. The asymmetry is deliberate and is now stated in all three specifications so that a reader encountering one does not generalize from it.
+- **The CID is unaffected and remains FRU data,** classified `FRUDataFile` and retrieved per DSP0257, because the CID genuinely is an inventory of what the card has on its connectors. It is now the only OAC management file that is: the OAC Metadata file is reclassified `MetaDataFile` and retrieved by DSP0242 in the same round — see [OAC-METADATA-SPEC](../metadata/specification/) and its [CHANGELOG](../metadata/CHANGELOG.md), revision 4. The asymmetry is deliberate and is now stated in all three specifications so that a reader encountering one does not generalize from it.
 
 - **`FileClassification` describes content; the file characteristic governs access.** Section 6.3 now says this explicitly, because the reclassification invites the opposite inference. The Definition remains a **Fixed Length File**, so its `FileMaximumSize` is still exact, and both of its mandatory sensors — Device File State and File Size Monitoring — are required on exactly the same terms as before. Nothing about how the file is opened, read, or sized changed.
 
@@ -64,9 +64,29 @@ Revision 4 made `required` advisory: the under-configured case was reported and 
 
 - **Templates.** The SCDD template's vendor-field guidance now tells an author to classify `pen.` fields `optional` unless every controller can be expected to supply a value, and says what a required vendor field costs. The SCDA template's sparseness guidance distinguishes an omitted `optional` field, which is always safe, from an omitted `required` field, which is accepted but stops the sequence.
 
+### Changed — PDR citations rebased onto DSP0251
+
+- **Every citation naming DSP0248 as the source of a PDR record format or field now names DSP0251.** DMTF carried the PDR definitions in DSP0248 through version 1.3.1 and relocated them into DSP0251 v1.0.0, *PLDM Platform Descriptor Record (PDR) Specification*, concurrently with DSP0248 v1.4.0. Sections 6.3 and 8.1 are affected: the File Descriptor PDR format, the `FileIdentifier` uniqueness rule, the `EntityInstanceNumber` uniqueness rule, and the `FcWritesPermitted` definition now cite DSP0251. Section 6.3 carries a note recording the relocation so that an implementer working from DSP0248 1.3.1 knows the same records are there.
+
+- **Citations to DSP0248 that concern PLDM monitoring and control behaviour are unchanged** — reading a sensor, and the effecters of Sections 12 and 14. That behaviour did not move.
+
+- **Section 2** adds DSP0251 v1.0.0 to the normative references and advances DSP0248 to v1.4.0.
+
+  No requirement changes. The records an OAC publishes, and every field value this specification fixes on them, are the same before and after.
+
+### Changed — Annex C becomes a pointer
+
+- **Annex C keeps its letter and its heading; its body is replaced by a pointer** to the OAC PDR Reference at [`management/pdr/`](../pdr/). Cross-references into Annex C still resolve, and Annex B — *Composing an Assignment from a Definition* — is untouched.
+
+  Tables C-1 through C-9 duplicated material that OAC-CID-SPEC Annex B and OAC-METADATA-SPEC Annex B also carried in part. The fields most exposed to drift between the three — `ContainerID`, `PLDMTerminusHandle`, and the entity instance numbering that binds a sensor to its file — are shared across all four management files, so they are exactly the fields a reader has to see together. The consolidated reference is informative; this specification continues to carry every requirement, and the open question about the `FileCapabilities` bits no specification fixes is carried forward into Section 12 of the reference.
+
+- **Section 6.3 no longer directs an implementer to Tables C-2 through C-4,** which no longer exist. It names the PDR Reference instead. The three rules that follow in that section — sensor-to-file binding by entity identification, one `ContainerID`, distinct `EntityInstanceNumber` — are requirements and stay where they are.
+
 ### Companion changes outside this directory
 
 [OAC-CID-SPEC](../cid/specification/) and [OAC-METADATA-SPEC](../metadata/specification/) each carried a sentence describing the SCD Definition as a FRU Data File alongside their own document. Both are corrected, and both now state why their own document remains FRU data while the SCD documents do not. Neither specification's own classification changes. The repository root README and `management/README.md` pick up the renamed sensor, the new sequence step, and the reclassification.
+
+[`management/pdr/`](../pdr/) is new. It is an informative reference carrying, in one place, all fifteen Platform Descriptor Records the three management specifications require an OAC to publish, plus the two Entity Association PDRs that relate the four files and that no specification carries. It is where Annex C now points.
 
 ---
 

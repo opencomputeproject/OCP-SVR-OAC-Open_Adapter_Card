@@ -25,7 +25,7 @@ This document is a Draft specification. Contents are subject to revision by the 
    - 5.1 Purpose
    - 5.2 Schema Version and Compatibility
    - 5.3 Base Specification Revision
-6. Metadata as a FRU File
+6. Metadata as a PLDM File
    - 6.1 General
    - 6.2 Encoding
    - 6.3 File Classification and Access
@@ -49,7 +49,7 @@ Annex B (informative) -- PLDM Protocol Field Value Reference
 
 ## 1. Scope
 
-This specification defines the OAC Metadata file, a normative machine-readable JSON document stored in OAC firmware that enumerates the management files the OAC exposes, and for each one carries the `FileIdentifier` and `FileName` of the DSP0248 File Descriptor PDR that describes it.
+This specification defines the OAC Metadata file, a normative machine-readable JSON document stored in OAC firmware that enumerates the management files the OAC exposes, and for each one carries the `FileIdentifier` and `FileName` of the DSP0251 File Descriptor PDR that describes it.
 
 The OAC Metadata file is the entry point to the OAC management model. An upstream management controller retrieves it first, in Operational State O3, and uses its contents to locate the Connector Interface Definition (CID), the Slot Configuration Definition (SCDD), and the Slot Configuration Assignment (SCDA).
 
@@ -61,7 +61,7 @@ The following are within the scope of this specification:
 
 - The structure and encoding of the OAC Metadata JSON document
 - The reserved `FileName` by which the metadata file is itself located
-- The retrieval mechanism via DSP0257 PLDM for FRU Data
+- The retrieval mechanism via DSP0242 PLDM for File Transfer
 - Compliance requirements for OAC implementations and upstream management controller implementations
 
 The following are outside the scope of this specification:
@@ -82,8 +82,9 @@ The following documents are normative references for this specification. For dat
 | DSP0236 | DMTF, "Management Component Transport Protocol (MCTP) Base Specification" |
 | DSP0240 | DMTF, "PLDM Base Specification," Version 1.2 |
 | DSP0242 | DMTF, "PLDM for File Transfer Specification" |
-| DSP0248 | DMTF, "PLDM for Platform Monitoring and Control Specification," Version 1.3.1 |
+| DSP0248 | DMTF, "PLDM for Platform Monitoring and Control Specification," Version 1.4.0 |
 | DSP0249 | DMTF, "PLDM State Set Specification," Version 1.4.0 |
+| DSP0251 | DMTF, "PLDM Platform Descriptor Record (PDR) Specification," Version 1.0.0 |
 | DSP0257 | DMTF, "PLDM for FRU Data Specification," Version 2.0 |
 | ECMA-404 | ECMA International, "JSON Data Interchange Syntax," 2nd Edition |
 | OCP OAC v0.9 | OCP, "Open Adapter Card Base Specification," Version 0.9 |
@@ -98,7 +99,7 @@ The following documents are normative references for this specification. For dat
 
 **File role** — the key under which a management file appears in the `files` object. This specification defines three, `cid`, `scdd`, and `scda`, and defines no mechanism by which an implementation may add a fourth.
 
-**File Descriptor PDR** — the Platform Descriptor Record defined in DSP0248 that describes a device file, carrying among other fields the `FileIdentifier` and `FileName` of that file.
+**File Descriptor PDR** — the Platform Descriptor Record defined in DSP0251 that describes a device file, carrying among other fields the `FileIdentifier` and `FileName` of that file. PDR definitions were carried in DSP0248 through version 1.3.1 and moved to DSP0251 at DSP0248 version 1.4.0; this specification cites DSP0251 for every PDR record format and field, and DSP0248 for PLDM monitoring and control behavior.
 
 **`FileIdentifier`** — a `uint16` carried in a File Descriptor PDR, unique relative to the PLDM Terminus ID, and the parameter DSP0242 requires for `DfOpen`.
 
@@ -161,11 +162,15 @@ An upstream management controller shall not withhold energization on the basis o
 
 ---
 
-## 6. Metadata as a FRU File
+## 6. Metadata as a PLDM File
 
 ### 6.1 General
 
-The OAC Metadata file shall be published by the OAC's management controller as PLDM FRU data and retrieved by the upstream management controller using PLDM for FRU Data (DSP0257), over the MCTP session established on the OAC Management USB 2.0 interface (CONN0 Columns 10–11). This is the same access method the CID uses. The SCD Definition and SCD Assignment are not FRU data; they are classified `OtherFile` and transferred per PLDM for File Transfer (DSP0242), as OAC-SCD-SPEC sets out.
+The OAC Metadata file shall be published by the OAC's management controller as a PLDM file and retrieved by the upstream management controller using PLDM for File Transfer (DSP0242), over the MCTP session established on the OAC Management USB 2.0 interface (CONN0 Columns 10–11). This is the same access method the SCD Definition and SCD Assignment use. The CID is the one OAC management file that is FRU data, retrieved per PLDM for FRU Data (DSP0257), as OAC-CID-SPEC sets out.
+
+**The metadata file is not FRU data.** PLDM for FRU Data (DSP0257) describes a field-replaceable unit: what the part is, who made it, and what its revision is. The metadata file describes none of those things. It describes *other files* — where they are and what they are called — and that is a different kind of content, for which DSP0251 defines the `MetaDataFile` classification. The metadata file is therefore classified `MetaDataFile` and retrieved by file transfer, as Section 6.3 sets out.
+
+This also resolves a tension the earlier classification carried. Section 6.3 has always required a controller to locate the metadata file by `FileName` and then open it with the `FileIdentifier` from the same File Descriptor PDR — which is the DSP0242 `DfOpen` path, not a DSP0257 FRU retrieval. Classifying the file as FRU data while describing a file-transfer access path left the two halves of this clause describing different mechanisms. They now describe one.
 
 The OAC Metadata file shall be read-only from the perspective of the upstream management controller. An OAC shall not accept a write to it. This holds even though the file may describe a writable file: the metadata file states where the SCD Assignment is, and the Assignment is written, but the metadata itself is not.
 
@@ -187,7 +192,9 @@ The OAC shall publish the metadata file in either expanded format JSON or minifi
 
 ### 6.3 File Classification and Access
 
-The OAC Metadata file shall be represented in the OAC's PDR repository by a File Descriptor PDR as defined in DSP0248, with `EntityType` set to Device File and `FileClassification` set to `FRUDataFile`. The file so described is a FRU Data File per DSP0257 and is retrieved as required by Section 6.1.
+The OAC Metadata file shall be represented in the OAC's PDR repository by a File Descriptor PDR as defined in DSP0251, with `EntityType` set to Device File and `FileClassification` set to `MetaDataFile`. The file so described is a Device File and is retrieved as required by Section 6.1.
+
+`FileClassification` describes content; the file characteristic governs access. `MetaDataFile` states what the metadata file holds — a description of other files — and nothing more. It does not alter the fact that the metadata file is a Fixed Length File in the sense of DSP0242, and the sizing and sensor requirements of Section 6.1 and of this section are unaffected by the classification.
 
 The OAC shall set the `FileName` field of that File Descriptor PDR, which is a `strASCII` string, to:
 
@@ -197,9 +204,9 @@ OAC_METADATA.json
 
 This value is reserved. It is the only reserved `FileName` in the OAC management model, and an OAC shall not assign it to any other file. An upstream management controller shall use this name to locate the metadata file, and shall not rely on PDR ordering to locate it.
 
-`FileName` is how the metadata file is recognised; it is not how it is opened. The same File Descriptor PDR carries a `FileIdentifier`, a `uint16` that DSP0248 defines as unique relative to the PLDM Terminus ID, and DSP0242 requires that value, rather than the name string, as the parameter to `DfOpen`, `DfGetFileAttribute`, and `DfSetFileAttribute`. An upstream management controller shall therefore match on `FileName` to find the record and then use the `FileIdentifier` from that same record to open the file. The OAC assigns the `FileIdentifier` of the metadata file; this specification fixes no value for it, and a controller shall not assume one.
+`FileName` is how the metadata file is recognised; it is not how it is opened. The same File Descriptor PDR carries a `FileIdentifier`, a `uint16` that DSP0251 defines as unique relative to the PLDM Terminus ID, and DSP0242 requires that value, rather than the name string, as the parameter to `DfOpen`, `DfGetFileAttribute`, and `DfSetFileAttribute`. An upstream management controller shall therefore match on `FileName` to find the record and then use the `FileIdentifier` from that same record to open the file. The OAC assigns the `FileIdentifier` of the metadata file; this specification fixes no value for it, and a controller shall not assume one.
 
-The reason only the name is fixed, and not the identifier, is that a `FileName` is a property of the specification while a `FileIdentifier` is a property of a particular OAC's PDR repository. Fixing an identifier would constrain every OAC to the same numbering, which DSP0248 does not contemplate and which no OAC can guarantee against its other device files.
+The reason only the name is fixed, and not the identifier, is that a `FileName` is a property of the specification while a `FileIdentifier` is a property of a particular OAC's PDR repository. Fixing an identifier would constrain every OAC to the same numbering, which DSP0251 does not contemplate and which no OAC can guarantee against its other device files.
 
 The OAC shall set the `FileCapabilities` bitfield16 so that no write and no modification of the metadata file is permitted: `FcWritesPermitted` and `ExWriteOpen` shall both be zero.
 
@@ -265,10 +272,10 @@ Each member of `files` is an object with the following members.
 
 | Field | Type | Required | Constraints | Description |
 |-------|------|----------|-------------|-------------|
-| `file_identifier` | integer | Required | 0 to 65535 inclusive | The `FileIdentifier` field of this file's DSP0248 File Descriptor PDR. This is the parameter `DfOpen` takes. |
+| `file_identifier` | integer | Required | 0 to 65535 inclusive | The `FileIdentifier` field of this file's DSP0251 File Descriptor PDR. This is the parameter `DfOpen` takes. |
 | `file_name` | string | Required | Minimum length 1; fixed per Table 7.4-2 | The `FileName` field of that same File Descriptor PDR, as a `strASCII` string. |
 
-The two members are snake_case renderings of the DSP0248 File Descriptor PDR fields `FileIdentifier` and `FileName`, and carry those values unchanged. The renaming is for consistency with the CID and SCD documents, which are snake_case throughout; it signifies no transformation of the values.
+The two members are snake_case renderings of the DSP0251 File Descriptor PDR fields `FileIdentifier` and `FileName`, and carry those values unchanged. The renaming is for consistency with the CID and SCD documents, which are snake_case throughout; it signifies no transformation of the values.
 
 **Table 7.4-2: Fixed `file_name` values**
 
@@ -280,7 +287,7 @@ The two members are snake_case renderings of the DSP0248 File Descriptor PDR fie
 
 The `file_name` values remain fixed by specification. This may appear to contradict the purpose of the metadata file, and the distinction is worth stating. Before this specification, those names were the *discovery mechanism* — a controller had no other way to find the files. They are now descriptive: a controller locates each file by the `file_identifier` the metadata hands it, and the name is retained so that the three files remain identifiable in a PDR repository dump, in a firmware image, and to diagnostic tooling. Fixing them costs nothing, because all three roles are defined by OCP specifications that fix the names anyway.
 
-`file_identifier` values shall be distinct across all roles within one metadata document. DSP0248 defines `FileIdentifier` as unique relative to the PLDM Terminus ID, so two roles sharing a value describe the same file and at most one of them can be correct. This is the defect with the worst failure mode in this document: a controller handed a duplicate identifier opens a file successfully, parses it successfully, and finds the wrong content, with no error raised anywhere in the transport. An OAC shall not publish such a document and a validator shall reject it.
+`file_identifier` values shall be distinct across all roles within one metadata document. DSP0251 defines `FileIdentifier` as unique relative to the PLDM Terminus ID, so two roles sharing a value describe the same file and at most one of them can be correct. This is the defect with the worst failure mode in this document: a controller handed a duplicate identifier opens a file successfully, parses it successfully, and finds the wrong content, with no error raised anywhere in the transport. An OAC shall not publish such a document and a validator shall reject it.
 
 `file_name` values shall likewise be distinct across all roles within one metadata document.
 
@@ -347,7 +354,7 @@ An upstream management controller shall not fall back to matching a `FileName` o
 
 | Requirement | Status | Section |
 |-------------|--------|---------|
-| Publish an OAC Metadata file as a FRU Data File per DSP0257 | Mandatory | 6.1 |
+| Publish an OAC Metadata file as a PLDM file retrievable per DSP0242 | Mandatory | 6.1 |
 | Serve the metadata file in Operational State O3 without primary power | Mandatory | 6.1 |
 | Generate a deterministic metadata file for a given firmware configuration | Mandatory | 6.1 |
 | Reject writes to the metadata file | Mandatory | 6.1 |
@@ -426,22 +433,12 @@ A template for authoring is provided at `../templates/OAC-METADATA-TEMPLATE.json
 
 ## Annex B (informative) -- PLDM Protocol Field Value Reference
 
-Values an OAC sets on the File Descriptor PDR describing the OAC Metadata file.
+The PLDM field values an OAC sets on the records describing the OAC Metadata file are collected in the OAC PDR Reference, published at [`management/pdr/`](../../pdr/) in the OAC repository. That document carries the File Descriptor PDR for the metadata file, the Entity Association PDRs that place it and the other management files under the OAC, and the sensor PDRs associated with each, in one place and in a single record-by-record format.
 
-| Field | Value | Note |
-|-------|-------|------|
-| `EntityType` | Device File | Per DSP0248 §28.30. |
-| `FileClassification` | `FRUDataFile` | Retrieved per DSP0257, as the CID is. The two SCD files are classified `OtherFile` and transferred per DSP0242. |
-| `FileName` | `OAC_METADATA.json` | Reserved. The only reserved file name in the OAC management model. |
-| `FileIdentifier` | Implementation-chosen `uint16` | What `DfOpen` takes. A controller matches `FileName`, then opens with this value. |
-| `FcWritesPermitted` | 0 | The metadata file is read-only. |
-| `ExWriteOpen` | 0 | The metadata file is read-only. |
-| `FileMaximumSize` | Exact transferred size | Fixed Length File semantics; updated on firmware replacement. |
-| `SuperiorDirectoryFileIdentifier` | `0xFFFF` | The OAC management files are a flat set; no directory is required. |
-| `ContainerID` | Common to all OAC file and sensor PDRs | One `ContainerID` per OAC; `EntityInstanceNumber` distinguishes the files. |
+The content formerly reproduced here is not lost. It was moved so that it would be stated once rather than three times: the CID Specification and the SCD Specification each carried an overlapping annex of the same kind, and a field value that appears in three documents is a field value that can disagree with itself. The OAC PDR Reference is now the single place those records are written down, and it traces each constrained value back to the clause of this specification, OAC-CID-SPEC, or OAC-SCD-SPEC that constrains it.
 
-Associated sensor:
+The normative requirements themselves remain in this document, not in the PDR Reference, which is informative throughout. Section 6.3 fixes the `FileClassification`, the reserved `FileName`, the `FileCapabilities` bits, and `SuperiorDirectoryFileIdentifier`, and requires the Device File State Sensor; Section 6.1 fixes the access path, the Fixed Length File characteristic, and the `FileMaximumSize` rule. Where the PDR Reference and this specification differ, this specification governs.
 
-| Sensor | State Set | Note |
-|--------|-----------|------|
-| Device File State Sensor | DSP0249 State Set 68 (Device File) | As for the CID and the SCD Definition. |
+---
+
+**End of Specification**

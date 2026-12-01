@@ -24,7 +24,7 @@ The template carries `$comment` keys for authoring guidance. **Every `$comment` 
 
    Where this value and the CID's disagree, the CID governs (Specification Section 5.3) — but publish a card that disagrees with itself and you have shipped a defect no validator in this repository can see, because the metadata validator never opens your CID.
 
-4. **Fill in `file_identifier` for each role from your own PDR repository.** These are the `FileIdentifier` values you assigned in each file's DSP0248 File Descriptor PDR. The template ships `1`, `2`, `3` as obvious placeholders — they are valid, they are almost certainly not yours, and shipping them unchanged is the most likely way to get this file wrong in a way that still validates.
+4. **Fill in `file_identifier` for each role from your own PDR repository.** These are the `FileIdentifier` values you assigned in each file's DSP0251 File Descriptor PDR. The template ships `1`, `2`, `3` as obvious placeholders — they are valid, they are almost certainly not yours, and shipping them unchanged is the most likely way to get this file wrong in a way that still validates.
 
    The values must be **distinct across roles**. `FileIdentifier` is unique relative to the PLDM Terminus ID, so two roles sharing one describe the same file. This is the failure the metadata file exists to prevent and the one with the worst consequences: a controller handed a duplicate opens a file successfully, parses it successfully, and acts on the wrong content. Nothing in the transport reports an error. The validator catches it; JSON Schema cannot.
 
@@ -40,7 +40,7 @@ The template carries `$comment` keys for authoring guidance. **Every `$comment` 
 
 9. **Do not add a file-type key.** The root key `oac_metadata` already identifies the document. A second type declaration admits the case where the two disagree, and then something has to arbitrate.
 
-10. Delete every `$comment`, validate with [`tools/validate-metadata.py`](../tools/), minify, and publish as a FRU Data File whose File Descriptor PDR carries the `FileName` `OAC_METADATA.json`, with `FcWritesPermitted` and `ExWriteOpen` both zero.
+10. Delete every `$comment`, validate with [`tools/validate-metadata.py`](../tools/), minify, and publish as a Device File classified `MetaDataFile`, read over PLDM for File Transfer (DSP0242), whose File Descriptor PDR carries the `FileName` `OAC_METADATA.json`, with `FcWritesPermitted` and `ExWriteOpen` both zero.
 
 ## Checking your work against the PDR repository
 

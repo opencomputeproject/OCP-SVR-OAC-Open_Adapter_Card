@@ -133,6 +133,7 @@ This tool implements the OAC CID Specification v0.9, which is normatively ground
 |-----------|----------|
 | DSP0248 | DMTF, "PLDM for Platform Monitoring and Control Specification" |
 | DSP0249 | DMTF, "PLDM State Set Specification" |
+| DSP0251 | DMTF, "PLDM Platform Descriptor Record (PDR) Specification" |
 | DSP0257 | DMTF, "PLDM for FRU Data Specification" |
 | DSP0242 | DMTF, "PLDM for File Transfer Specification" |
 | OCP OAC | OCP, "Open Adapter Card Base Specification," v0.9 |

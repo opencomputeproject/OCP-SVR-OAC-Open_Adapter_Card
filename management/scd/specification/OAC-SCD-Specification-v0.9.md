@@ -93,8 +93,9 @@ The following documents are normative references for this specification. For dat
 | DSP0240 | DMTF, "PLDM Base Specification," Version 1.2 |
 | DSP0241 | DMTF, "PLDM over MCTP Binding Specification," Version 1.0 |
 | DSP0242 | DMTF, "PLDM for File Transfer Specification" |
-| DSP0248 | DMTF, "PLDM for Platform Monitoring and Control Specification," Version 1.3.1 |
+| DSP0248 | DMTF, "PLDM for Platform Monitoring and Control Specification," Version 1.4.0 |
 | DSP0249 | DMTF, "PLDM State Set Specification," Version 1.4.0 |
+| DSP0251 | DMTF, "PLDM Platform Descriptor Record (PDR) Specification," Version 1.0.0 |
 | DSP0257 | DMTF, "PLDM for FRU Data Specification," Version 2.0 |
 | ECMA-404 | ECMA International, "JSON Data Interchange Syntax," 2nd Edition |
 | OAC-CID-SPEC | OCP, "OAC Connector Interface Definition (CID) Specification," Version 0.9 |
@@ -285,7 +286,9 @@ The OAC shall publish the Definition in minified format JSON. An upstream manage
 
 ### 6.3 File Classification and Access
 
-The SCD Definition shall be represented in the OAC's PDR repository by a File Descriptor PDR as defined in DSP0248, with `EntityType` set to Device File and `FileClassification` set to `OtherFile`. The Definition is not FRU data and shall not be classified as such, for the reason given in Section 6.1. The file so described is retrieved by file transfer as required by Section 6.1.
+The SCD Definition shall be represented in the OAC's PDR repository by a File Descriptor PDR as defined in DSP0251, with `EntityType` set to Device File and `FileClassification` set to `OtherFile`. The Definition is not FRU data and shall not be classified as such, for the reason given in Section 6.1. The file so described is retrieved by file transfer as required by Section 6.1.
+
+PDR definitions were carried in DSP0248 through version 1.3.1 and DMTF relocated them into DSP0251 at DSP0248 version 1.4.0. This specification cites DSP0251 for every PDR record format and field, and DSP0248 for PLDM monitoring and control behavior. An implementation working from DSP0248 1.3.1 will find the same records there.
 
 **`FileClassification` describes content; the file characteristic governs access.** The two are independent, and an implementer should not read a transfer rule out of the classification. `FileClassification` says what kind of content a file holds. The file characteristic — Fixed Length File or Regular File — says how the file behaves under transfer, and it is the characteristic that DSP0242 keys its sensor and sizing requirements to. Reclassifying the Definition from `FRUDataFile` to `OtherFile` therefore changes what the record claims the content *is*; it does not change how the file is opened, read, or sized. The Definition remains a Fixed Length File, with the sensor requirements stated later in this section unaffected.
 
@@ -305,7 +308,7 @@ OAC_SCDD.json
 
 This value is fixed, and an OAC shall not assign it to any other file. It is no longer the discovery mechanism; it is retained so that the Definition remains identifiable in a PDR repository dump, in a firmware image, and to diagnostic tooling. The metadata file's `file_name` member for the `scdd` role shall carry this same string.
 
-`FileName` *names* the Definition; it is not how the Definition is *opened*. The same File Descriptor PDR carries a `FileIdentifier`, a `uint16` that DSP0248 defines as unique relative to the PLDM Terminus ID, and DSP0242 requires that value, rather than the name string, as the parameter to `DfOpen`, `DfGetFileAttribute`, and `DfSetFileAttribute`. The metadata file carries both values for each SCD file so that a controller obtains the identifier directly and performs no name matching of its own. The OAC assigns the `FileIdentifier`; this specification fixes no value for it, and a controller shall not assume one.
+`FileName` *names* the Definition; it is not how the Definition is *opened*. The same File Descriptor PDR carries a `FileIdentifier`, a `uint16` that DSP0251 defines as unique relative to the PLDM Terminus ID, and DSP0242 requires that value, rather than the name string, as the parameter to `DfOpen`, `DfGetFileAttribute`, and `DfSetFileAttribute`. The metadata file carries both values for each SCD file so that a controller obtains the identifier directly and performs no name matching of its own. The OAC assigns the `FileIdentifier`; this specification fixes no value for it, and a controller shall not assume one.
 
 A `FileIdentifier` advertised under the `scdd` or `scda` role for which no File Descriptor PDR exists is a malformed metadata document, not a missing SCD file, and is handled per OAC-METADATA-SPEC Section 8.3. The slot is not energized.
 
@@ -322,11 +325,11 @@ DSP0242 sets the sensor requirements for a file by its file characteristic, not 
 
 DSP0242 advises against supporting the *File is at Maximum Size* state on a fixed-length file, which is always at its maximum size and for which the state therefore carries no information. Table 6.3-1 reflects that: the OAC shall not report it.
 
-**The record and sensor field values this specification constrains are tabulated in Annex C.** Tables C-2 through C-4 give the Definition's File Descriptor PDR, File Size Monitoring Sensor, and Device File State Sensor field by field, and an implementer should work from those tables. Every field not listed there is governed by the referenced DMTF specification and is an implementation matter. Three rules govern how the records relate to one another, and they are stated here because they are requirements rather than field values.
+**The record and sensor field values this specification constrains are collected in the OAC PDR Reference**, published at [`management/pdr/`](../../pdr/) in the OAC repository and pointed to from Annex C. That document gives the Definition's File Descriptor PDR, File Size Monitoring Sensor, and Device File State Sensor field by field, traces each constrained value back to the clause that constrains it, and places them alongside the equivalent records for the Assignment, the CID, and the OAC Metadata file; an implementer should work from it together with this section. Every field this specification does not constrain is governed by the referenced DMTF specification and is an implementation matter. Three rules govern how the records relate to one another, and they are stated here because they are requirements rather than field values.
 
 1. **A sensor is associated with the file it reports on by entity identification.** The OAC shall set a sensor PDR's `EntityType`, `EntityInstanceNumber`, and `ContainerID` to the values carried on that file's File Descriptor PDR.
 2. **One `ContainerID` identifies the OAC.** The OAC shall carry a single `ContainerID` value across every File Descriptor PDR and every associated sensor PDR this specification requires of it, the Definition's records and the Assignment's alike, so that a controller which has found one SCD record can find the rest.
-3. **`EntityInstanceNumber` separates the two files.** The OAC shall assign the Definition and the Assignment distinct values and shall repeat each file's value on that file's sensor PDRs. DSP0248 requires this independently: every file within a `ContainerID` shall have a unique `EntityInstanceNumber`.
+3. **`EntityInstanceNumber` separates the two files.** The OAC shall assign the Definition and the Assignment distinct values and shall repeat each file's value on that file's sensor PDRs. DSP0251 requires this independently: every file within a `ContainerID` shall have a unique `EntityInstanceNumber`.
 
 This specification requires no directory. The SCD files form a flat set, and an OAC shall set `SuperiorDirectoryFileIdentifier` to `0xFFFF` on both File Descriptor PDRs to declare them outside any hierarchy. An OAC that does place its files in a directory shall do so as DSP0242 requires — a Device File Directory PDR and an Entity Association Record, with the directory's identifier as the `ContainerID` — and rule 2 above then names that directory rather than the OAC.
 
@@ -552,7 +555,7 @@ The Assignment is written, not read. An OAC is not required to serve a previousl
 
 The SCD Assignment shall not be stored in non-volatile memory. The Assignment as written, and any record the OAC decodes from it, shall be held only in volatile storage, and the OAC's retention of it shall be bounded by +12V Aux: when +12V Aux is removed, the Assignment and everything derived from it are gone, and the OAC returns to the `unassigned` state and shall be re-negotiated. Section 11.6 governs the lifetime in full, and Section 11.6.4 gives the reason the prohibition is absolute.
 
-The SCD Assignment shall be represented in the OAC's PDR repository by a File Descriptor PDR as defined in DSP0248, with `EntityType` set to Device File and `FileClassification` set to `OtherFile`. The Assignment is not FRU data and shall not be classified as such.
+The SCD Assignment shall be represented in the OAC's PDR repository by a File Descriptor PDR as defined in DSP0251, with `EntityType` set to Device File and `FileClassification` set to `OtherFile`. The Assignment is not FRU data and shall not be classified as such.
 
 The Assignment is located through the OAC Metadata file, as the Definition is. An OAC shall declare the Assignment under the `scda` role of its metadata file, and an upstream management controller shall resolve that role to obtain the `FileIdentifier` it will open for write. Both SCD roles are mandatory in every conformant metadata document, per Section 6.3.
 
@@ -564,7 +567,7 @@ OAC_SCDA.json
 
 This value is fixed, and an OAC shall not assign it to any other file. As with the Definition, the name is descriptive rather than the discovery mechanism, and the metadata file's `file_name` member for the `scda` role shall carry this same string. A controller shall not locate the Assignment by matching the name, and shall not rely on PDR ordering to locate it; it opens the file with the `FileIdentifier` the metadata advertised, per Section 6.3.
 
-The OAC shall set the `FileCapabilities` bitfield16 so that writing and modification of the Assignment are permitted. `FcWritesPermitted` shall be one, which DSP0248 defines as writing or modifying the file being permitted by the File Client. `ExWriteOpen` shall be one, which is what admits an exclusive open for write. `FileModify` shall be one, indicating that updates are random rather than append-only, because Section 11.6.2 provides for an Assignment to be written again at offset zero on re-negotiation rather than appended to the previous one. `DataType` shall be zero, declaring a regular file rather than a streaming FIFO, and `Read Pushed` shall be one; that combination of three bits is what obliges the OAC to support the write command of Section 8.2, and an OAC that advertised anything less would not be obliged to accept the transfer at all. `ExReadOpen` shall be zero, since the OAC is not required to serve the Assignment back. Advertised capability describes what the transfer mechanism permits and does not oblige the OAC to retain or serve back an Assignment it has accepted; the preceding paragraph governs. The OAC shall set `FileMaximumSize` no greater than the Assignment size limit of Section 13.2, and shall reject an Assignment exceeding it with code `0x0E` per Section 11.5.
+The OAC shall set the `FileCapabilities` bitfield16 so that writing and modification of the Assignment are permitted. `FcWritesPermitted` shall be one, which DSP0251 defines as writing or modifying the file being permitted by the File Client. `ExWriteOpen` shall be one, which is what admits an exclusive open for write. `FileModify` shall be one, indicating that updates are random rather than append-only, because Section 11.6.2 provides for an Assignment to be written again at offset zero on re-negotiation rather than appended to the previous one. `DataType` shall be zero, declaring a regular file rather than a streaming FIFO, and `Read Pushed` shall be one; that combination of three bits is what obliges the OAC to support the write command of Section 8.2, and an OAC that advertised anything less would not be obliged to accept the transfer at all. `ExReadOpen` shall be zero, since the OAC is not required to serve the Assignment back. Advertised capability describes what the transfer mechanism permits and does not oblige the OAC to retain or serve back an Assignment it has accepted; the preceding paragraph governs. The OAC shall set `FileMaximumSize` no greater than the Assignment size limit of Section 13.2, and shall reject an Assignment exceeding it with code `0x0E` per Section 11.5.
 
 The SCD Assignment is a **Regular File** in the sense of DSP0242 — read, modify, or append after creation — and an OAC shall treat it as one. It is not a fixed-length file: Section 9 permits a sparse Assignment, so two successive Assignments for the same OAC may differ in length, and `FileMaximumSize` is a genuine upper bound here rather than the exact size it is for the Definition.
 
@@ -1413,120 +1416,13 @@ Three practical notes. First, a controller should never fail *composition* becau
 
 ## Annex C (informative) -- PLDM Protocol Field Value Reference
 
-This annex collects the PLDM field values this specification constrains. It lists only those fields; every other field of each record is governed by the referenced DMTF specification and is an implementation matter. Byte offsets and field widths are not reproduced here — see DSP0248 for the File Descriptor PDR and the sensor PDR formats, DSP0242 for the file sensor requirements and the transfer commands, DSP0249 for entity type codes, State Set 68, and State Set 15.
+The PLDM field values an OAC sets on the records describing the SCD Definition and the SCD Assignment are collected in the OAC PDR Reference, published at [`management/pdr/`](../../pdr/) in the OAC repository. That document carries both files' File Descriptor PDRs, their File Size Monitoring Sensors and Device File State Sensors, the SCDA Acceptance State Sensor, the Entity Association PDRs that place the SCD files and the other management files under the OAC, and the equivalent records for the OAC Metadata file and the CID, in one place and in a single record-by-record format.
 
-### C.1 SCD Definition
+The content formerly reproduced here is not lost. It was moved so that it would be stated once rather than three times: the OAC Metadata Specification and the CID Specification each carried an overlapping annex of the same kind, and a field value that appears in three documents is a field value that can disagree with itself. The fields most exposed to that are the ones the four files share — `ContainerID`, `PLDMTerminusHandle`, and the entity instance numbering that binds a sensor to the file it reports on — which are precisely the fields a reader has to see together to get right.
 
-**Table C-1: PLDM File Properties for the SCD Definition**
+The normative requirements themselves remain in this document, not in the PDR Reference, which is informative throughout. Section 6.1 fixes the Definition's access path and Fixed Length File characteristic and Section 6.3 its `FileClassification`, `FileName`, `FileCapabilities` bits, `SuperiorDirectoryFileIdentifier`, and `FileMaximumSize` rule, and requires both of its sensors; Table 6.3-1 fixes the states its Device File State Sensor reports. Section 8.1 does the same for the Assignment, whose Regular File characteristic is what makes its records differ from the other three files', and Table 8.1-1 fixes the states its Device File State Sensor reports. Section 11.4 and Table 11.4-1 fix the SCDA Acceptance State Sensor and the meaning of each of its four states, and Table 11.1-1 fixes what the upstream management controller does on each. Where the PDR Reference and this specification differ, this specification governs.
 
-| Field | Value |
-|-------|-------|
-| Access context | Device File, transferred per DSP0242 |
-| Storage | Persistent, non-volatile storage recommended; on-demand generation permitted |
-| Access | Read-only |
-| File characteristic | Fixed Length File, per DSP0242 |
-
-**Table C-2: SCD Definition File Descriptor PDR**
-
-| Field | Value | Note |
-|-------|-------|------|
-| `EntityType` | 9 (Device File) | |
-| `FileClassification` | `OtherFile` | The Definition is a negotiation template, not an inventory record; it is not FRU data. See Section 6.1. |
-| `FileName` | `OAC_SCDD.json` (`strASCII`) | Fixed, and assigned to no other file. Descriptive rather than the discovery mechanism; the metadata file's `scdd` role carries this same string. |
-| `FileIdentifier` | Implementation-chosen `uint16` | What `DfOpen` takes. A controller obtains this value from the metadata file's `scdd` role, not by matching `FileName`. |
-| `FileCapabilities` | `FcWritesPermitted` = 0, `ExWriteOpen` = 0, `DataType` = 0 | Wrap-versus-truncate behaviour is moot for a file the controller cannot write. `DataType` = 0 declares a regular file rather than a streaming FIFO. Bits not listed are not constrained here; see the note at the end of this annex. |
-| `FileMaximumSize` | The exact transferred size of the Definition, not greater than the Section 13.1 limit | For a fixed-length file DSP0242 equates file size to this field, so it is exact rather than an upper bound. |
-| `SuperiorDirectoryFileIdentifier` | `0xFFFF` | The SCD files are a flat set; no directory is required. |
-| `ContainerID` | Implementation-chosen, one value per OAC | The same value appears on every record in this annex, the Assignment's included. It identifies the OAC. |
-| `EntityInstanceNumber` | Implementation-chosen, distinct from the Assignment's | This is what separates the two files at the entity level. Both sensor PDRs below repeat it, per Section 6.3. |
-
-**Table C-3: SCD Definition File Size Monitoring Sensor**
-
-| Field | Value | Note |
-|-------|-------|------|
-| Sensor kind | Compact or Numeric sensor (DSP0242 File Size Monitoring Sensor) | |
-| `EntityType` | 9 (Device File) | Matches Table C-2. |
-| `EntityInstanceNumber`, `ContainerID` | As in Table C-2 | This match is what associates the sensor with the file. |
-| Reading | Current Definition size in bytes, as transferred | The minified byte count. Changes when firmware changes the Definition. |
-| Units | `BaseUnit` Bytes, `UnitModifier` 0 | Per DSP0242. Numeric: `RateUnit` None, `Offset` 0, `Resolution` 1.00. Compact: `OccurrenceRate` No Occurrence Rate. |
-| Thresholds | Should not be set | DSP0242 advises against thresholds on a fixed-length file. |
-| Requirement | Shall, per this specification | DSP0242 makes it a *should* for a Fixed Length File; Section 6.3 tightens it and gives the reason. |
-
-**Table C-4: SCD Definition Device File State Sensor**
-
-| Field | Value | Note |
-|-------|-------|------|
-| Sensor kind | State sensor | |
-| State set | 68 (Device File), per DSP0249 | |
-| `EntityType` | 9 (Device File) | Matches Table C-2. |
-| `EntityInstanceNumber`, `ContainerID` | As in Table C-2 | |
-| States reported | 1 (File has Not Changed), 2 (File is Updated) | Per Table 6.3-1. State 3 is not supported, as DSP0242 advises for a fixed-length file. States 4 and 5 are not applicable to a file published whole and never appended to. |
-| Requirement | Shall, per DSP0242 | Mandatory for a Fixed Length File. |
-| Interpretation | File state, including modification signalling | Not configuration state; see Section 6.3. |
-
-### C.2 SCD Assignment
-
-**Table C-5: PLDM File Fields for the SCD Assignment**
-
-| Field | Value |
-|-------|-------|
-| Identified by | The `scda` role of the OAC Metadata file; opened by the `FileIdentifier` that role advertises. The PDR's `FileName` is `OAC_SCDA.json` and is descriptive. |
-| Direction of use | Written by the upstream management controller; not read back |
-| File characteristic | Regular File, per DSP0242 |
-| Transfer commands | `DfOpen` (write access, `DfOpenExclusive` = *Exclusive*), one or more `DfWrite`, `DfClose` (`ZeroLength` = 0) |
-| Document extent | Exactly the bytes written between `DfOpen` and `DfClose`; residual file content is disregarded |
-| Storage | Volatile only; lifetime bounded by +12V Aux per Sections 8.1 and 11.6.4 |
-
-**Table C-6: SCD Assignment File Descriptor PDR**
-
-| Field | Value | Note |
-|-------|-------|------|
-| `EntityType` | 9 (Device File) | |
-| `FileClassification` | `OtherFile` | The Assignment is not FRU data. |
-| `FileName` | `OAC_SCDA.json` (`strASCII`) | Fixed, and assigned to no other file. Descriptive; the metadata file's `scda` role carries this same string. |
-| `FileIdentifier` | Implementation-chosen `uint16`, distinct from the Definition's | What `DfOpen` takes. Obtained from the metadata file's `scda` role. |
-| `FileCapabilities` | `FcWritesPermitted` = 1, `ExWriteOpen` = 1, `ExReadOpen` = 0, `FileModify` = 1, `DataType` = 0, `Read Pushed` = 1 | Names are the DSP0248 ones. `DataType` = 0 with `Read Pushed` = 1 and `ExWriteOpen` = 1 is the combination that obliges the OAC to support `DfWrite`. `FileModify` = 1 because a re-negotiated Assignment is written at offset zero rather than appended. Describes what the transfer mechanism permits; it does not oblige the OAC to serve an accepted Assignment back; see Section 8.1. Bits not listed are not constrained here; see the note at the end of this annex. |
-| `FileMaximumSize` | Not greater than the Section 13.2 limit | A genuine upper bound here, unlike the Definition's: a sparse Assignment varies in length. |
-| `SuperiorDirectoryFileIdentifier` | `0xFFFF` | Flat set, as for the Definition. |
-| `ContainerID` | As in Table C-2 | One value per OAC, shared with the Definition's records. |
-| `EntityInstanceNumber` | Implementation-chosen, distinct from the Definition's | All three sensor PDRs below repeat it, per Section 8.1. |
-
-**Table C-7: SCD Assignment File Size Monitoring Sensor**
-
-| Field | Value | Note |
-|-------|-------|------|
-| Sensor kind | Compact or Numeric sensor (DSP0242 File Size Monitoring Sensor) | |
-| `EntityType` | 9 (Device File) | Matches Table C-6. |
-| `EntityInstanceNumber`, `ContainerID` | As in Table C-6 | |
-| Reading | Size in bytes of the most recent Assignment transfer | Not a statement about what the OAC retains; see Section 11.6.6. |
-| Units | `BaseUnit` Bytes, `UnitModifier` 0 | As for the Definition's sensor. |
-| Thresholds | `FatalHigh` should equal `FileMaximumSize` | DSP0242 recommends this on a Regular File for overflow detection. A controller shall not raise it above `FileMaximumSize`. |
-| Requirement | Shall, per DSP0242 | Mandatory for a Regular File. |
-
-**Table C-8: SCD Assignment Device File State Sensor**
-
-| Field | Value | Note |
-|-------|-------|------|
-| Sensor kind | State sensor | |
-| State set | 68 (Device File), per DSP0249 | |
-| `EntityType` | 9 (Device File) | Matches Table C-6. |
-| `EntityInstanceNumber`, `ContainerID` | As in Table C-6 | |
-| States reported | 1 (File has Not Changed), 2 (File is Updated), optionally 3 (File is at Maximum Size) | Per Table 8.1-1, which prohibits states 4 and 5; an oversize Assignment is rejected, not wrapped or truncated. |
-| Requirement | Shall, per DSP0242 | Mandatory for a Regular File. |
-| Interpretation | File state, including modification signalling | Acceptance is not a file state; see Section 8.1. |
-
-**Table C-9: SCDA Acceptance State Sensor**
-
-| Field | Value | Note |
-|-------|-------|------|
-| Sensor kind | State sensor | |
-| State set | 15 (Configuration State), per DSP0249 | |
-| `EntityType` | 9 (Device File) | Matches Table C-6. |
-| `EntityInstanceNumber`, `ContainerID` | As in Table C-6 | |
-| States reported | 1 (Valid Configuration), 2 (Invalid Configuration), 3 (Not Configured), 4 (Missing Configuration) | All four are reachable. State 3 is the post-reset default. See Table 11.4-1 for the initialization and runtime meaning of each. |
-| Interpretation | Whether a valid Assignment is in force | This is the mechanism that replaces reading the Assignment back. The Definition has no counterpart sensor. |
-
-> **Work in progress.** The `FileCapabilities` bits this specification does not fix — `FileTrunc`, `DataVolatility`, `FcZeroLengthPermitted`, and `Read Polled` — are flagged for OCP OAC workstream resolution. Sections 6.3 and 8.1 constrain only the bits the transfer path depends on. DSP0248 attaches configuration rules to several of the remainder, notably that at least one of `Read Polled` and `Read Pushed` shall be set and that `ExReadOpen` shall be permitted wherever `FcZeroLengthPermitted` is. The workstream should settle the full pattern for both files and record it in this annex, and should check the bit names it adopts against the edition of the DMTF file transfer specification current at that time, since these bits have not always been named identically across the DMTF specifications that reference them. This specification uses the DSP0248 names throughout.
+The `FileCapabilities` bits this specification does not fix — `FileTrunc`, `DataVolatility`, `FcZeroLengthPermitted`, and `Read Polled` — remain flagged for OCP OAC workstream resolution, and the open item is carried forward in Section 12 of the PDR Reference. Sections 6.3 and 8.1 constrain only the bits the transfer path depends on.
 
 ---
 

@@ -8,13 +8,29 @@ All notable changes to the OAC Connector Interface Definition (CID) specificatio
 
 In-place revision of the v0.9 document. **Not breaking, and the CID itself does not change at all.** No schema key, no field, no constraint, no rejection behaviour, no tooling. The CID remains a FRU Data File classified `FRUDataFile` and retrieved per PLDM for FRU Data (DSP0257), and a CID conformant to revision 3 is conformant to this one.
 
-One sentence is corrected. It described a *different* document and was made wrong by a change in [OAC-SCD-SPEC](../scd/specification/) — see its [CHANGELOG](../scd/CHANGELOG.md), revision 5.
+One sentence is corrected. It described a *different* document and was made wrong by a change in [OAC-SCD-SPEC](../scd/specification/) — see its [CHANGELOG](../scd/CHANGELOG.md), revision 5. Separately, the PDR citations are rebased onto the DMTF specification that now carries the PDR definitions, and Annex B becomes a pointer to a consolidated reference.
 
 ### Changed
 
 - **Section 6.1** described the Slot Configuration Definition as "a separate FRU Data File published by the same OAC management controller." It is no longer FRU data. The sentence now names it the Slot Configuration Data (SCD) Definition, records that it is a Device File classified `OtherFile` and retrieved per DSP0242, and states why the two documents are classified differently: the CID is an inventory of what the card has on its connectors, settled before installation, while the SCD Definition is a negotiation template that exists to be answered by the platform.
 
   The reason for spelling this out rather than deleting the clause is that the asymmetry is surprising on first encounter. A reader who finds the CID classified `FRUDataFile` and the SCD Definition classified `OtherFile`, with no explanation at either end, will reasonably suspect one of them is a mistake.
+
+### Changed — PDR citations rebased onto DSP0251
+
+- **Every citation naming DSP0248 as the source of a PDR record format or field now names DSP0251.** DMTF carried the PDR definitions in DSP0248 through version 1.3.1 and relocated them into DSP0251 v1.0.0, *PLDM Platform Descriptor Record (PDR) Specification*, concurrently with DSP0248 v1.4.0. Section 6.3 is the only clause affected; it cites DSP0251 for the File Descriptor PDR and for the `FileIdentifier` uniqueness rule, and carries a note recording the relocation so that an implementer working from DSP0248 1.3.1 knows the same records are there.
+
+- **Section 2** adds DSP0251 v1.0.0 to the normative references and advances DSP0248 to v1.4.0. Citations to DSP0248 that concern PLDM monitoring and control behaviour — reading a sensor, setting an effecter — are unchanged, because that behaviour did not move.
+
+  No requirement changes. The records an OAC publishes, and every field value this specification fixes on them, are the same before and after; only the document a reader is sent to for the record format is different.
+
+### Changed — Annex B becomes a pointer
+
+- **Annex B keeps its letter and its heading; its body is replaced by a pointer** to the OAC PDR Reference at [`management/pdr/`](../pdr/). Cross-references into Annex B still resolve, and no following annex letter moves.
+
+  Tables B-1 through B-4 duplicated material that OAC-SCD-SPEC Annex C and OAC-METADATA-SPEC Annex B also carried in part. The fields most exposed to drift between the three — `ContainerID`, `PLDMTerminusHandle`, and the entity instance numbering that binds a sensor to its file — are shared across all four management files, so they are exactly the fields a reader has to see together. The consolidated reference is informative; this specification continues to carry every requirement.
+
+- **A gap is recorded rather than closed.** OAC-METADATA-SPEC Section 6.3 and OAC-SCD-SPEC Section 6.3 each require `SuperiorDirectoryFileIdentifier` to be `0xFFFF` on their own files' File Descriptor PDRs, absent a directory. This specification has never stated it for the CID, and does not state it now. Nothing turns on the silence — the OAC management files are a flat set and no specification provides for a directory — but the four files should be stated alike, and the PDR Reference Section 12 carries the item for workstream resolution.
 
 ---
 

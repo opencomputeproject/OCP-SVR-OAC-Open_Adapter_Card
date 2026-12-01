@@ -22,12 +22,12 @@ The metadata file is the entry point to the OAC management model — the first f
 | 2 | Normative references |
 | 3–4 | Terms, symbols, abbreviations |
 | 5 | Purpose, schema version compatibility, and the Base Specification revision the card declares |
-| 6 | The metadata file as a FRU file — encoding, classification, and the reserved `OAC_METADATA.json` |
+| 6 | The metadata file as a PLDM file — DSP0242 access, the `MetaDataFile` classification, encoding, and the reserved `OAC_METADATA.json` |
 | 7 | JSON document structure — the `oac_metadata` object, the `files` object, and the file descriptor object |
 | 8 | Retrieval sequence, validation requirements, failure handling |
 | 9 | Compliance requirements, split between the OAC and the controller |
 | Annex A | Example document (informative) |
-| Annex B | PLDM field value reference (informative) |
+| Annex B | Pointer to the OAC PDR Reference at `management/pdr/` (informative) |
 
 ## The sections that get misread
 

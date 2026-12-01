@@ -48,7 +48,7 @@ describes itself while still running on +12V_AUX alone.
 The CID is published by the OAC's management controller as a **FRU Data File** per DSP0257 and
 retrieved over MCTP on the OAC Management USB 2.0 interface (CONN0, columns 10–11).
 
-It is described in the OAC's PDR repository by a **File Descriptor PDR per DSP0248**, with
+It is described in the OAC's PDR repository by a **File Descriptor PDR per DSP0251**, with
 `EntityType` set to Device File and `FileClassification` set to `FRUDataFile`. `FileName` is
 `OAC_CID.json`, fixed, and assigned to no other file.
 
@@ -268,8 +268,9 @@ dependencies, no server, and no build step. Open them directly in a browser.
 | DSP0236 | DMTF, "Management Component Transport Protocol (MCTP) Base Specification" |
 | DSP0240 | DMTF, "PLDM Base Specification," Version 1.2 |
 | DSP0242 | DMTF, "PLDM for File Transfer Specification" |
-| DSP0248 | DMTF, "PLDM for Platform Monitoring and Control Specification," Version 1.3.1 |
+| DSP0248 | DMTF, "PLDM for Platform Monitoring and Control Specification," Version 1.4.0 |
 | DSP0249 | DMTF, "PLDM State Set Specification," Version 1.4.0 |
+| DSP0251 | DMTF, "PLDM Platform Descriptor Record (PDR) Specification," Version 1.0.0 |
 | DSP0257 | DMTF, "PLDM for FRU Data Specification," Version 2.0 |
 | ECMA-404 | ECMA International, "JSON Data Interchange Syntax," 2nd Edition |
 | OCP OAC | OCP, "Open Adapter Card Base Specification," Version 0.9 |

@@ -40,7 +40,8 @@ That constraint is what the companion specifications in this repository exist to
 └── management/                      ← The companion management specifications
     ├── metadata/                    ← OAC Metadata file — the index read first
     ├── cid/                         ← Connector Interface Definition
-    └── scd/                         ← Slot Configuration Data
+    ├── scd/                         ← Slot Configuration Data
+    └── pdr/                         ← The PLDM records describing all four files (informative)
 ```
 
 Every directory carries its own `README.md` describing its contents.
@@ -80,7 +81,7 @@ power decision.
   1.  OAC seated, OAC_PRSNT# asserted                              O0 → O1
   2.  +12V_AUX good                                                O1 → O2
   3.  MCTP session established over CONN0 USB 2.0                  O2 → O3
-  4.  Controller reads the Metadata file  (PLDM for FRU Data)        │
+  4.  Controller reads the Metadata file  (PLDM for File Transfer)   │
   5.  Controller reads the CID            (PLDM for FRU Data)        │
   6.  Controller decides: may this card be powered?                  │ O3
   7.  Controller reads the SCD Definition (PLDM for File Transfer)   │
@@ -147,6 +148,7 @@ ever narrow the envelope the CID declared — a configuration document never rai
 | Looking for a worked end-to-end example | [management/scd/examples/](management/scd/examples/) — matched CID + Definition + Assignment triples |
 | Authoring a CID interactively | [management/cid/tools/interactive/](management/cid/tools/interactive/) — self-contained browser tools |
 | Validating documents you have written | [management/scd/tools/](management/scd/tools/) — `validate-scd.py` · [management/metadata/tools/](management/metadata/tools/) — `validate-metadata.py` |
+| Implementing the PLDM records an OAC publishes | [management/pdr/](management/pdr/) — every File Descriptor, sensor, and Entity Association PDR, field by field |
 | Looking for the state and timing diagrams | [base_specification_artifacts/](base_specification_artifacts/) |
 
 ---
@@ -164,6 +166,7 @@ The OAC management stack is built on DMTF specifications. Implementers should ob
 | DSP0242 | PLDM for File Transfer Specification |
 | DSP0248 | PLDM for Platform Monitoring and Control Specification |
 | DSP0249 | PLDM State Set Specification |
+| DSP0251 | PLDM Platform Descriptor Record (PDR) Specification |
 | DSP0257 | PLDM for FRU Data Specification |
 | ECMA-404 | JSON Data Interchange Syntax, 2nd Edition |
 
