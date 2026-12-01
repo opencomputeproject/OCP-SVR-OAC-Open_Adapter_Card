@@ -18,9 +18,9 @@ This specification defines the Slot Configuration Data exchanged between an OAC 
 
 The SCD is the counterpart to the CID. The CID answers a single question — may this OAC be powered at all — and the SCD answers everything after that.
 
-SCD is two documents. The **SCD Definition** is published by the OAC as a FRU file and declares every field the OAC will accept, complete with type, bounds, response class, and a mandatory default. The **SCD Assignment** is written back by the controller as a sparse PLDM file keyed by field identifier. The OAC describes its own configurable surface rather than leaving the controller to infer it from the CID, which is what makes a generic controller and an unfamiliar OAC able to interoperate: an unrecognized field is omitted, and its default still fully determines behavior.
+SCD is two documents. The **SCD Definition** is published by the OAC as a PLDM file and declares every field the OAC will accept, complete with type, bounds, response class, and a mandatory default. The **SCD Assignment** is written back by the controller as a sparse PLDM file keyed by field identifier. The OAC describes its own configurable surface rather than leaving the controller to infer it from the CID, which is what makes a generic controller and an unfamiliar OAC able to interoperate: an unrecognized field is omitted, and its default still fully determines behavior.
 
-The Assignment is transferred using PLDM for File Transfer (DSP0242) over MCTP on the OAC Management USB 2.0 interface. It is not FRU data and is never placed in a FRU Files Record. The controller writes and the OAC validates while the OAC is in Operational State O3 (Management Initialized), before `OAC_PWR_EN` is asserted; the accepted configuration latches on the O3 → O4 transition and shall not be stored in non-volatile memory.
+Both documents are transferred using PLDM for File Transfer (DSP0242) over MCTP on the OAC Management USB 2.0 interface — the Definition read, the Assignment written. Neither is FRU data, neither is classified `FRUDataFile`, and neither is placed in a FRU Files Record; an inventory record and a negotiation template are not the same class of content, and the CID remains FRU data precisely because it is the former. The controller writes and the OAC validates while the OAC is in Operational State O3 (Management Initialized), before `OAC_PWR_EN` is asserted; the accepted configuration latches on the O3 → O4 transition and shall not be stored in non-volatile memory.
 
 ## Specification Coverage
 
@@ -31,12 +31,12 @@ The Assignment is transferred using PLDM for File Transfer (DSP0242) over MCTP o
 | 3. Terms and Definitions | Definition, Assignment, field descriptor, response class, sentinel default, protocol group, link subdivision mode, OPL, latch |
 | 4. Symbols and Abbreviated Terms | SCD, SCDD, SCDA, CID, OPL, PLDM, MCTP, PEN |
 | 5. SCD Overview | The two artifacts and where they sit on the power enablement path; the relationship to the CID — what SCD carries, what remains in the CID, and how vendor extension works |
-| 6. SCD Definition as a FRU File | DSP0257 FRU Data File access, `FileName` `OAC_SCDD.json`, persistent storage, the File Descriptor PDR and its two mandatory sensors |
+| 6. SCD Definition as a PLDM File | DSP0242 file transfer access and why the Definition is not FRU data, `FileName` `OAC_SCDD.json`, persistent storage, the File Descriptor PDR with `FileClassification` `OtherFile`, and its two mandatory sensors |
 | 7. SCD Definition Document Structure | `metadata` and `fields`; the field descriptor in full — type, response class, defaults, sentinel semantics, `cid_binding`, `applies_when` |
 | 8. SCD Assignment as a PLDM File | DSP0242 alignment, `FileName` `OAC_SCDA.json`, volatile-only retention bounded by +12V Aux, `DfOpen` / `DfWrite` / `DfClose` sequence, one write session delimiting one complete Assignment |
 | 9. SCD Assignment Document Structure | `metadata` and `assignments`; sparseness, the informational revision echo, prohibition on nulls and sentinels |
 | 10. OCP-Defined Field Registry | The `ocp.` namespace, the `pen.` vendor namespace, the five registry fields, and subdivision identifier construction |
-| 11. Delivery, Validation, and Acceptance | Transfer sequence, OAC validation checks, the Configuration State Sensor and what each of its four states means, the rejection code table, atomic application, latch and replacement, re-apply versus re-negotiate, cache survival |
+| 11. Delivery, Validation, and Acceptance | Transfer sequence, OAC validation checks, the SCDA Acceptance State Sensor and what each of its four states means, the rejection code table, atomic application, latch and replacement, re-apply versus re-negotiate, cache survival |
 | 12. Runtime Power Control | Post-latch power changes via PLDM effecters per DSP0248 |
 | 13. Size Limits | 64 KB for both documents, measured on the minified form as transferred |
 | 14. Compliance | OAC and controller compliance requirement tables |
@@ -50,9 +50,10 @@ Items left open for OCP OAC workstream resolution are flagged in place as **Work
 
 | Topic | Requirement |
 |-------|-------------|
+| Transport and classification | Both documents are Device Files described by a DSP0248 File Descriptor PDR, classified `OtherFile`, located through the OAC Metadata file, opened by `FileIdentifier`, and transferred per DSP0242. Neither is FRU data. No alternative access path is defined, and an OAC shall not require one |
 | Mandatory defaults | Every field descriptor shall carry a `default`. This is what makes a sparse Assignment safe, and there is no exemption |
 | Sparse assignment | The Assignment carries only the fields the controller wishes to change. Omission means the default applies and is a valid, complete outcome |
-| Response classes | `response` classifies the *value*, not the document. A controller that does not recognize a `required` field shall omit it, the OAC shall proceed on the default, and the under-configured case is reported as State Set 15 state 4 rather than refused. `optional` is the only other class |
+| Response classes | `response` classifies the *value*, not the document, and binds the two parties differently. The OAC shall accept an Assignment that omits a `required` field, apply the declared default, and report State Set 15 state 4 rather than refusing it; the upstream management controller shall not assert `OAC_PWR_EN` on that reading, and instead supplies the field and writes a replacement while the OAC is still in O3. `optional` is the only other class |
 | Field namespacing | `ocp.` is reserved for the registry in Section 10. A vendor uses `pen.<IANA PEN>.<field_name>` and needs no OCP registration |
 | Group name scoping | Protocol group names are unique **within a connector**, not across the document. The binding key is the pair `(cid_connector, cid_group_name)`. Cross-connector reuse is conformant, and Section 14.2 makes accepting it a mandatory controller requirement |
 | Subdivision identifiers | `ocp.link_subdivision.<connector lowercased>.<group name>`. Both segments are required; drop the connector segment and two reused group names collide, and field identifiers are the Assignment's keys |

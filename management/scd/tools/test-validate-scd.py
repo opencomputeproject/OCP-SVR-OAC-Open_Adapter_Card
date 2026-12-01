@@ -2,12 +2,18 @@
 """
 Self-test for validate-scd.py.
 
-Two halves. The positive half asserts that every published example in
+Three parts. The positive part asserts that every published example in
 examples/ is accepted -- a validator that rejects the reference material is
-wrong about the specification, not about the material. The negative half
+wrong about the specification, not about the material. The negative part
 mutates those examples in memory, one defect at a time, and asserts the
 expected rejection code comes back. A validator that accepts everything is
-worth nothing, so the negative half is the load-bearing one.
+worth nothing, so the negative part is the load-bearing one.
+
+The third part covers the gap the first two cannot reach: an Assignment that
+omits a field the Definition marks `required` is *accepted*, so no rejection
+code reports it, and it is nonetheless a configuration the upstream management
+controller may not energize the slot on. Those cases assert the SCDA
+Acceptance State of Specification Section 11.4 rather than a rejection code.
 
 The case that matters most is NAME_REUSE_OK. Protocol group names are unique
 within a connector, not across the document, so Example C declares a group
@@ -342,10 +348,70 @@ def run_negative(rep):
                     V.validate(scdd, None, None, {}), 0x0C)
 
 
+def run_acceptance_state(rep):
+    """Third half: acceptance is not energization.
+
+    Rejection codes cover what an OAC refuses. These cases cover what it
+    accepts and still reports as State Set 15 state 4 -- the condition on
+    which Section 11.1 step 6 forbids the controller to assert OAC_PWR_EN.
+    Nothing here is a rejection, so run_negative cannot reach it.
+    """
+    print("\nSCDA acceptance state (Section 11.4)")
+    cidC, scddC, scdaC = triple("C")
+
+    for letter in "ABC":
+        _, scdd, scda = triple(letter)
+        rep.check("Triple %s reports state 1" % letter,
+                  V.defaulted_required_fields(scdd, scda) == [],
+                  "state 4 on %s" % V.defaulted_required_fields(scdd, scda))
+
+    scda = copy.deepcopy(scdaC)
+    dropped = scda["oac_scda"]["assignments"].pop(
+        "ocp.link_subdivision.conn2.pcie_primary")
+    rep.expect_accept("omitting a required field is still accepted",
+                      V.validate(scddC, scda, cidC, {}))
+    rep.check("omitting a required field reports state 4",
+              V.defaulted_required_fields(scddC, scda)
+              == ["ocp.link_subdivision.conn2.pcie_primary"],
+              "got %s" % V.defaulted_required_fields(scddC, scda))
+
+    scda["oac_scda"]["assignments"]["ocp.link_subdivision.conn2.pcie_primary"] = dropped
+    rep.check("restating the declared default satisfies the field",
+              V.defaulted_required_fields(scddC, scda) == [],
+              "got %s" % V.defaulted_required_fields(scddC, scda))
+
+    scda = copy.deepcopy(scdaC)
+    scda["oac_scda"]["assignments"] = {}
+    rep.expect_accept("an empty Assignment is still accepted",
+                      V.validate(scddC, scda, cidC, {}))
+    rep.check("an empty Assignment against required fields reports state 4",
+              len(V.defaulted_required_fields(scddC, scda)) == 5,
+              "got %s" % V.defaulted_required_fields(scddC, scda))
+
+    # An inapplicable required field is not counted. stream_image_slot is
+    # optional in the published Definition, so promote it for this case: while
+    # boot_source is local_flash the predicate is unsatisfied and the field is
+    # not in force, so defaulting it deprives the OAC of nothing.
+    scdd = copy.deepcopy(scddC)
+    field(scdd, "pen.32473.stream_image_slot")["response"] = "required"
+    rep.check("a required field whose applies_when is unsatisfied is not counted",
+              "pen.32473.stream_image_slot"
+              not in V.defaulted_required_fields(scdd, scdaC),
+              "got %s" % V.defaulted_required_fields(scdd, scdaC))
+
+    scda = copy.deepcopy(scdaC)
+    scda["oac_scda"]["assignments"]["pen.32473.boot_source"] = "stream"
+    rep.check("the same field is counted once its predicate is satisfied",
+              "pen.32473.stream_image_slot"
+              in V.defaulted_required_fields(scdd, scda),
+              "got %s" % V.defaulted_required_fields(scdd, scda))
+
+
 def main():
     rep = Report()
     run_positive(rep)
     run_negative(rep)
+    run_acceptance_state(rep)
     print("\n%d/%d cases behaved as expected" % (rep.total - rep.failures, rep.total))
     return 1 if rep.failures else 0
 

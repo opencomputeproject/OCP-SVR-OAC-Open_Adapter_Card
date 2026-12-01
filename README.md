@@ -83,16 +83,24 @@ power decision.
   4.  Controller reads the Metadata file  (PLDM for FRU Data)        │
   5.  Controller reads the CID            (PLDM for FRU Data)        │
   6.  Controller decides: may this card be powered?                  │ O3
-  7.  Controller reads the SCD Definition (PLDM for FRU Data)        │
+  7.  Controller reads the SCD Definition (PLDM for File Transfer)   │
   8.  Controller writes the SCD Assignment (PLDM for File Transfer)  │
-  9.  OAC validates and accepts                                      ▼
- 10.  OAC_PWR_EN asserted, primary power up, configuration latches  O3 → O4
- 11.  Reset released                                                O4 → O5
+  9.  OAC validates and accepts                                      │
+ 10.  Controller reads the SCDA Acceptance State Sensor              ▼
+ 11.  OAC_PWR_EN asserted, primary power up, configuration latches O3 → O4
+ 12.  Reset released                                               O4 → O5
 ```
 
-Steps 4 through 9 all happen on auxiliary power. If step 4 fails, the controller does not fall back
+Steps 4 through 10 all happen on auxiliary power. If step 4 fails, the controller does not fall back
 to locating files by name — it stops, and the busbar is never energized. If step 6 fails, the
 sequence stops there for the same reason.
+
+Step 10 is a read, not an inference. Acceptance at step 9 is necessary but not sufficient: an OAC
+accepts an Assignment that omits a field its Definition marked `required`, and reports that outcome
+as *Missing Configuration* rather than refusing the document. The controller proceeds to step 11
+only on *Valid Configuration*. On *Missing Configuration* it supplies the omitted fields and returns
+to step 8 — the OAC is still in O3 and will accept a replacement Assignment at any point before the
+latch.
 
 ---
 

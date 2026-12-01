@@ -21,7 +21,7 @@ name; it maps the roles `cid`, `scdd`, and `scda` to the `FileIdentifier` values
 then opens. A controller that cannot retrieve or validate it stops there — falling back to matching
 `FileName` is prohibited. See [`../metadata/`](../metadata/).
 
-The **SCD Definition (SCDD)** is a FRU file the OAC publishes: a template of every settable field, each with its type, bounds, response class, and a **mandatory default**. The **SCD Assignment (SCDA)** is a **sparse** PLDM file the controller writes back, keyed by field identifier, carrying only the fields it wants to change.
+The **SCD Definition (SCDD)** is a PLDM file the OAC publishes: a template of every settable field, each with its type, bounds, response class, and a **mandatory default**. The **SCD Assignment (SCDA)** is a **sparse** PLDM file the controller writes back, keyed by field identifier, carrying only the fields it wants to change.
 
 That structure is what lets a generic controller and an unfamiliar OAC still agree. A controller that does not recognize a field simply omits it, and because every field carries a default, the OAC's behavior is still fully determined. A model in which the controller must infer the configurable surface from the CID has no way to express that — an unknown capability has to be either guessed at or ignored, and neither is safe.
 
@@ -41,7 +41,9 @@ Content describing the OAC itself stays in the CID and is not restated here — 
 
 ### Transport and timing
 
-The CID and the SCD Definition are read by the upstream management controller as **FRU Files** via PLDM for FRU Data (DSP0257). The SCD Assignment travels the other direction as a **PLDM file** via PLDM for File Transfer (DSP0242) — `DfOpen` → `DfWrite` → `DfClose` — over MCTP on the same OAC Management USB 2.0 interface. The Assignment is **not** FRU data and is never placed in the FRU Files Record.
+Both SCD documents move by **PLDM for File Transfer (DSP0242)** over MCTP on the OAC Management USB 2.0 interface. The Definition is read — `DfOpen` → `DfRead` → `DfClose` — and the Assignment is written — `DfOpen` → `DfWrite` → `DfClose`. They are a matched pair: both are Device Files, both are described by a File Descriptor PDR, both are located through the OAC Metadata file, and both are opened by `FileIdentifier`. They differ in direction and in write permission, and in nothing else.
+
+Neither SCD document is FRU data, and neither is classified `FRUDataFile`. PLDM for FRU Data (DSP0257) describes what a part *is* — manufacturer, part number, revision — which is settled before the card is installed. The Definition is a negotiation template and the Assignment is the answer to it; both exist to be exchanged with the platform, which is a different class of content. The CID is still read as a **FRU File** via DSP0257, because the CID genuinely is an inventory of what the card has on its connectors.
 
 The Assignment is written and accepted while the OAC is in Operational State **O3**, *before* `OAC_PWR_EN` is asserted. Primary power is never enabled before the OAC has validated and accepted its configuration. The configuration latches on the O3 → O4 transition. **The accepted configuration shall not be stored in non-volatile memory** — a cached assignment that survives a slot change is a misconfiguration waiting to happen.
 
@@ -100,7 +102,7 @@ Five rules carry most of the weight:
 
 - **Every field descriptor carries a default.** This is what makes a sparse Assignment safe, and it is not optional.
 - **The Assignment is sparse.** Omission means "use the default," which is a decision, not an oversight.
-- **`response` classifies the value, not the document.** A controller that does not recognize a `required` field omits it and the OAC proceeds on the default; the OAC reports the under-configured case rather than refusing it. Without this, one unknown vendor field would brick an otherwise working pair.
+- **`response` classifies the value, not the document.** An Assignment that omits a `required` field is still *accepted* — validation is atomic and there is no rejection code for an absent key. What changes is what happens next: the OAC reports State Set 15 state 4, *Missing Configuration*, on its SCDA Acceptance State Sensor, and the upstream management controller shall not energize the slot on that reading. It supplies the field and writes a replacement Assignment while the OAC is still in O3. Because that gate is absolute, marking a field `required` has a real cost, and a vendor field under `pen.<IANA PEN>.` that a generic controller cannot know about should be classified `optional`.
 - **Group names are unique within a connector, not across the document.** The binding key is the pair `(cid_connector, cid_group_name)`. Two connectors may both declare a group named `pcie_primary`, and that is conformant.
 - **Contradictory power values are rejected, not reconciled.** `ocp.initial_power_max_w` shall not exceed `ocp.max_power_w`, and `ocp.initial_power_min_w` shall not exceed `ocp.initial_power_max_w`. Either violation is rejection code `0x10`.
 
@@ -110,13 +112,14 @@ Five rules carry most of the weight:
 
 1. Read the OAC Metadata file and resolve the `cid`, `scdd`, and `scda` roles to their `FileIdentifier` values. Everything below depends on this step; nothing is found by name.
 2. Read the OAC's CID over PLDM for FRU Data. Decide whether to power it at all.
-3. Read the OAC's SCD Definition, also over PLDM for FRU Data, and resolve any `connector_profile` references in the CID.
-4. Copy `templates/OAC-SCDA-TEMPLATE.json` and compose an Assignment. Set only the fields you recognize and want to change; omit everything else, including `required` fields you have no opinion about.
+3. Read the OAC's SCD Definition over PLDM for File Transfer, and resolve any `connector_profile` references in the CID.
+4. Copy `templates/OAC-SCDA-TEMPLATE.json` and compose an Assignment. Supply a value for every field the Definition marks `required` — restating the declared default is a valid way to satisfy one you are content with — and omit the `optional` fields you have no opinion about.
 5. Echo the Definition's `definition_revision` in your Assignment metadata if you like. It is informational provenance; the OAC does not check it, and a cached Definition is instead discarded when `OAC_MC_RDY` deasserts.
 6. Delete every `$comment` key — ECMA-404 permits no comments, so the annotations are an authoring convenience only.
 7. Validate with `tools/validate-scd.py`.
 8. Minify. The transferred size limit is 64 KB for a Definition and 64 KB for an Assignment — the same figure, because an Assignment composed against a Definition cannot be larger than it.
-9. Transfer with `DfOpen`/`DfWrite`/`DfClose` while the OAC is in O3, before asserting `OAC_PWR_EN`.
+9. Transfer with `DfOpen`/`DfWrite`/`DfClose` while the OAC is in O3.
+10. Read the SCDA Acceptance State Sensor. Assert `OAC_PWR_EN` only on state 1, *Valid Configuration*. On state 4, *Missing Configuration*, supply the omitted `required` fields and return to step 9 — the OAC is still in O3 and will accept a replacement.
 
 To author a Definition rather than an Assignment — that is, if you are building an OAC — start from `templates/OAC-SCDD-TEMPLATE.json` and read `templates/README.md`.
 

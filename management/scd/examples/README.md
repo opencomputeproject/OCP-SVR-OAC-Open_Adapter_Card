@@ -34,7 +34,9 @@ CONN0 is defined with explicit per-lane pin mapping: PCIe Gen6, x16 inbound, nam
 
 The Definition declares six fields — both response classes, both `cid_binding` kinds, the sentinel default, and both namespaces. The Assignment sets four of them and omits two.
 
-**The omissions are the more instructive half.** `pen.32473.boot_source` is marked `required`, yet this controller has never heard of PEN 32473, skips it, and the OAC boots from local flash exactly as intended. An unrecognized field self-handles — which works only because `response` classifies the value rather than obliging the document *and* because every field carries a mandatory default. Remove either property and a generic controller is stuck. The OAC is not silent about it either: an accepted Assignment that omitted a `required` field is reported as State Set 15 state 4, Missing Configuration.
+**The omissions are the more instructive half.** Both are `optional`, and both are omitted deliberately. `pen.32473.boot_source` is the one to read closely: this controller has never heard of PEN 32473, skips it, and the OAC boots from local flash exactly as intended. An unrecognized field self-handles — which works only because `response` classifies the value rather than obliging the document *and* because every field carries a mandatory default. Remove either property and a generic controller is stuck.
+
+**Why that field is `optional` and not `required`.** It would have been natural to mark a boot source `required`; the Definition does not, and the reason is the whole point of the example. A defaulted `required` field is accepted by the OAC and reported as State Set 15 state 4, Missing Configuration, and Section 11.1 step 6 forbids the controller to assert `OAC_PWR_EN` on that reading. A `required` field in the `pen.` namespace therefore holds the slot down on every platform whose controller does not know the vendor — which is every generic platform, by construction. Section 7.7 asks vendors to classify a vendor field `required` only where a controller can reasonably be expected to know what to put in it. `local_flash` is a default this OAC runs on correctly, so `optional` is the honest classification and the slot energizes.
 
 The power fields demonstrate the cross-field relation. The OAC is rated to 2500 W, the platform budgets 2000 W, and the Assignment sets `ocp.initial_power_max_w` to 1800 W — inside the budget, which is the relation the OAC checks. `ocp.initial_power_min_w` is omitted and falls back to the CID's own 625 W floor. Had the controller assigned 2400 W to the maximum, the OAC would have rejected the whole Assignment with code `0x10` rather than quietly reducing it: a controller that has composed a set point above the budget it declared in the same document has made an error worth reporting.
 
@@ -61,7 +63,7 @@ which is the entire reason that segment exists. Drop it and the two fields colli
 
 The triple also exercises `applies_when`: `pen.32473.stream_image_slot` is relevant only when `pen.32473.boot_source` equals `stream`. The Assignment omits both, so the predicate is unsatisfied and a supplied value would have been ignored without error.
 
-Note the Assignment omits `ocp.link_subdivision.conn2.pcie_primary` even though it is marked `required`. The declared `x16` default is what this platform wants, so there is nothing to say. This is normal, not a defect — see Specification Section 7.7.
+Note the Assignment sets `ocp.link_subdivision.conn2.pcie_primary` to `x16` — the same value as its declared default. That looks redundant and is not. The field is marked `required`, and a `required` field the Assignment omits is accepted, defaulted, and reported as State Set 15 state 4: the OAC would run on `x16` either way, but the controller may not energize the slot. Restating the default is how a controller that is content with it clears step 6. The redundancy is the mechanism, not an oversight — see Specification Sections 7.7 and 11.4.
 
 Note also that `definition_revision` is `3` here rather than `1`. Where an OAC chooses to declare it, it is an opaque counter tracking the OAC's Definition content; it has no relationship to the schema version. It is informational in both documents — the OAC does not validate what an Assignment echoes back, and a controller learns that a cached Definition is stale from `OAC_MC_RDY` deassertion instead.
 
@@ -76,7 +78,9 @@ Note also that `definition_revision` is `3` here rather than `1`. Where an OAC c
 | `power.primary` binding | ● | ● | ● |
 | Single subdividable group | | ● | |
 | Vendor (`pen.`) namespace field | | ● | ● |
-| Sparse Assignment omitting a `required` field | | ● | ● |
+| Sparse Assignment omitting only `optional` fields | | ● | ● |
+| `required` field satisfied by restating its declared default | | | ● |
+| Vendor field classified `optional` so a generic controller can energize | | ● | ● |
 | Unrecognized vendor field self-handling | | ● | |
 | **Cross-connector group name reuse** | | | ● |
 | Two subdividable groups on different connectors | | | ● |

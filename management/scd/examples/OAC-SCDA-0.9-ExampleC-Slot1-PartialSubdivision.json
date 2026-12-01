@@ -3,12 +3,14 @@
     "metadata": {
       "schema_version": "0.9",
       "definition_revision": 3,
-      "description": "Example C SCD Assignment: slot 1, 1600 W budget, CONN0 split x4x4. Deliberately omits ocp.link_subdivision.conn2.pcie_primary even though it is marked required -- the declared x16 default is what this platform wants. Also omits both vendor fields, so pen.32473.stream_image_slot is not applicable and would have been ignored had it been supplied."
+      "description": "Example C SCD Assignment: slot 1, 1600 W budget, CONN0 split x4x4, CONN2 left at x16. Every required field carries an assigned value, including ocp.link_subdivision.conn2.pcie_primary, which is set to x16 -- the same value as its declared default. Restating a default is how a controller satisfies a required field it is content with: omitting it would be accepted by the OAC and reported as State Set 15 state 4, and the slot would not be energized. Omits ocp.initial_power_min_w and pen.32473.boot_source, both optional, and pen.32473.stream_image_slot, which is not applicable while boot_source is local_flash and would have been ignored had it been supplied."
     },
     "assignments": {
       "ocp.slot_id": 1,
       "ocp.max_power_w": 1600,
-      "ocp.link_subdivision.conn0.pcie_primary": "x4x4"
+      "ocp.initial_power_max_w": 1200,
+      "ocp.link_subdivision.conn0.pcie_primary": "x4x4",
+      "ocp.link_subdivision.conn2.pcie_primary": "x16"
     }
   }
 }

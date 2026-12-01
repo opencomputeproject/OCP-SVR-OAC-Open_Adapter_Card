@@ -186,7 +186,7 @@ A CID generated on demand shall be deterministic for a given firmware configurat
 
 The CID shall be retrievable whenever the OAC is in Operational State O3 or later. An OAC shall not require primary power to serve its CID.
 
-The upstream management controller shall retrieve the CID before evaluating slot energization eligibility and before retrieving the Slot Configuration Definition (SCD), which is a separate FRU Data File published by the same OAC management controller.
+The upstream management controller shall retrieve the CID before evaluating slot energization eligibility and before retrieving the Slot Configuration Data (SCD) Definition, which is a separate file published by the same OAC management controller. The SCD Definition is not FRU data: it is a Device File classified `OtherFile` and retrieved per DSP0242, as OAC-SCD-SPEC sets out. The CID is FRU data because it is an inventory of what the card has on its connectors, settled before installation; the SCD Definition is a negotiation template, and the two are not the same class of content.
 
 ### 6.2 Encoding
 

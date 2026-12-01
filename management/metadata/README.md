@@ -61,7 +61,7 @@ The `file_name` values remain fixed by specification, which looks at first like 
 
 ### Transport and timing
 
-The metadata file is published as a **FRU Data File** and read via PLDM for FRU Data (DSP0257) over MCTP on the OAC Management USB 2.0 interface — the same path the CID and the SCD Definition use. It is read-only; an OAC rejects writes to it.
+The metadata file is published as a **FRU Data File** and read via PLDM for FRU Data (DSP0257) over MCTP on the OAC Management USB 2.0 interface — the same path the CID uses. The two SCD documents it points at are not FRU data; they are classified `OtherFile` and move by PLDM for File Transfer (DSP0242). It is read-only; an OAC rejects writes to it.
 
 It is retrieved in Operational State **O3**, before `OAC_PWR_EN` is asserted, and before the CID. If it cannot be read or fails validation, the slot is **not** energized, and a controller shall **not** fall back to matching `OAC_CID.json` directly. That fallback would reintroduce the assumption this file exists to remove, and would energize a slot on data obtained by a path the OAC never advertised.
 

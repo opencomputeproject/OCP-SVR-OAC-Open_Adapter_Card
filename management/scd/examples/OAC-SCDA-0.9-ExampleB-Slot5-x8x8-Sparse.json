@@ -3,7 +3,7 @@
     "metadata": {
       "schema_version": "0.9",
       "definition_revision": 1,
-      "description": "Example B SCD Assignment: sets slot, budget, subdivision, and the upper power set point. The set point of 1800 W sits below the 2000 W budget, which is the relation the OAC checks -- a value above the budget would be refused with code 0x10. Omits ocp.initial_power_min_w because the declared 625 W floor suits this platform, and omits pen.32473.boot_source because this controller does not recognize PEN 32473 -- the OAC applies local_flash regardless. Both omissions are legitimate even though boot_source is classified required; the class describes the value, it does not oblige the Assignment."
+      "description": "Example B SCD Assignment: sets slot, budget, subdivision, and the upper power set point. The set point of 1800 W sits below the 2000 W budget, which is the relation the OAC checks -- a value above the budget would be refused with code 0x10. Every field the Definition marks required carries an assigned value, so the OAC reports State Set 15 state 1 and the slot is energized. The two omissions are both optional fields: ocp.initial_power_min_w, because the declared 625 W floor suits this platform, and pen.32473.boot_source, because this controller does not recognize PEN 32473 and the OAC applies local_flash regardless. An unrecognized optional field self-handles by omission; an unrecognized required field would not, which is why this Definition does not declare one."
     },
     "assignments": {
       "ocp.slot_id": 5,

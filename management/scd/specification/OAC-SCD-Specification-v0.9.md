@@ -26,7 +26,7 @@ This document is a Draft specification. Contents are subject to revision by the 
 5. SCD Overview
    - 5.1 The Two Artifacts
    - 5.2 Relationship to the CID
-6. SCD Definition as a FRU File
+6. SCD Definition as a PLDM File
 7. SCD Definition Document Structure
    - 7.1 General
    - 7.2 metadata Object
@@ -66,7 +66,7 @@ The following are within the scope of this specification:
 - The field descriptor schema, including types, constraints, defaults, and response classes
 - The namespacing rules that permit OAC vendors to define fields without collision
 - The binding rules that associate an SCD field with the CID object it constrains
-- The retrieval mechanism for the Definition via DSP0257 and the delivery mechanism for the Assignment via DSP0242
+- The retrieval mechanism for the Definition and the delivery mechanism for the Assignment, both via DSP0242
 - The OAC-side validation, acceptance, and rejection reporting model
 - The latching, re-application, and re-negotiation model, including cache retention requirements
 - Maximum transferred size of each document
@@ -113,7 +113,7 @@ For the purposes of this specification, the following terms and definitions appl
 The collective name for the two-document configuration mechanism defined by this specification, comprising the SCD Definition and the SCD Assignment. The unqualified term "SCD" shall not be used in normative text where either document is meant specifically.
 
 **3.2 SCD Definition (SCDD)**
-A machine-readable JSON document published by an OAC as FRU data, enumerating every configuration field the OAC will accept, together with each field's type, constraints, response class, and declared default. The SCDD is the template against which an Assignment is composed.
+A machine-readable JSON document published by an OAC as a PLDM file, enumerating every configuration field the OAC will accept, together with each field's type, constraints, response class, and declared default. The SCDD is the template against which an Assignment is composed.
 
 **3.3 SCD Assignment (SCDA)**
 A machine-readable JSON document composed by an upstream management controller and written to an OAC, supplying values for a subset of the fields the OAC declared in its SCD Definition.
@@ -210,7 +210,7 @@ SCD is the replacement for those straps. It is defined as two documents because 
 
 | Document | Direction | Transport | Role |
 |----------|-----------|-----------|------|
-| **SCD Definition (SCDD)** | OAC to upstream management controller | FRU Data File, retrieved per DSP0257 | Declares every field the OAC will accept, with type, constraints, and default |
+| **SCD Definition (SCDD)** | OAC to upstream management controller | PLDM file (read per DSP0242) | Declares every field the OAC will accept, with type, constraints, and default |
 | **SCD Assignment (SCDA)** | Upstream management controller to OAC | PLDM file (written per DSP0242) | Supplies values for the fields the platform wishes to set |
 
 The OAC is the authority on what is configurable about itself, so the OAC publishes the template. The platform is the authority on the values, so the platform composes the response. The split follows the precedent of the BIOS Attribute Table and BIOS Attribute Value Table in DSP0247, where the same template-and-response structure solves the same problem.
@@ -255,13 +255,17 @@ A platform environment is not fully describable by an OCP-defined registry, beca
 
 ---
 
-## 6. SCD Definition as a FRU File
+## 6. SCD Definition as a PLDM File
 
 ### 6.1 General
 
-The SCD Definition shall be published by the OAC's management controller as PLDM FRU data and retrieved by the upstream management controller using PLDM for FRU Data (DSP0257), over the same MCTP session that carries the CID.
+The SCD Definition shall be published by the OAC's management controller as a PLDM file and retrieved by the upstream management controller using PLDM for File Transfer (DSP0242), over the same MCTP session that carries the CID.
 
-DSP0257 provides that aggregated FRU data is identified and formatted in the context of a FRU Data File, and that this context, together with the format of DMTF-specified FRU data files, is defined in FRU Data File. The SCD Definition shall be accessed by that method and by no other. The OAC shall expose the Definition as a FRU Data File described by the File Descriptor PDR of Section 6.3, and an upstream management controller shall locate and retrieve it through that record. This specification defines no alternative access path to the Definition, and an OAC shall not require one.
+The OAC shall expose the Definition as a Device File described by the File Descriptor PDR of Section 6.3, and an upstream management controller shall locate and retrieve it through that record. The Definition shall be accessed by that method and by no other. This specification defines no alternative access path to the Definition, and an OAC shall not require one.
+
+**The Definition is not FRU data.** PLDM for FRU Data (DSP0257) describes a field-replaceable unit: what the part is, who made it, what it is called, and what its revision is. All of that is settled before the card is installed and none of it changes in response to the platform. The Definition is the opposite kind of document. It is a question put to the platform — an enumeration of the choices the OAC is prepared to have made for it — and it exists to be answered. An inventory record and a negotiation template are not the same class of content, and this specification does not classify them alike. The Definition is therefore classified `OtherFile` and retrieved by file transfer, as Section 6.3 sets out.
+
+**Both SCD documents travel the same way.** One consequence is worth stating plainly: the Definition and the Assignment are now a matched pair. Both are Device Files, both are described by a File Descriptor PDR, both are located through the OAC Metadata file, both are opened by `FileIdentifier`, and both move by DSP0242 file transfer. They differ in direction and in write permission, and in nothing else. An upstream management controller implements one retrieval mechanism to complete one exchange rather than two, and an OAC that can serve one file can serve the other. The CID remains FRU data, retrieved per DSP0257, because the CID genuinely is an inventory of what the card has on its connectors; that asymmetry is deliberate and is explained in OAC-CID-SPEC.
 
 The SCD Definition shall be read-only from the perspective of the upstream management controller. An OAC shall not accept a write to the SCD Definition.
 
@@ -281,7 +285,9 @@ The OAC shall publish the Definition in minified format JSON. An upstream manage
 
 ### 6.3 File Classification and Access
 
-The SCD Definition shall be represented in the OAC's PDR repository by a File Descriptor PDR as defined in DSP0248, with `EntityType` set to Device File and `FileClassification` set to `FRUDataFile`. The file so described is a FRU Data File per DSP0257 and is retrieved as required by Section 6.1.
+The SCD Definition shall be represented in the OAC's PDR repository by a File Descriptor PDR as defined in DSP0248, with `EntityType` set to Device File and `FileClassification` set to `OtherFile`. The Definition is not FRU data and shall not be classified as such, for the reason given in Section 6.1. The file so described is retrieved by file transfer as required by Section 6.1.
+
+**`FileClassification` describes content; the file characteristic governs access.** The two are independent, and an implementer should not read a transfer rule out of the classification. `FileClassification` says what kind of content a file holds. The file characteristic — Fixed Length File or Regular File — says how the file behaves under transfer, and it is the characteristic that DSP0242 keys its sensor and sizing requirements to. Reclassifying the Definition from `FRUDataFile` to `OtherFile` therefore changes what the record claims the content *is*; it does not change how the file is opened, read, or sized. The Definition remains a Fixed Length File, with the sensor requirements stated later in this section unaffected.
 
 The Definition is located through the OAC Metadata file. An OAC shall declare the Definition under the `scdd` role of its metadata file, and an upstream management controller shall resolve that role to obtain the Definition's `FileIdentifier`. The metadata file and its own discovery are defined in OAC-METADATA-SPEC.
 
@@ -338,7 +344,7 @@ The Device File State Sensor shall report the states of DSP0249 State Set 68 wit
 | 4 | File Data has Wrapped | Not applicable. The Definition is published whole and is never appended to. |
 | 5 | File Data has Truncated | Not applicable, for the same reason. |
 
-> NOTE: The Device File State Sensor reports the state of the *file*. It is not the Configuration State Sensor of Section 11.4, which reports whether a valid Assignment is in force. The two are unrelated.
+> NOTE: The Device File State Sensor reports the state of the *file*. It is not the SCDA Acceptance State Sensor of Section 11.4, which reports whether a valid Assignment is in force. The two are unrelated.
 
 The SCD Definition shall be retrievable whenever the OAC is in Operational State O3 or later. An OAC shall not require primary power to serve its Definition.
 
@@ -472,18 +478,24 @@ The flag exists so that a validator can distinguish a deliberate out-of-range de
 
 | Class | What the declared default is | What is expected of the controller |
 |-------|------------------------------|------------------------------------|
-| `required` | A fallback. It is safe to apply, but it is unlikely to be the right answer for any particular platform. | Assign a value wherever the platform knows one. Omission is permitted and is reported per Section 11.4. |
+| `required` | A fallback. It is safe to hold while the slot is unpowered, but it is not an answer any platform should run on. | Assign a value. Omitting the key is accepted by the OAC and reported per Section 11.4, but the slot shall not be energized on that reading. |
 | `optional` | A good answer. It is correct for most platforms. | Override only where the platform has a specific reason to. |
 
 There are exactly two response classes.
 
-**`response` classifies the value, not the document.** A `required` field is one the OAC needs a value for in order to operate as intended. It is not a statement that the field shall appear in an Assignment. Every field carries a declared default per Section 7.6, so a `required` field always holds a value — either the one the controller assigned or the one the OAC declared. What `required` records is that the declared default is a fallback rather than a good answer.
+**`response` classifies the value, not the document.** A `required` field is one the OAC needs a value for in order to operate as intended. It is not a statement that the field shall appear in an Assignment, and the two halves of that sentence bind different parties at different moments. Every field carries a declared default per Section 7.6, so a `required` field always holds a value — either the one the controller assigned or the one the OAC declared. What `required` records is that the declared default is a fallback rather than a good answer, and that running on the fallback is not a configuration the platform may proceed from.
 
-It follows that **an OAC shall not reject an Assignment solely because a `required` field is absent from it.** Absence is not a missing value. It is a selection of the declared default, which Section 9.4 makes the defined meaning of omission, and a controller that is content with the declared default of a `required` field omits the key and has composed a complete Assignment. The two rules reinforce each other: because every field has a default and the Assignment is sparse, omission is always well defined.
+It follows that **an OAC shall not reject an Assignment solely because a `required` field is absent from it.** Absence is not a missing value. It is a selection of the declared default, which Section 9.4 makes the defined meaning of omission. Validation does not fail, nothing is rejected, the declared default is applied, and the outcome is reported as State Set 15 state 4, Missing Configuration. Because every field has a default and the Assignment is sparse, omission is always well defined.
 
-Two worked cases make the distinction concrete. `ocp.slot_id` is `required` and its declared default is a sentinel meaning *not assigned* — a controller that omits it leaves the OAC without a slot identity, which is a real deficiency and is exactly what State Set 15 state 4 exists to report. `ocp.initial_power_min_w` is `optional` because its declared default is the CID's own configurable floor, which is correct on nearly every platform, so a controller that omits it has lost nothing.
+**The upstream management controller shall not energize the slot on that reading.** A defaulted `required` field is a configuration the platform did not compose, and Section 11.4 obliges the controller to treat state 4 as a stop rather than as a configured state. The remedy is not a reset: the Assignment may be replaced for as long as the OAC remains in O3, so the controller supplies the missing field and writes again. Acceptance and energization were previously the same decision. They are two, and `required` is the gate on the second.
 
-**Why omission is reported rather than refused.** A hard gate would mean a generic controller could be unable to bring up a card it otherwise fully supports — precisely the per-OAC enablement burden that hardware straps imposed and that SCD exists to remove. The under-configured case is therefore surfaced instead: Section 11.4 requires an OAC to report State Set 15 state 4 when an accepted Assignment defaulted a `required` field, which lets an operator find under-configured OACs across a fleet without any OAC refusing to run.
+Two worked cases make the distinction concrete. `ocp.slot_id` is `required` and its declared default is a sentinel meaning *not assigned* — a controller that omits it leaves the OAC without a slot identity, which is a real deficiency, is exactly what State Set 15 state 4 exists to report, and is not a state any platform should bring a 5 kW slot up in. `ocp.initial_power_min_w` is `optional` because its declared default is the CID's own configurable floor, which is correct on nearly every platform, so a controller that omits it has lost nothing and the slot energizes normally.
+
+**Why the OAC reports rather than refuses, and the controller stops anyway.** Splitting the decision this way keeps Section 11.3's atomicity intact — an Assignment is still accepted whole or rejected whole, and a defaulted `required` field is not a rejection, so there is no rejection code for it and no partial state to unwind. It also keeps the diagnosis on the controller's side of the wire, where the controller can see which field it failed to supply. What it does not do is excuse the controller from supplying it.
+
+**Marking a field `required` has a cost, and vendors shall weigh it.** A `required` field under `pen.<IANA PEN>.` cannot be supplied by a controller that has never heard of the vendor, so it will hold the slot at step 6 of Section 11.1 on every generic platform. Classify a vendor field `required` only where a controller can reasonably be expected to know what value to give it; where the declared default is one the OAC can run on safely, use `optional`. This specification cannot enforce the distinction — the schema cannot tell a well-chosen `required` from a careless one — so it is a design obligation on the OAC vendor, and Annex B describes what a controller composing an Assignment is expected to do when it meets a `required` field it does not understand.
+
+> NOTE: Earlier revisions of this specification made `required` advisory: the under-configured case was reported and the controller was directed to treat state 4 as configured and decide for itself whether the defaulted fields were acceptable. That left the energization decision undefined in the one case where it mattered most. The reporting mechanism is unchanged; what changed is that state 4 is now a defined stop rather than a judgment call.
 
 > NOTE: An earlier draft of this specification defined a third class, `informational`, for values the OAC reports but never accepts. It was removed. The Definition is a template of settable fields only; anything the OAC merely reports belongs in PLDM sensors, where discovery and refresh semantics are already defined.
 
@@ -536,7 +548,7 @@ An OAC shall ignore, without error, an assigned value for a field whose `applies
 
 The SCD Assignment shall be delivered from the upstream management controller to the OAC's management controller as a PLDM file using PLDM for File Transfer (DSP0242), over the MCTP binding defined in DSP0241, carried on the OAC Management USB 2.0 interface per the OCP Open Adapter Card Base Specification.
 
-The Assignment is written, not read. An OAC is not required to serve a previously accepted Assignment back, and an upstream management controller shall not rely on being able to read one. The Configuration State Sensor of Section 11.4 is the mechanism that replaces such a read.
+The Assignment is written, not read. An OAC is not required to serve a previously accepted Assignment back, and an upstream management controller shall not rely on being able to read one. The SCDA Acceptance State Sensor of Section 11.4 is the mechanism that replaces such a read.
 
 The SCD Assignment shall not be stored in non-volatile memory. The Assignment as written, and any record the OAC decodes from it, shall be held only in volatile storage, and the OAC's retention of it shall be bounded by +12V Aux: when +12V Aux is removed, the Assignment and everything derived from it are gone, and the OAC returns to the `unassigned` state and shall be re-negotiated. Section 11.6 governs the lifetime in full, and Section 11.6.4 gives the reason the prohibition is absolute.
 
@@ -556,13 +568,13 @@ The OAC shall set the `FileCapabilities` bitfield16 so that writing and modifica
 
 The SCD Assignment is a **Regular File** in the sense of DSP0242 — read, modify, or append after creation — and an OAC shall treat it as one. It is not a fixed-length file: Section 9 permits a sparse Assignment, so two successive Assignments for the same OAC may differ in length, and `FileMaximumSize` is a genuine upper bound here rather than the exact size it is for the Definition.
 
-That characteristic is what settles the sensor requirements. DSP0242 keys those requirements to the file characteristic rather than to the classification, and for a Regular File it makes both the File Size Monitoring Sensor and the Device File State Sensor mandatory. Both are therefore mandatory for the SCD Assignment, and an OAC shall publish both. This specification adds a third, the Configuration State Sensor, which is likewise mandatory.
+That characteristic is what settles the sensor requirements. DSP0242 keys those requirements to the file characteristic rather than to the classification, and for a Regular File it makes both the File Size Monitoring Sensor and the Device File State Sensor mandatory. Both are therefore mandatory for the SCD Assignment, and an OAC shall publish both. This specification adds a third, the SCDA Acceptance State Sensor, which is likewise mandatory.
 
 | Sensor | Kind | Purpose |
 |--------|------|---------|
 | File Size Monitoring Sensor | Compact or Numeric sensor per DSP0242 | Reports the size in bytes of the most recent Assignment transfer. Mandatory per DSP0242 for a Regular File. |
 | Device File State Sensor | State sensor implementing DSP0249 State Set 68 (Device File) | Reports the state of the file and signals that its content has been modified. Mandatory per DSP0242 for a Regular File. |
-| Configuration State Sensor | State sensor implementing DSP0249 State Set 15 (Configuration State) | Reports whether a valid Assignment is in force. Mandatory per this specification; defined in Section 11.4. |
+| SCDA Acceptance State Sensor | State sensor implementing DSP0249 State Set 15 (Configuration State) | Reports whether a valid Assignment is in force. Mandatory per this specification; defined in Section 11.4. |
 
 DSP0242 recommends a `FatalHigh` threshold equal to `FileMaximumSize` on a Regular File's size sensor, to give the controller overflow detection. An OAC should set it, and shall not permit a controller to raise it above `FileMaximumSize`; a `SetSensorThresholds` attempting that shall be answered `ERROR_INVALID_DATA`.
 
@@ -582,7 +594,7 @@ The Device File State Sensor shall report the states of DSP0249 State Set 68 wit
 | 4 | File Data has Wrapped | An OAC shall not report this state. An Assignment exceeding `FileMaximumSize` shall be rejected with code `0x0E` per Section 11.5, not wrapped. |
 | 5 | File Data has Truncated | An OAC shall not report this state, for the same reason. A silently truncated Assignment would be a valid-looking document missing its tail. |
 
-Neither the File Size Monitoring Sensor nor the Device File State Sensor reports whether an Assignment was accepted. Acceptance is reported by the Configuration State Sensor of Section 11.4 and, where there was a rejection, by the rejection code of Section 11.5, and an upstream management controller shall not infer acceptance from a file size or a file state. An aborted transfer leaves the OAC holding nothing per Section 8.2, and a rejected one leaves its prior SCD state unchanged per Section 11.3.2; neither outcome is distinguishable from a size or file-state reading alone.
+Neither the File Size Monitoring Sensor nor the Device File State Sensor reports whether an Assignment was accepted. Acceptance is reported by the SCDA Acceptance State Sensor of Section 11.4 and, where there was a rejection, by the rejection code of Section 11.5, and an upstream management controller shall not infer acceptance from a file size or a file state. An aborted transfer leaves the OAC holding nothing per Section 8.2, and a rejected one leaves its prior SCD state unchanged per Section 11.3.2; neither outcome is distinguishable from a size or file-state reading alone.
 
 ### 8.2 Transfer Sequence
 
@@ -655,7 +667,7 @@ The value of `"assignments"` shall be a JSON object whose keys are field identif
 
 The `assignments` object may be empty. An empty Assignment is valid: it states that the upstream management controller has read the Definition and accepts the declared default of every field in it. It is a complete Assignment, not an absent one, and an OAC shall accept it on the same terms as any other.
 
-That is a narrow case rather than a typical one, and it will not apply to many implementations. It is the right document only where every declared default happens to be correct for the installation — a single-OAC system, for instance, in which slot identity is a don't-care and the sentinel of Section 10.1 is an acceptable outcome, the slot can supply the OAC's full rated power, and nothing is subdivided. A controller that sends an empty Assignment to an OAC declaring `required` fields should expect the OAC to accept it and then report the under-configured condition per Section 11.4.
+That is a narrow case rather than a typical one, and it will not apply to many implementations. It is the right document only where every declared default happens to be correct for the installation and the Definition declares no `required` field — a single-OAC system, for instance, in which the slot can supply the OAC's full rated power and nothing is subdivided. A controller that sends an empty Assignment to an OAC declaring `required` fields should expect the OAC to accept it, to report the under-configured condition per Section 11.4, and the slot not to be energized on that reading; the empty document is valid, but it is not a configuration the platform may proceed from.
 
 Each key shall exactly match the `id` of a field descriptor in the Definition the OAC is currently publishing. A key not matching any declared field is an error; see rejection code `0x04` in Table 11.5-1.
 
@@ -667,7 +679,9 @@ An Assignment shall contain entries only for those fields the upstream managemen
 
 An OAC shall not require that every declared field appear in an Assignment, and shall not require that every `required` field appear. See Section 7.7.
 
-> **Work in progress.** The interaction between sparseness and the `required` response class is flagged for OCP OAC workstream resolution. The behavior is settled and is retained unchanged in this revision: absence selects the declared default, and no OAC refuses an Assignment over an absent key. What is unsettled is the vocabulary. Describing a field as `required` when the document need not contain it was found confusing in workstream review, and the workstream is to decide whether the `response` key should be renamed, restated, or kept as it stands with the clarification of Section 7.7. Implementers should expect the terminology of this area to be revisited, not the behavior it describes.
+Sparseness binds the OAC, not the upstream management controller. An absent `required` key is accepted and defaulted by the OAC; it is nonetheless a condition on which the upstream management controller shall not energize the slot, per Sections 7.7 and 11.4. The two rules do not conflict, because they govern different parties: the OAC never refuses the document, and the platform never proceeds from it.
+
+> **Work in progress.** The vocabulary of the `response` key is flagged for OCP OAC workstream resolution. Describing a field as `required` when the document need not contain it was found confusing in workstream review. The behavior is now settled on both sides — the OAC accepts the omission and reports it, the controller stops on the report — and the open question is only whether the key should be renamed or restated. Implementers should expect the terminology of this area to be revisited, not the behavior it describes.
 
 ### 9.5 Duplicate Keys
 
@@ -782,7 +796,7 @@ Each declared mode's segments shall sum to the bound CID group's `total_lanes`. 
 
 ### 11.1 Sequence in Operational State O3
 
-The following sequence shall be followed. Steps 0 through 6 occur entirely within O3.
+The following sequence shall be followed. Steps 0 through 7 occur entirely within O3.
 
 0. The upstream management controller retrieves and validates the **OAC Metadata file** per OAC-METADATA-SPEC Section 8, and resolves the roles it will need. **Failure here terminates the sequence**; nothing else is retrieved and the OAC is not powered. A metadata file that does not declare all three of `cid`, `scdd`, and `scda` is malformed and is a failure at this step; there is no branch in which the controller proceeds on the CID alone.
 1. The upstream management controller retrieves the **CID**, using the `FileIdentifier` the `cid` role advertised, and determines electrical and mechanical compatibility, including whether the platform can supply the OAC's `opl_emg_w`. **Failure here terminates the sequence**; the Definition is never retrieved and the OAC is not powered.
@@ -790,12 +804,26 @@ The following sequence shall be followed. Steps 0 through 6 occur entirely withi
 3. The controller composes the **SCD Assignment**, echoing `definition_revision` from the Definition.
 4. The controller writes the Assignment using the `DfOpen` / `DfWrite` / `DfClose` sequence of Section 8.2.
 5. The OAC validates the Assignment per Section 11.3 and accepts or rejects it **atomically**.
-6. The controller confirms the Assignment is in force, then the baseboard asserts `OAC_PWR_EN`.
-7. The configuration **latches** on the O3 to O4 transition. Subsequent power changes use the DSP0248 effecter of Section 12, not a new Assignment.
+6. The controller reads the **SCDA Acceptance State Sensor** of Section 11.4 and shall proceed to step 7 only on state 1, Valid Configuration. Any other reading terminates or suspends the sequence as given in Table 11.1-1, and the baseboard shall not assert `OAC_PWR_EN`.
+7. The baseboard asserts `OAC_PWR_EN`.
+8. The configuration **latches** on the O3 to O4 transition. Subsequent power changes use the DSP0248 effecter of Section 12, not a new Assignment.
+
+**Table 11.1-1: Disposition of Each SCDA Acceptance State at Step 6**
+
+| State | Name | Disposition |
+|-------|------|-------------|
+| 1 | Valid Configuration | Proceed to step 7. |
+| 2 | Invalid Configuration | Terminate. The Assignment was rejected under Section 11.3; the busbar is not energized. The rejection code of Section 11.5 identifies the cause. |
+| 3 | Not Configured | Do not proceed. Nothing has been accepted. The controller returns to step 3 and composes an Assignment. |
+| 4 | Missing Configuration | Do not proceed. The Assignment was accepted but defaulted a field the Definition marked `required`. The controller supplies the field and returns to step 3, which Section 11.6.7 permits for as long as the OAC remains in O3. |
 
 The admission decision at step 1 is answerable from the CID alone. The controller learns whether it can power the OAC before it has read a single line of configuration; this is the reason the OPL wattages remain in the CID.
 
-> NOTE: The controller confirms at step 6 by reading the Configuration State Sensor of Section 11.4. That sensor reports whether a valid configuration is in force, but not which Assignment produced it; what remains unsettled in this draft is how a controller confirms that the configuration in force is the one it composed. Section 11.4 records the same point as open for OCP OAC workstream resolution.
+Step 6 is a read, not an inference. The upstream management controller shall not assert `OAC_PWR_EN` on a signal edge, a boot counter, the completion of the write at step 4, or the absence of a rejection. An OAC accepts a sparse Assignment, so acceptance alone does not establish that the configuration in force is the one the platform intended; only state 1 establishes that the Definition's `required` fields were all supplied.
+
+States 3 and 4 are recoverable within O3 and state 2 is not, because a rejected Assignment indicates a disagreement about the documents themselves rather than a gap the controller can close by writing more.
+
+> NOTE: The sensor reports whether a valid configuration is in force, but not which Assignment produced it; what remains unsettled in this draft is how a controller confirms that the configuration in force is the one it composed. Section 11.4 records the same point as open for OCP OAC workstream resolution.
 
 ### 11.2 Binding Resolution
 
@@ -857,9 +885,9 @@ This specification provides no mechanism for expressing cross-field constraints 
 
 Nothing becomes unsafe as a result, because OAC-side validation remains the backstop: an illegal combination is refused at the feasibility checks of Section 11.3.1 whether or not the Definition could describe it. What is lost is advance discoverability — the controller learns about such a constraint by rejection rather than by construction. Implementations encountering a case they believe requires a richer predicate should raise it with the OCP OAC workstream so that a specific construct can be defined, rather than generalizing `applies_when`.
 
-### 11.4 SCD Configuration State Reporting
+### 11.4 SCDA Acceptance State Reporting
 
-An OAC shall expose its current SCD state as a PLDM state sensor implementing DSP0249 State Set 15 (Configuration State), associated with the SCD Assignment file by the identifiers of Section 8.1. This sensor is the Configuration State Sensor.
+An OAC shall expose its current SCD state as a PLDM state sensor implementing DSP0249 State Set 15 (Configuration State), associated with the SCD Assignment file by the identifiers of Section 8.1. This sensor is the SCDA Acceptance State Sensor.
 
 State Set 15 defines four states. The OAC shall report them with the following meanings. Where a meaning below narrows or departs from the description DSP0249 gives a state, the meaning below governs for SCD.
 
@@ -872,15 +900,17 @@ The table separates two phases, because a state read during initialization and t
 | 1 | Valid Configuration | An Assignment has been written, validated, and accepted, and every field the Definition marked `required` carried an assigned value. The OAC is ready to latch. The state is reported from acceptance onward, before the latch of Section 3.17 has occurred. | The accepted Assignment is latched and in force, and every `required` field is carrying an assigned value. This is one of the two states an OAC reporting `latched` in Section 11.6.5 may hold; state 4 is the other. |
 | 2 | Invalid Configuration | An Assignment was written and rejected under Section 11.3. The characteristic case is a document that was *well formed* — it parsed as JSON per Section 8.3, and its structure conformed to Section 9 — but that described conditions the OAC cannot operate under. A slot power budget that falls below the OAC's `opl_emg_w` is the clearest example: the document is correctly constructed and the controller composed it in good faith, and the OAC still cannot run on what it has been offered, so it refuses with code `0x07` rather than powering on in a state it cannot sustain. Values that are simply invalid against the Definition are reported here too — of the wrong type, naming an unknown field identifier, failing a cross-field relation of Sections 10.3 and 10.4, or failing a binding check of Section 11.2 — as is a malformed document. In every case the formatting may have been acceptable while the content was not, the OAC has applied nothing, and it remains on its declared defaults. The rejection code of Section 11.5 identifies the cause; this sensor reports only that there was one. | The same, for an Assignment written to a running OAC. An OAC that already holds an accepted configuration shall **not** move to state 2 on a rejection: it shall continue to report state 1 or state 4 as applicable, because rejection is atomic and leaves the configuration in force untouched per Section 11.3.2. State 2 at runtime therefore means a rejection occurred with no accepted configuration behind it. |
 | 3 | Not Configured | **The default state.** An OAC shall report state 3 from management controller reset onward and shall continue to report it until an Assignment has been accepted or rejected. No Assignment has been received, the OAC is operating on the declared defaults of its own Definition, and it is waiting to be configured. This is the `unassigned` state of Section 11.6.5. | No Assignment is in force and none has been rejected since the last event requiring re-negotiation per Section 11.6.2 — the OAC was re-armed and has not yet been given an Assignment. A controller finding state 3 at runtime shall re-negotiate per Section 11.6. |
-| 4 | Missing Configuration | An Assignment has been written and accepted, but one or more fields the Definition marked `required` were absent from it and fell back to their declared defaults. The OAC is ready to latch; it is not going to latch the configuration it asked for. | The accepted Assignment is latched and in force, and at least one `required` field is running on a declared default rather than an assigned value. The OAC is configured; it is not fully configured. |
+| 4 | Missing Configuration | An Assignment has been written and accepted, but one or more fields the Definition marked `required` were absent from it and fell back to their declared defaults. The OAC would latch if asked to; it would not latch the configuration it asked for, and the upstream management controller shall not ask. Step 6 of Section 11.1 stops here. The Assignment may be replaced per Section 11.6.7 for as long as the OAC remains in O3. | The accepted Assignment is latched and in force, and at least one `required` field is running on a declared default rather than an assigned value. The OAC is configured; it is not fully configured. Reaching this state at runtime means the slot was energized in violation of Section 11.1 step 6, or that an Assignment written to a running OAC omitted a `required` field; the latch of Section 3.17 has already occurred either way, and recovery requires re-negotiation per Section 11.6.2. |
 
 An OAC shall report state 3 as its power-on and post-reset state. An OAC shall not report state 1, 2, or 4 before the first Assignment of the current configuration cycle has been written, because each of those three asserts something about an Assignment that has been received.
 
-State 4 is the reportable consequence of the response class model of Section 7.7. A controller may omit a `required` field, and Section 11.3 requires the OAC to accept the Assignment when it does, because a field the controller cannot determine must not prevent the OAC from powering on. Distinguishing states 1 and 4 lets an operator find, across a fleet, the OACs that were configured but not fully configured — a condition that is otherwise invisible and that no rejection code reports, since nothing was rejected.
+State 4 is the reportable consequence of the response class model of Section 7.7, and it is the only state in which the OAC and the upstream management controller reach different conclusions about the same document. Section 11.3 requires the OAC to accept an Assignment that omits a `required` field, because rejection is atomic and an omission is not an error in the document; Section 7.7 forbids the controller to energize the slot on the resulting state. The OAC therefore reports a condition it is willing to run in and the controller declines to put it there. Distinguishing states 1 and 4 is what makes that possible: nothing was rejected, so no rejection code reports the condition, and without the distinction the controller could not tell a fully configured OAC from an under-configured one.
 
-Exposing state as a readable level rather than leaving it to be inferred makes the controller's algorithm stateless and level-triggered: read the sensor; if state 1, do nothing; if state 4, decide whether the defaulted fields are acceptable; if state 2 or 3, negotiate. The phase columns of Table 11.4-1 do not change that algorithm, only what the controller should conclude from the answer. This is strictly better than inferring from an `OAC_MC_RDY` edge or a boot counter, because a level can be polled at any time and an edge can be missed — and after an uncommanded management controller reset, the controller has no way of knowing an edge occurred.
+Exposing state as a readable level rather than leaving it to be inferred makes the controller's algorithm stateless and level-triggered: read the sensor; if state 1, proceed; if state 4, supply the omitted `required` fields and write a new Assignment; if state 2, stop; if state 3, negotiate. The phase columns of Table 11.4-1 do not change that algorithm, only what the controller should conclude from the answer. This is strictly better than inferring from an `OAC_MC_RDY` edge or a boot counter, because a level can be polled at any time and an edge can be missed — and after an uncommanded management controller reset, the controller has no way of knowing an edge occurred.
 
-The upstream management controller shall confirm at step 6 of Section 11.1 that the Assignment is in force by reading the Configuration State Sensor, and shall not infer that from a signal edge or a boot counter. The upstream management controller shall treat state 4 as configured rather than as a failure, and shall determine whether the defaulted `required` fields are acceptable before proceeding.
+The upstream management controller shall confirm at step 6 of Section 11.1 that the Assignment is in force by reading the SCDA Acceptance State Sensor, and shall not infer that from a signal edge or a boot counter. **The upstream management controller shall assert `OAC_PWR_EN` only on state 1.** It shall treat state 4 as a stop: the Assignment was accepted, but it defaulted a field the Definition marked `required`, and the controller shall supply that field and write a replacement Assignment under Section 11.6.7 rather than energize the slot. States 2 and 3 likewise do not advance the sequence; Table 11.1-1 gives the disposition of all four.
+
+An OAC shall not make its own behavior conditional on the controller's obligation. An OAC shall not refuse to latch, delay, or alter its response because it is reporting state 4; the gate is at the controller, and an OAC that also gated would make the two parties' checks indistinguishable in the field and the failure harder to diagnose.
 
 The sensor reports the condition of the configuration, not its identity. It does not tell a controller *which* Assignment produced the state it reads, so a controller that finds state 1 on an OAC it has not itself negotiated with — after a controller failover, or after its own restart — learns that some valid configuration is in force but not that it is the one that controller would have composed.
 
@@ -890,9 +920,9 @@ The sensor reports the condition of the configuration, not its identity. It does
 
 When an OAC rejects an Assignment it shall report a rejection code and should report the field identifier at which validation failed.
 
-This section follows Section 11.4 because that is the order in which a controller uses the two. A rejection code is consulted only once the Configuration State Sensor has shown that something went wrong: the controller reads state first, and the code below is what tells it why.
+This section follows Section 11.4 because that is the order in which a controller uses the two. A rejection code is consulted only once the SCDA Acceptance State Sensor has shown that something went wrong: the controller reads state first, and the code below is what tells it why.
 
-> **Work in progress.** How a rejection code reaches the upstream management controller is flagged for OCP OAC workstream resolution. This section defines what an OAC reports and the vocabulary it reports in; it does not define the transport. A PLDM sensor carrying the most recent rejection code, associated with the Assignment file by the identifiers of Section 8.1 and read alongside the Configuration State Sensor of Section 11.4, is the expected direction and is what the workstream is to settle. Until it does, the table below should be read as an agreed vocabulary rather than as a wire format.
+> **Work in progress.** How a rejection code reaches the upstream management controller is flagged for OCP OAC workstream resolution. This section defines what an OAC reports and the vocabulary it reports in; it does not define the transport. A PLDM sensor carrying the most recent rejection code, associated with the Assignment file by the identifiers of Section 8.1 and read alongside the SCDA Acceptance State Sensor of Section 11.4, is the expected direction and is what the workstream is to settle. Until it does, the table below should be read as an agreed vocabulary rather than as a wire format.
 
 **Table 11.5-1: SCD Assignment Rejection Codes**
 
@@ -996,15 +1026,19 @@ The cached item shall not be the Assignment document. Two items are needed after
 | Cached item | Purpose |
 |-------------|---------|
 | The **decoded record** — assigned values flattened into a fixed-layout binary structure | Re-application becomes a copy and a sequence of register writes. No JSON parser in the power-up path, and deterministic timing |
-| Whether any `required` field was defaulted | Feeds the Configuration State Sensor of Section 11.4, which distinguishes state 1 from state 4 on that basis |
+| Whether any `required` field was defaulted | Feeds the SCDA Acceptance State Sensor of Section 11.4, which distinguishes state 1 from state 4 on that basis |
 
-The OAC shall retain whether any `required` field was defaulted, because the Configuration State Sensor of Section 11.4 cannot distinguish state 1 from state 4 without it, and the distinction shall survive a management controller reset that adopts a valid shadow record. The form the decoded record takes is an implementation matter; a fixed-layout binary structure is recommended.
+The OAC shall retain whether any `required` field was defaulted, because the SCDA Acceptance State Sensor of Section 11.4 cannot distinguish state 1 from state 4 without it, and the distinction shall survive a management controller reset that adopts a valid shadow record. The form the decoded record takes is an implementation matter; a fixed-layout binary structure is recommended.
 
 The raw Assignment is needed only during validation and shall be discarded at `DfClose`. Keeping a parser off the re-application path matters: a power-up is the worst possible moment to discover that a document which parsed an hour ago no longer does.
 
-#### 11.6.7 Writing While Latched
+#### 11.6.7 Replacing an Assignment
 
-An OAC should accept an Assignment written while it is latched, and shall in that case either:
+**Before the latch.** An OAC shall accept a further Assignment at any point before the latch of Section 3.17, and shall apply it in place of whatever it previously accepted. A replacement is a new document validated on its own terms under Section 11.3, not a patch: the fields it omits take their declared defaults per Section 9.4 whether or not a previous Assignment set them, and the SCDA Acceptance State Sensor reports the outcome of the replacement alone. There is no limit on the number of replacements within O3, and no rejection code exists for writing a second Assignment before the first has latched.
+
+This is the recovery path for step 6 of Section 11.1. A controller reading State Set 15 state 4 composes a new Assignment supplying the omitted `required` fields, writes it, and reads the sensor again. The sequence does not restart from the metadata file: the Definition is unchanged and `OAC_MC_RDY` has not been deasserted, so the controller returns to step 3.
+
+**While latched.** An OAC should accept an Assignment written while it is latched, and shall in that case either:
 
 - accept it as a no-op if it is byte-identical in canonical form to the Assignment in force, or
 - reject it with code `0x11` if it differs.
@@ -1063,11 +1097,11 @@ In practice a typical Assignment is a few hundred bytes, and neither limit is a 
 
 | Requirement | Classification | Reference |
 |-------------|----------------|-----------|
-| Publish an SCD Definition as a FRU file retrievable per DSP0257 | Mandatory | 6.1 |
-| Expose the Definition as a FRU Data File per DSP0257 and support no alternative access path | Mandatory | 6.1 |
+| Publish an SCD Definition as a PLDM file retrievable per DSP0242 | Mandatory | 6.1 |
+| Expose the Definition as a Device File described by a File Descriptor PDR and support no alternative access path | Mandatory | 6.1 |
 | Store the Definition in persistent, non-volatile storage | Recommended | 6.1 |
 | Return identical Definition content for as long as its management controller remains ready | Mandatory | 6.1, 6.4 |
-| Describe the Definition with a File Descriptor PDR carrying `EntityType` Device File, `FileClassification` `FRUDataFile`, and `FileName` `OAC_SCDD.json` | Mandatory | 6.3 |
+| Describe the Definition with a File Descriptor PDR carrying `EntityType` Device File, `FileClassification` `OtherFile`, and `FileName` `OAC_SCDD.json` | Mandatory | 6.3 |
 | Declare the Definition and the Assignment under the `scdd` and `scda` roles of the OAC Metadata file, both roles always | Mandatory | 6.3, 8.1 |
 | Assign the `FileName` values `OAC_SCDD.json` and `OAC_SCDA.json` to no other file, and carry them as the `file_name` of the corresponding metadata role | Mandatory | 6.3, 8.1 |
 | Provide a Device File State sensor PDR for the Definition | Mandatory (DSP0242, Fixed Length File) | 6.3 |
@@ -1089,7 +1123,7 @@ In practice a typical Assignment is a few hundred bytes, and neither limit is a 
 | Take the Assignment to be exactly the bytes written in one write session, disregarding residual file content | Mandatory | 8.2 |
 | Describe the Assignment with a File Descriptor PDR carrying `EntityType` Device File, `FileClassification` `OtherFile`, and `FileName` `OAC_SCDA.json` | Mandatory | 8.1 |
 | Provide File Size Monitoring and Device File State sensor PDRs for the Assignment | Mandatory (DSP0242, Regular File) | 8.1 |
-| Provide a Configuration State sensor PDR for the Assignment | Mandatory (this specification) | 8.1, 11.4 |
+| Provide an SCDA Acceptance State sensor PDR for the Assignment | Mandatory (this specification) | 8.1, 11.4 |
 | Declare the Assignment as a DSP0242 Regular File | Mandatory | 8.1 |
 | Set `SuperiorDirectoryFileIdentifier` to `0xFFFF` on both File Descriptor PDRs, absent a directory | Mandatory | 6.3 |
 | Set `FileMaximumSize` no greater than the applicable Section 13 limit on each File Descriptor PDR | Mandatory | 6.3, 8.1 |
@@ -1114,10 +1148,12 @@ In practice a typical Assignment is a few hundred bytes, and neither limit is a 
 | Adopt a valid shadow record without applying defaults and without re-arming | Mandatory | 11.6.5 |
 | Discard the raw Assignment at `DfClose` and cache whether any `required` field was defaulted | Mandatory | 11.6.6 |
 | Cache a decoded fixed-layout record rather than the Assignment JSON | Recommended | 11.6.6 |
-| Implement the Configuration State Sensor as DSP0249 State Set 15 and report the four states per Table 11.4-1 | Mandatory | 11.4 |
+| Implement the SCDA Acceptance State Sensor as DSP0249 State Set 15 and report the four states per Table 11.4-1 | Mandatory | 11.4 |
 | Report State Set 15 state 4 when an accepted Assignment defaulted a `required` field | Mandatory | 11.4 |
+| Not condition its own behavior on reporting State Set 15 state 4 — the energization gate is at the controller | Mandatory | 11.4 |
 | Report only the State Set 68 states this specification declares reachable for each file | Mandatory | 6.3, 8.1 |
 | Carry one `ContainerID` across every File Descriptor PDR and associated sensor PDR of the OAC | Mandatory | 6.3, 8.1 |
+| Accept a further Assignment at any point before the latch, applying it in place of its predecessor | Mandatory | 11.6.7 |
 | Accept a byte-identical Assignment while latched as a no-op | Recommended | 11.6.7 |
 | Keep the Definition within 64 KB as transferred | Mandatory | 13.1 |
 | Retain no state from an aborted transfer | Mandatory | 8.2 |
@@ -1130,7 +1166,7 @@ In practice a typical Assignment is a few hundred bytes, and neither limit is a 
 |-------------|----------------|-----------|
 | Retrieve and evaluate the CID before retrieving the Definition | Mandatory | 11.1 |
 | Terminate the sequence without powering the OAC if CID evaluation fails | Mandatory | 11.1 |
-| Retrieve the SCD Definition via DSP0257 | Mandatory | 6.1 |
+| Retrieve the SCD Definition by file transfer per DSP0242 | Mandatory | 6.1 |
 | Locate each SCD file by resolving the `scdd` and `scda` roles of the OAC Metadata file, not by matching `FileName` and not by PDR order | Mandatory | 6.3, 8.1 |
 | Open each SCD file using the `FileIdentifier` the metadata file advertises, not the name string | Mandatory | 6.3, 8.1 |
 | Treat a metadata file that omits either SCD role as malformed, and not energize the slot | Mandatory | 6.3 |
@@ -1156,8 +1192,9 @@ In practice a typical Assignment is a few hundred bytes, and neither limit is a 
 | Not infer Assignment acceptance from a File Size Monitoring Sensor or Device File State Sensor reading | Mandatory | 8.1 |
 | Treat `OAC_MC_RDY` deassertion, not the Device File State Sensor, as the signal that a cached Definition shall be discarded | Mandatory | 6.3, 6.4 |
 | Keep the Assignment within 64 KB as transferred | Mandatory | 13.2 |
-| Confirm at step 6 by reading the Configuration State Sensor rather than inferring state from signal edges | Mandatory | 11.1, 11.4 |
-| Treat State Set 15 state 4 as configured, not as a failure, and decide whether the defaulted `required` fields are acceptable | Mandatory | 11.4 |
+| Confirm at step 6 by reading the SCDA Acceptance State Sensor rather than inferring state from signal edges | Mandatory | 11.1, 11.4 |
+| Assert `OAC_PWR_EN` only on State Set 15 state 1 | Mandatory | 11.1, 11.4 |
+| Treat State Set 15 state 4 as a stop, supply the omitted `required` fields, and write a replacement Assignment while the OAC remains in O3 | Mandatory | 7.7, 11.4, 11.6.7 |
 | Re-negotiate on finding State Set 15 state 3 at runtime | Mandatory | 11.4, 11.6 |
 
 > NOTE: The emphasized requirement in Table 14.2-1 — accepting group names reused across connectors — is called out because the expected implementation error under per-connector scoping is over-enforcement, not under-enforcement. A validator carried forward from a document-wide-uniqueness draft will reject conformant CIDs. Implementors are directed to include a negative test covering it.
@@ -1301,7 +1338,7 @@ Two details of this fragment are what the binding rules of Section 11.2 rely on:
         "display_name": "OAC Boot Source",
         "description": "Where the OAC loads its operational firmware image from.",
         "type": "enumeration",
-        "response": "required",
+        "response": "optional",
         "default": "local_flash",
         "values": [
           { "value": "local_flash", "description": "Boot from flash on the OAC" },
@@ -1326,6 +1363,7 @@ Two details of this fragment are what the binding rules of Section 11.2 rely on:
     "assignments": {
       "ocp.slot_id": 5,
       "ocp.max_power_w": 2000,
+      "ocp.initial_power_max_w": 1200,
       "ocp.link_subdivision.conn0.pcie_primary": "x8x8"
     }
   }
@@ -1339,15 +1377,15 @@ Two details of this fragment are what the binding rules of Section 11.2 rely on:
 | `ocp.slot_id` | required | `5` | Set here because the default is the sentinel, which is not a usable slot number |
 | `ocp.max_power_w` | required | `2000` | This slot cannot supply the OAC's 2500 W `opl_max_w`, so the platform shall declare what it can supply |
 | `ocp.link_subdivision.conn0.pcie_primary` | required | `x8x8` | Differs from the `x16` default |
-| `ocp.initial_power_max_w` | required | omitted | The declared 1200 W default suits this platform |
+| `ocp.initial_power_max_w` | required | `1200` | The declared 1200 W default suits this platform, and the value is assigned anyway because the field is `required` |
 | `ocp.initial_power_min_w` | optional | omitted | This platform imposes no power floor; the declared default is the CID's own 625 W configurable minimum |
-| `pen.32473.boot_source` | required | omitted | The declared `local_flash` default suits this platform |
+| `pen.32473.boot_source` | optional | omitted | The declared `local_flash` default suits this platform, and this controller does not recognize PEN 32473 |
 
-The omissions are the more instructive half. `pen.32473.boot_source` is marked `required`, yet a controller that has never heard of PEN 32473 skips it and the OAC boots from local flash exactly as intended. An unrecognized field self-handles — which works because `response` classifies the value rather than obliging the document, per Section 7.7, *and* because every field carries a default.
+Two rows repay a second reading. `ocp.initial_power_max_w` is assigned the same value as its declared default, which looks redundant and is not: the field is `required`, and a `required` field the Assignment omits is accepted, defaulted, and reported as State Set 15 state 4, on which Section 11.1 step 6 forbids the controller to assert `OAC_PWR_EN`. Restating the default is how a controller content with it clears step 6. `pen.32473.boot_source` goes the other way: a controller that has never heard of PEN 32473 skips it and the OAC boots from local flash exactly as intended. That works because the field is `optional`. Had the vendor marked it `required`, no generic controller could have brought this card up at all — which is why Section 7.7 asks vendors to classify a `pen.` field `required` only where a controller can be expected to know the value.
 
 The power fields show the cross-field rule of Section 10.3 rather than a clamp. The OAC is rated to 2500 W by its CID; the platform declares a 2000 W budget because this slot cannot supply the full rating, which is exactly the case in which `ocp.max_power_w` shall be assigned. The initial upper set point falls back to its declared 1200 W default, which sits below the budget and is therefore consistent with it. Had the controller instead assigned 2400 W to `ocp.initial_power_max_w`, the OAC would reject the Assignment with code `0x10` rather than silently clamp it to 2000 W, so the contradiction is returned to the controller that composed it rather than absorbed.
 
-Note what the declared defaults produce if the controller omits everything: slot unknown, a budget of 2500 W equal to the OAC's own `opl_max_w`, an initial upper set point of 1200 W, no floor beyond the CID's 625 W configurable minimum, an x16 link, and local flash. The OAC comes up running and unmistakably under-configured — its slot identity is the sentinel and it reports State Set 15 state 4 — which is the direction a default should fail in. It does not come up throttled: a budget defaulting below the card's rating would throttle every OAC in every conforming slot, and Section 10.2 explains why that trade is made the other way.
+Note what the declared defaults produce if the controller omits everything: slot unknown, a budget of 2500 W equal to the OAC's own `opl_max_w`, an initial upper set point of 1200 W, no floor beyond the CID's 625 W configurable minimum, an x16 link, and local flash. The OAC accepts that empty Assignment and is ready to run, unmistakably under-configured — its slot identity is the sentinel — and it reports State Set 15 state 4, on which the slot is not energized. The defaults are safe to hold; they are not a configuration to power up on. That is the direction a default should fail in. It does not come up throttled: a budget defaulting below the card's rating would throttle every OAC in every conforming slot, and Section 10.2 explains why that trade is made the other way.
 
 ---
 
@@ -1361,28 +1399,29 @@ The algorithm by which a controller chooses values is implementation-defined. Th
    a. If a `cid_binding` is present, resolve it per Section 11.2. If it does not resolve, treat the OAC as non-conformant and stop.
    b. If `applies_when` is present and its predicate is not satisfied by the value the controller intends to assign to the governing field, skip the field.
    c. If the controller recognizes the field identifier and has a platform-specific value for it, record the value.
-   d. Otherwise skip the field. Skipping is always safe: the OAC applies the declared default.
+   d. Otherwise skip the field, and note it if its `response` class is `required`. Skipping never causes the document to be rejected: the OAC applies the declared default.
 4. Verify every recorded value against its descriptor's type and constraints before transmission. Catching a violation locally is cheaper than a round-trip rejection.
 5. Verify that no recorded value equals a sentinel default.
-6. Emit the Assignment. `definition_revision` may be echoed from the Definition as informational provenance; it is not required, and the OAC does not validate it.
-7. Minify and transfer.
+6. If any field noted at step 3d remains unresolved, expect the OAC to report State Set 15 state 4 and the slot not to be energized. Resolve it before transferring if the platform can — from operator policy, a platform-specific mapping, or a vendor plug-in — and emit the Assignment anyway if it cannot, so that the sensor names the deficiency rather than leaving the controller to guess at it.
+7. Emit the Assignment. `definition_revision` may be echoed from the Definition as informational provenance; it is not required, and the OAC does not validate it.
+8. Minify and transfer.
+9. Read the SCDA Acceptance State Sensor. On state 1, proceed to `OAC_PWR_EN`. On state 4, return to step 3 with the omitted `required` fields supplied; Section 11.6.7 permits the replacement for as long as the OAC remains in O3. On state 2 or 3, see Table 11.1-1.
 
-Two practical notes. First, a controller should never fail composition because it does not recognize a field; step 3d is the whole mechanism by which vendor fields coexist with generic controllers. Second, a controller holding a cached Definition from a previous boot should re-read it rather than assume it is current. An OAC whose firmware update changes its Definition resets its management controller and deasserts `OAC_MC_RDY` per Section 6.4, and that deassertion is the controller's signal to discard the cached copy and begin again from retrieval.
+Three practical notes. First, a controller should never fail *composition* because it does not recognize a field; step 3d is the whole mechanism by which vendor fields coexist with generic controllers, and it is deliberately separate from step 9, where an unresolved `required` field stops the *sequence*. Emitting the Assignment and reading the sensor is better than refusing to compose: the controller learns from the OAC which fields were missing rather than inferring it. Second, a controller holding a cached Definition from a previous boot should re-read it rather than assume it is current. An OAC whose firmware update changes its Definition resets its management controller and deasserts `OAC_MC_RDY` per Section 6.4, and that deassertion is the controller's signal to discard the cached copy and begin again from retrieval. Third, a controller that repeatedly reaches state 4 on the same OAC should log the field identifiers rather than retry indefinitely; a `required` field no platform policy can supply is a deficiency in the Definition, and Section 7.7 asks vendors not to create one.
 
 ---
 
 ## Annex C (informative) -- PLDM Protocol Field Value Reference
 
-This annex collects the PLDM field values this specification constrains. It lists only those fields; every other field of each record is governed by the referenced DMTF specification and is an implementation matter. Byte offsets and field widths are not reproduced here — see DSP0248 for the File Descriptor PDR and the sensor PDR formats, DSP0242 for the file sensor requirements and the transfer commands, DSP0249 for entity type codes, State Set 68, and State Set 15, and DSP0257 for FRU Data File structure.
+This annex collects the PLDM field values this specification constrains. It lists only those fields; every other field of each record is governed by the referenced DMTF specification and is an implementation matter. Byte offsets and field widths are not reproduced here — see DSP0248 for the File Descriptor PDR and the sensor PDR formats, DSP0242 for the file sensor requirements and the transfer commands, DSP0249 for entity type codes, State Set 68, and State Set 15.
 
 ### C.1 SCD Definition
 
-**Table C-1: PLDM FRU Record Fields for the SCD Definition**
+**Table C-1: PLDM File Properties for the SCD Definition**
 
 | Field | Value |
 |-------|-------|
-| FRU Record Type | OEM (per DSP0257) |
-| Access context | FRU Data File, per DSP0257 |
+| Access context | Device File, transferred per DSP0242 |
 | Storage | Persistent, non-volatile storage recommended; on-demand generation permitted |
 | Access | Read-only |
 | File characteristic | Fixed Length File, per DSP0242 |
@@ -1392,7 +1431,7 @@ This annex collects the PLDM field values this specification constrains. It list
 | Field | Value | Note |
 |-------|-------|------|
 | `EntityType` | 9 (Device File) | |
-| `FileClassification` | `FRUDataFile` | The file content is FRU data per DSP0257. |
+| `FileClassification` | `OtherFile` | The Definition is a negotiation template, not an inventory record; it is not FRU data. See Section 6.1. |
 | `FileName` | `OAC_SCDD.json` (`strASCII`) | Fixed, and assigned to no other file. Descriptive rather than the discovery mechanism; the metadata file's `scdd` role carries this same string. |
 | `FileIdentifier` | Implementation-chosen `uint16` | What `DfOpen` takes. A controller obtains this value from the metadata file's `scdd` role, not by matching `FileName`. |
 | `FileCapabilities` | `FcWritesPermitted` = 0, `ExWriteOpen` = 0, `DataType` = 0 | Wrap-versus-truncate behaviour is moot for a file the controller cannot write. `DataType` = 0 declares a regular file rather than a streaming FIFO. Bits not listed are not constrained here; see the note at the end of this annex. |
@@ -1476,7 +1515,7 @@ This annex collects the PLDM field values this specification constrains. It list
 | Requirement | Shall, per DSP0242 | Mandatory for a Regular File. |
 | Interpretation | File state, including modification signalling | Acceptance is not a file state; see Section 8.1. |
 
-**Table C-9: SCD Assignment Configuration State Sensor**
+**Table C-9: SCDA Acceptance State Sensor**
 
 | Field | Value | Note |
 |-------|-------|------|

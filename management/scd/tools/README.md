@@ -6,8 +6,8 @@ Tooling for validating OAC Slot Configuration Data documents against the CID and
 
 | File | Description |
 |------|-------------|
-| [validate-scd.py](validate-scd.py) | Validator implementing Specification Sections 7, 9, 11, and 13, reporting the Table 11.5-1 rejection codes |
-| [test-validate-scd.py](test-validate-scd.py) | Self-test. Asserts every shipped example is accepted, then mutates them one defect at a time and asserts the expected rejection code comes back |
+| [validate-scd.py](validate-scd.py) | Validator implementing Specification Sections 7, 9, 11, and 13, reporting the Table 11.5-1 rejection codes and the SCDA Acceptance State of Section 11.4 |
+| [test-validate-scd.py](test-validate-scd.py) | Self-test. Asserts every shipped example is accepted and energizable, then mutates them one defect at a time and asserts the expected rejection code or acceptance state comes back |
 
 ## Requirements
 
@@ -45,7 +45,16 @@ python3 validate-scd.py \
 
 An unresolvable `connector_profile` reference is reported only when some field actually binds into that connector. A CID may legitimately reference profiles this invocation was not given, and complaining about one nothing depends on is noise. When a binding does reach into a profile-declared connector, supply `--profiles`; a profile can be the sole source of a connector's protocol groups and therefore of the names those bindings resolve against.
 
-Exit status: `0` accepted, `1` rejected, `2` tool or input error.
+Exit status: `0` accepted and energizable, `1` rejected, `2` tool or input error, `3` accepted but reporting State Set 15 state 4.
+
+**Acceptance is not energization, and the tool reports both.** Where `--scda` is supplied, the last line of a successful run is the SCDA Acceptance State the OAC's sensor would carry per Section 11.4. An Assignment that omits a field the Definition marks `required` is accepted — there is no rejection code for it, and inventing one would break the atomicity of Section 11.3 — but it reports state 4, Missing Configuration, and Section 11.1 step 6 forbids the upstream management controller to assert `OAC_PWR_EN` on that reading. Exit `3` is that case: the document is conformant and the slot still does not come up.
+
+```
+ACCEPTED  0x00  OAC-SCDA-0.9-ExampleC-Slot1-PartialSubdivision.json
+  SCDA Acceptance State: 1 (Valid Configuration) -- OAC_PWR_EN may be asserted
+```
+
+A field whose `applies_when` predicate is unsatisfied is not counted against the state, because it is not in force and defaulting it deprives the OAC of nothing.
 
 One caveat on the codes. Table 11.5-1 enumerates what an *OAC* reports when rejecting an *Assignment*. This tool also checks the Definition, which no OAC ever rejects, and it reuses the nearest Table 11.5-1 code for those defects — `0x03 MISSING_SECTION` for a descriptor with no `default`, for instance. The code and name always pair as the table defines them, but a Definition-side finding is an authoring diagnostic rather than a wire-reportable rejection.
 
@@ -62,6 +71,7 @@ One caveat on the codes. Table 11.5-1 enumerates what an *OAC* reports when reje
 | Group names | Duplicate names **within** a connector are rejected. Names reused **across** connectors are accepted — see below |
 | Assignment document | `oac_scda` root key, recognized `schema_version`, a closed `metadata` key set per Table 9.2-1, duplicate JSON keys, `null` values. The `definition_revision` echo is deliberately **not** compared against the Definition |
 | Assignment values | Every key declared in the Definition, type conformance with no coercion, integer range, enumeration membership by value, and refusal of the sentinel value |
+| SCDA acceptance state | Which `required` fields the Assignment left to their declared defaults, and therefore whether the OAC would report State Set 15 state 1 or state 4. This is reported alongside acceptance, never as a rejection |
 | Cross-field power | `ocp.initial_power_max_w` does not exceed `ocp.max_power_w`, and `ocp.initial_power_min_w` does not exceed `ocp.initial_power_max_w`. A field omitted from the Assignment is compared at the default it falls back to |
 | Transferred size | Both documents are re-serialized minified and measured against the 64 KB limit of Section 13 |
 
@@ -75,7 +85,9 @@ Protocol group names are unique within a connector, not across the document. Exa
 python3 test-validate-scd.py
 ```
 
-Runs 42 cases: the three shipped triples, each both as a full set and as a Definition alone; 35 deliberate mutations covering assigned sentinels, out-of-range and mistyped values, undeclared identifiers and `ocp.` identifiers outside the Section 10 registry, metadata keys outside the closed sets, the retired `string` type and `max_length` key, contradictory power pairs including the case where the ceiling was defaulted rather than assigned, an oversized Definition, null and duplicate keys, unsupported schema versions, the wrong root key, missing defaults, mis-flagged sentinels, duplicated field declarations, contradictory subdivision identifiers, malformed bindings, lane counts that do not sum, and `applies_when` pointing at a field that was never declared; and the cross-connector-reuse non-regression case described above. Exit status is `0` when every case behaves as expected.
+Runs 52 cases: the three shipped triples, each both as a full set and as a Definition alone; 35 deliberate mutations covering assigned sentinels, out-of-range and mistyped values, undeclared identifiers and `ocp.` identifiers outside the Section 10 registry, metadata keys outside the closed sets, the retired `string` type and `max_length` key, contradictory power pairs including the case where the ceiling was defaulted rather than assigned, an oversized Definition, null and duplicate keys, unsupported schema versions, the wrong root key, missing defaults, mis-flagged sentinels, duplicated field declarations, contradictory subdivision identifiers, malformed bindings, lane counts that do not sum, and `applies_when` pointing at a field that was never declared; the cross-connector-reuse non-regression case described above; and ten acceptance-state cases covering what the rejection codes structurally cannot reach. Exit status is `0` when every case behaves as expected.
+
+The acceptance-state cases are the ones the other two parts cannot cover. Nothing in them is a rejection, so no mutation of the rejection logic would catch a regression in them. They assert that all three shipped triples report state 1; that dropping a `required` key is still accepted and reports state 4 naming that key; that restating a field's own declared default satisfies it, which is how a controller content with the default clears step 6; that an empty Assignment is accepted and reports state 4 against every `required` field in force; and that a `required` field gated by an unsatisfied `applies_when` is not counted until its predicate is met.
 
 Two of those cases assert that something is **not** reported: cross-connector group name reuse, and an Assignment echoing a `definition_revision` that differs from the Definition's. Both guard against a check being reintroduced after it was deliberately removed.
 

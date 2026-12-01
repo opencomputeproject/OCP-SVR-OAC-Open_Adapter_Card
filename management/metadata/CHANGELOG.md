@@ -8,6 +8,24 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-01 — Workstream review revision 3
+
+In-place revision of the v0.9 document. **Not breaking.** Nothing about the metadata file changes: it remains a FRU Data File classified `FRUDataFile`, retrieved per DSP0257, named `OAC_METADATA.json`, carrying the same three required roles. The schema, validator, template, and examples are untouched, and a document conformant to revision 2 is conformant to this one.
+
+What changes is two sentences that described the *other* files, and they were made wrong by a change in [OAC-SCD-SPEC](../scd/specification/) — see its [CHANGELOG](../scd/CHANGELOG.md), revision 5.
+
+### Changed
+
+- **Section 6.1** said the metadata file's access method is "the same access method the CID and the SCD Definition use." The SCD Definition is no longer retrieved that way. It now reads that the method is the same one the CID uses, and notes that the SCD Definition and SCD Assignment are classified `OtherFile` and transferred per PLDM for File Transfer (DSP0242).
+
+- **Annex table note on `FileClassification`** read "Retrieved per DSP0257, as the CID and Definition are." It now names only the CID and records that the two SCD files are classified `OtherFile`.
+
+- **`README.md`** picks up the same correction in its Transport and timing section.
+
+The reason the metadata file keeps `FRUDataFile` is the same reason the CID does: it describes the card as shipped rather than negotiating anything with the platform. Nothing in it is responsive to where the card was installed. The distinction is argued in OAC-SCD-SPEC Section 6.1.
+
+---
+
 ## [0.9] — 2026-11-30 — Workstream review revision 2
 
 In-place revision of the v0.9 document. The version identifier is unchanged, deliberately: the CID and SCD specifications it accompanies still read 0.9, and the three are meant to be read as a consistent set. Nothing about discovery, transport, encoding, or the retrieval sequence moves. Two rules about the contents of the `files` object change, both at the direction of the OCP OAC workstream, and both narrow what a conformant document may contain.

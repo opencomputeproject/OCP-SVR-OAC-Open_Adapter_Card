@@ -15,8 +15,17 @@ Usage:
     validate-scd.py --scdd <scdd.json> [--scda <scda.json>]
                     [--cid <cid.json>] [--profiles <dir>]
 
-Exit status is 0 when the documents would be accepted, 1 when they would be
-rejected, and 2 on a usage or I/O error.
+Acceptance is not the same question as energization. Where an Assignment is
+supplied, the tool also reports the SCDA Acceptance State the OAC's sensor
+would carry per Specification Section 11.4. An Assignment that omits a field
+the Definition marks `required` is accepted -- there is no rejection code for
+it -- but it reports state 4, Missing Configuration, and Section 11.1 step 6
+forbids the upstream management controller to assert OAC_PWR_EN on that
+reading.
+
+Exit status is 0 when the documents would be accepted and the slot would be
+energized, 1 when they would be rejected, 2 on a usage or I/O error, and 3
+when the Assignment would be accepted but reports state 4.
 """
 
 import argparse
@@ -703,6 +712,46 @@ def validate(scdd_doc, scda_doc, cid_doc, profiles):
 
 # ---------------------------------------------------------------------------
 
+def defaulted_required_fields(scdd_doc, scda_doc):
+    """Field ids the Definition marks `required` that the Assignment omits.
+
+    These are the fields that make the difference between State Set 15 state 1
+    and state 4 per Specification Section 11.4. A `required` field whose
+    applies_when predicate is not satisfied by the Assignment is not counted:
+    it is not in effect, so defaulting it deprives the OAC of nothing.
+    """
+    scdd = (scdd_doc or {}).get("oac_scdd")
+    scda = (scda_doc or {}).get("oac_scda")
+    if not isinstance(scdd, dict) or not isinstance(scda, dict):
+        return []
+    assignments = scda.get("assignments")
+    if not isinstance(assignments, dict):
+        return []
+
+    missing = []
+    for d in scdd.get("fields") or []:
+        if not isinstance(d, dict) or d.get("response") != "required":
+            continue
+        fid = d.get("id")
+        if not isinstance(fid, str) or fid in assignments:
+            continue
+        aw = d.get("applies_when")
+        if isinstance(aw, dict) and "field" in aw and "equals" in aw:
+            governing = aw["field"]
+            in_force = assignments.get(governing, _declared_default(scdd, governing))
+            if in_force != aw["equals"]:
+                continue
+        missing.append(fid)
+    return missing
+
+
+def _declared_default(scdd, fid):
+    for d in scdd.get("fields") or []:
+        if isinstance(d, dict) and d.get("id") == fid:
+            return d.get("default")
+    return None
+
+
 def _load(path, dup_aware=False):
     with open(path) as fh:
         if dup_aware:
@@ -731,14 +780,30 @@ def main():
     findings = validate(scdd_doc, scda_doc, cid_doc, load_profiles(args.profiles))
     label = os.path.basename(args.scda or args.scdd)
 
-    if not findings:
-        print("ACCEPTED  0x00  %s" % label)
+    if findings:
+        print("REJECTED        %s" % label)
+        for code, name, detail in findings.items:
+            print("  0x%02X  %-32s %s" % (code, name, detail))
+        print("  SCDA Acceptance State: 2 (Invalid Configuration)")
+        return 1
+
+    print("ACCEPTED  0x00  %s" % label)
+    if scda_doc is None:
         return 0
 
-    print("REJECTED        %s" % label)
-    for code, name, detail in findings.items:
-        print("  0x%02X  %-32s %s" % (code, name, detail))
-    return 1
+    missing = defaulted_required_fields(scdd_doc, scda_doc)
+    if not missing:
+        print("  SCDA Acceptance State: 1 (Valid Configuration) "
+              "-- OAC_PWR_EN may be asserted")
+        return 0
+
+    print("  SCDA Acceptance State: 4 (Missing Configuration) "
+          "-- OAC_PWR_EN shall NOT be asserted")
+    for fid in missing:
+        print("        required, defaulted: %s" % fid)
+    print("  Specification Section 11.1 step 6: supply these fields and write a "
+          "replacement Assignment while the OAC is still in O3.")
+    return 3
 
 
 if __name__ == "__main__":

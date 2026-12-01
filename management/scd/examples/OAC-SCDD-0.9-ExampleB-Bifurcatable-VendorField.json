@@ -4,7 +4,7 @@
       "schema_version": "0.9",
       "oac_spec_revision": "0.9",
       "definition_revision": 1,
-      "description": "Example B SCD Definition: six fields covering both response classes, both cid_binding kinds, the sentinel default, and both namespaces. One subdividable PCIe group on CONN0. The pen.32473 field identifiers use 32473, the IANA PEN reserved for documentation; a real OAC substitutes its own."
+      "description": "Example B SCD Definition: six fields covering both response classes, both cid_binding kinds, the sentinel default, and both namespaces. One subdividable PCIe group on CONN0. The vendor field is classified optional, which is the classification Section 7.7 asks vendors to prefer: a required field in the pen. namespace cannot be supplied by a controller that does not know the vendor, and would stop the sequence at step 6. The pen.32473 field identifiers use 32473, the IANA PEN reserved for documentation; a real OAC substitutes its own."
     },
     "fields": [
       {
@@ -84,9 +84,9 @@
       {
         "id": "pen.32473.boot_source",
         "display_name": "OAC Boot Source",
-        "description": "Where the OAC loads its operational firmware image from.",
+        "description": "Where the OAC loads its operational firmware image from. Classified optional, not required, because local_flash is a default this OAC runs on correctly and a controller that has never heard of PEN 32473 could not supply a value; a required vendor field would hold the slot at step 6 of SCD Specification Section 11.1 on every generic platform.",
         "type": "enumeration",
-        "response": "required",
+        "response": "optional",
         "default": "local_flash",
         "values": [
           { "value": "local_flash", "description": "Boot from flash on the OAC" },

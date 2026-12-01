@@ -4,6 +4,20 @@ All notable changes to the OAC Connector Interface Definition (CID) specificatio
 
 ---
 
+## [0.9] — 2026-12-01 — Workstream review revision 4
+
+In-place revision of the v0.9 document. **Not breaking, and the CID itself does not change at all.** No schema key, no field, no constraint, no rejection behaviour, no tooling. The CID remains a FRU Data File classified `FRUDataFile` and retrieved per PLDM for FRU Data (DSP0257), and a CID conformant to revision 3 is conformant to this one.
+
+One sentence is corrected. It described a *different* document and was made wrong by a change in [OAC-SCD-SPEC](../scd/specification/) — see its [CHANGELOG](../scd/CHANGELOG.md), revision 5.
+
+### Changed
+
+- **Section 6.1** described the Slot Configuration Definition as "a separate FRU Data File published by the same OAC management controller." It is no longer FRU data. The sentence now names it the Slot Configuration Data (SCD) Definition, records that it is a Device File classified `OtherFile` and retrieved per DSP0242, and states why the two documents are classified differently: the CID is an inventory of what the card has on its connectors, settled before installation, while the SCD Definition is a negotiation template that exists to be answered by the platform.
+
+  The reason for spelling this out rather than deleting the clause is that the asymmetry is surprising on first encounter. A reader who finds the CID classified `FRUDataFile` and the SCD Definition classified `OtherFile`, with no explanation at either end, will reasonably suspect one of them is a mistake.
+
+---
+
 ## [0.9] — 2026-11-09 — Workstream review revision 3
 
 Third in-place revision of the v0.9 document. The version identifier is unchanged, by workstream decision: every change below is additive or confined to discovery, and a reader holding the CID, SCD, and Metadata documents should not have to reconcile three revision numbers to know the set is consistent.

@@ -24,7 +24,11 @@ controller decides, it decides from the CID and the SCD.
 
 ---
 
-## Why There Are Two
+## Why the CID and the SCD Are Separate
+
+The metadata file is a catalogue and decides nothing. The CID and the SCD are where the decisions
+are made, and the reason they are two documents rather than one is worth setting out, because the
+boundary between them governs where any new field belongs.
 
 An OAC slot carries up to 5 kW and is not hot-pluggable. A baseboard therefore cannot discover a
 card by energizing it and observing the result — it has to find out what the card is, and decide
@@ -39,10 +43,12 @@ requirements, and power envelopes. The controller compares that against what the
 the answer is no, nothing further happens and the busbar is never energized.
 
 **The SCD answers everything after that.** It is an exchange. The OAC publishes a **Definition**
-listing every field it will accept — with type, bounds, and a mandatory default — and the controller
-writes back a sparse **Assignment** setting only the fields it recognizes and has an opinion about.
-This replaces hardware strapping: typed, named, self-describing fields instead of a fixed handful of
-pulled-up pins.
+listing every field it will accept — with type, bounds, a response class, and a mandatory default —
+and the upstream management controller writes back an **Assignment**. The Assignment is sparse: it
+carries the fields the controller has an opinion about and leaves the rest to their declared
+defaults, except that a field the Definition classed `required` has to be supplied before the slot
+will be energized. This replaces hardware strapping: typed, named, self-describing fields instead of
+a fixed handful of pulled-up pins.
 
 The division is a single question:
 
@@ -61,12 +67,20 @@ configuration document never raises a hardware limit.
 
 ## The Four Documents
 
+All four are required for OAC compliance. An OAC publishes the metadata file, the CID, and the SCD
+Definition; the upstream management controller writes the SCD Assignment. There is no conformant
+configuration in which any of the four is absent, and no branch of the sequence below that skips
+one — an OAC that publishes three of them cannot be brought up, and a controller that writes no
+Assignment does not reach `OAC_PWR_EN`. An OAC with little to configure satisfies the requirement
+with a small Definition answered by an Assignment that supplies the values the Definition asks for;
+what compliance obliges is the exchange, not the complexity of what is exchanged.
+
 | | Metadata | CID | SCD Definition (SCDD) | SCD Assignment (SCDA) |
 |---|---|---|---|---|
 | Root key | `oac_metadata` | `oac_cid` | `oac_scdd` | `oac_scda` |
 | `FileName` | `OAC_METADATA.json` | `OAC_CID.json` | `OAC_SCDD.json` | `OAC_SCDA.json` |
 | Direction | OAC → controller | OAC → controller | OAC → controller | controller → OAC |
-| Transport | PLDM for FRU Data (DSP0257) | PLDM for FRU Data (DSP0257) | PLDM for FRU Data (DSP0257) | PLDM for File Transfer (DSP0242) |
+| Transport | PLDM for FRU Data (DSP0257) | PLDM for FRU Data (DSP0257) | PLDM for File Transfer (DSP0242) | PLDM for File Transfer (DSP0242) |
 | File kind | Fixed Length File | Fixed Length File | Fixed Length File | Regular File |
 | Writable by controller | No | No | No | Yes — this is the only one |
 | Size limit | — | — | 64 KB transferred | 64 KB transferred |
@@ -109,41 +123,58 @@ Everything here happens in Operational State **O3 (Management Initialized)** —
 good and the MCTP session is up, but **before `OAC_PWR_EN` is asserted**.
 
 ```
-  0.  Controller reads OAC_METADATA.json     (PLDM for FRU Data)
+  0.  Upstream management controller reads OAC_METADATA.json  (PLDM for FRU Data)
           └─ resolves the cid, scdd, and scda roles to FileIdentifiers
           └─ retrieval or validation failure?  stop here. No fallback.
-  1.  Controller reads the CID               (PLDM for FRU Data)
+  1.  Upstream management controller reads the CID            (PLDM for FRU Data)
           opened by the FileIdentifier the cid role advertises
-  2.  Controller evaluates compatibility and power feasibility
+  2.  Upstream management controller evaluates compatibility and power feasibility
           └─ incompatible?  stop here. The busbar is never energized.
-  3.  Controller reads the Definition        (PLDM for FRU Data)
+  3.  Upstream management controller reads the Definition     (PLDM for File Transfer)
           opened by the FileIdentifier the scdd role advertises
-  4.  Controller composes a sparse Assignment from the Definition
-  5.  Controller writes the Assignment       (PLDM for File Transfer)
+  4.  Upstream management controller composes an Assignment from the Definition
+  5.  Upstream management controller writes the Assignment    (PLDM for File Transfer)
           DfOpen (write, exclusive) → DfWrite → DfClose
           └─ OAC validates: accepted whole, or rejected whole. Never partially.
           └─ replaceable while still in O3
-  6.  OAC_PWR_EN asserted                     O3 → O4, configuration latches
+  6.  Upstream management controller reads the SCDA Acceptance State Sensor
+          └─ Valid Configuration?        proceed to step 7
+          └─ Missing Configuration?      a required field was defaulted. Do not proceed.
+                                         Supply it and return to step 4, while still in O3.
+          └─ Invalid Configuration?      stop here. The busbar is never energized.
+          └─ Not Configured?             nothing has been accepted. Do not proceed.
+  7.  OAC_PWR_EN asserted                     O3 → O4, configuration latches
 ```
 
-Three consequences of that ordering are load-bearing.
+Four consequences of that ordering are load-bearing.
 
-The metadata file is read **before** anything else, and it is the only file found by name. A
-controller that cannot retrieve or validate it stops at step 0 and does not proceed by guessing.
+The metadata file is read **before** anything else, and it is the only file found by name. An
+upstream management controller that cannot retrieve or validate it stops at step 0 and does not
+proceed by guessing.
 
-The CID is read **before** the Definition — a controller that cannot supply `opl_emg_w` stops at
-step 2 and never reads the Definition at all.
+The CID is read **before** the Definition — an upstream management controller that cannot supply
+`opl_emg_w` stops at step 2 and never reads the Definition at all.
+
+**Acceptance is not the gate; the sensor reading is.** An OAC accepts a sparse Assignment, so
+acceptance alone does not establish that the configuration is the one the platform intended. Step 6
+is a read, not an inference: the upstream management controller shall not assert `OAC_PWR_EN` on a
+signal edge, a boot counter, or the mere absence of a rejection. Only **Valid Configuration**
+advances the sequence. **Missing Configuration** means the Assignment was accepted but defaulted a
+field the Definition marked `required`, and the slot is not energized on it — the controller
+supplies the field and writes again, which Section 11.6.7 of the SCD specification permits for as
+long as the OAC remains in O3.
 
 The accepted configuration **shall not be stored in non-volatile memory**; a persisted Assignment
 would carry the previous chassis's slot identifier and power level into a new platform while
 reporting itself as latched.
 
-The sequence has no branches. Every conformant metadata file declares all three roles, so there is
-no path in which the controller skips the configuration exchange and energizes on the CID alone.
-This also disposes of an inference the controller previously had to make: an OAC that published no
-SCD records used to look exactly like an OAC that had failed to publish them, and now neither card
-gets past step 0 — a metadata file missing a role is malformed, not descriptive. An OAC with little
-to configure publishes a small Definition and is answered with an Assignment accepting its defaults.
+Every branch in the sequence is a stop or a retry; none of them is a shortcut. Every conformant
+metadata file declares all three roles, so there is no path in which the upstream management
+controller skips the configuration exchange and energizes on the CID alone. This also disposes of an
+inference the controller previously had to make: an OAC that published no SCD records used to look
+exactly like an OAC that had failed to publish them, and now neither card gets past step 0 — a
+metadata file missing a role is malformed, not descriptive. An OAC with little to configure
+publishes a small Definition, and the Assignment that answers it is correspondingly short.
 
 ---
 
@@ -153,10 +184,18 @@ Every OAC-published file is described by a **File Descriptor PDR per DSP0248 §2
 stating explicitly because it is a common misreading: DSP0257 governs FRU *content*, while the PDR
 that describes the file lives in DSP0248.
 
+**`FileClassification` describes content; the file characteristic governs access.** Only the
+metadata file and the CID carry FRU content, so only those two are `FRUDataFile`. The Definition is
+a configuration template and the Assignment is a configuration document; neither is FRU data, and
+both are `OtherFile`. This says nothing about how either is read or written — PLDM for File Transfer
+serves both classifications, and the sensor obligations DSP0242 imposes follow the *file
+characteristic*, Fixed Length File or Regular File, not the classification. The Definition remains a
+Fixed Length File and remains read-only.
+
 | | Metadata | CID | Definition | Assignment |
 |---|---|---|---|---|
 | `EntityType` | Device File | Device File | Device File | Device File |
-| `FileClassification` | `FRUDataFile` | `FRUDataFile` | `FRUDataFile` | `OtherFile` |
+| `FileClassification` | `FRUDataFile` | `FRUDataFile` | `OtherFile` | `OtherFile` |
 | `FileName` | `OAC_METADATA.json` | `OAC_CID.json` | `OAC_SCDD.json` | `OAC_SCDA.json` |
 | `FcWritesPermitted` | 0 | 0 | 0 | 1 |
 | `SuperiorDirectoryFileIdentifier` | `0xFFFF` | `0xFFFF` | `0xFFFF` | `0xFFFF` |
@@ -176,11 +215,18 @@ Required sensors:
 |--------|-----------|-----------|
 | Device File State Sensor | DSP0249 State Set 68 (Device File) | Metadata, CID, Definition, Assignment |
 | File Size Monitoring Sensor | Numeric or Compact, BaseUnit Bytes | CID, Definition |
-| Configuration State Sensor | DSP0249 State Set 15 (Configuration) | Assignment |
+| SCDA Acceptance State Sensor | DSP0249 State Set 15 (Configuration) | Assignment |
 
-The Configuration State Sensor is how an Assignment's outcome is reported — 1 Valid, 2 Invalid,
-3 Not Configured, 4 Missing Configuration. It is the reason there is no digest or acknowledgement
-document in the SCD exchange.
+The **SCDA Acceptance State Sensor** is how an Assignment's outcome is reported — 1 Valid
+Configuration, 2 Invalid Configuration, 3 Not Configured, 4 Missing Configuration. It is the reason
+there is no digest or acknowledgement document in the SCD exchange, and it is what step 6 of the
+sequence above reads. Earlier revisions of the SCD specification called it the Configuration State
+Sensor; the state set, the four states, and their values are unchanged.
+
+Only state 1 advances the sequence. States 2 and 3 stop it. State 4 is the one most likely to be
+mishandled: the Assignment was accepted and the OAC would run, but it would run on a default for a
+field the Definition marked `required`, so the slot is not energized until the upstream management
+controller supplies that field.
 
 ---
 
@@ -191,13 +237,21 @@ configuration. Each exists because removing it breaks that case.
 
 - **Every SCD field descriptor carries a mandatory default.** This is what makes a sparse Assignment
   safe. Without it, an omitted field would have undefined behavior.
-- **The Assignment is sparse, and omission is a decision.** Omitting a field means "use the
-  default," which is a complete and valid outcome, not an oversight.
-- **`response` classifies the value, not the document.** A `required` field is one the OAC needs a
-  value for in order to operate as intended; it is not a statement that the field shall appear in an
-  Assignment. A controller that does not recognize a `required` field omits it and the OAC proceeds
-  on the default. The consequence surfaces through the Configuration State Sensor, not by rejecting
-  the document. Without this, one unknown vendor field would brick an otherwise working pair.
+- **The Assignment is sparse, and omitting an `optional` field is a decision.** Omitting it means
+  "use the default," which is a complete and valid outcome, not an oversight.
+- **`response` classifies the value, not the document — but a defaulted `required` field stops the
+  sequence.** The two halves of that sentence bind different parties. The *OAC* still accepts an
+  Assignment that omits a `required` field: validation does not fail, nothing is rejected, the
+  declared default is applied, and the outcome is reported as Missing Configuration. The *upstream
+  management controller* may not energize the slot on that reading. Acceptance and energization were
+  previously the same decision; they are now two, and `required` is the gate on the second.
+- **Marking a field `required` has a cost, and vendors should weigh it.** A `required` field under
+  `pen.<IANA PEN>.` cannot be supplied by a controller that has never heard of the vendor, so it
+  will hold the slot at step 6 on every generic platform. Classify a vendor field `required` only
+  where a controller can reasonably be expected to know what to put in it; otherwise use `optional`
+  and let the declared default stand. This is the one place where the interoperability properties
+  above are not self-enforcing — the schema cannot tell a well-chosen `required` from a careless
+  one.
 - **Vendor fields are namespaced, not registered.** `ocp.` is the OCP registry; a vendor uses
   `pen.<IANA PEN>.<field_name>` and needs no OCP registration to do so.
 - **Protocol group names are unique within a connector, not across the document.** The binding key

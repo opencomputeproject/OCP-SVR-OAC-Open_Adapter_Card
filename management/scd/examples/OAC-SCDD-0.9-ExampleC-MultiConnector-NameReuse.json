@@ -100,9 +100,9 @@
       {
         "id": "pen.32473.boot_source",
         "display_name": "OAC Boot Source",
-        "description": "Where the OAC loads its operational firmware image from.",
+        "description": "Where the OAC loads its operational firmware image from. Classified optional per the vendor guidance of SCD Specification Section 7.7: local_flash is a default this OAC runs on correctly, and a controller that does not know PEN 32473 could not supply a value for a required field.",
         "type": "enumeration",
-        "response": "required",
+        "response": "optional",
         "default": "local_flash",
         "values": [
           { "value": "local_flash", "description": "Boot from flash on the OAC" },

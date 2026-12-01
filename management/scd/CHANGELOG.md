@@ -8,6 +8,68 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-01 — Workstream review revision 5
+
+In-place revision of the v0.9 document. The version identifier is unchanged. No field identifier is renumbered, no rejection code changes meaning, and the Definition and Assignment document structures are untouched — a document that validated against revision 4 still validates, byte for byte.
+
+Three changes, all of them about what happens *around* the documents rather than inside them: a sensor is renamed, a response class acquires teeth, and the Definition stops being FRU data.
+
+**Breaking for an upstream management controller.** A controller built to revision 4 energized the slot on acceptance. Acceptance is no longer sufficient. A controller that does not read the SCDA Acceptance State Sensor before asserting `OAC_PWR_EN`, or that proceeds on any state other than 1, is non-conformant. It will also fail to find the Definition, which has moved from PLDM for FRU Data to PLDM for File Transfer.
+
+**Breaking for an OAC** only in its File Descriptor PDR and its retrieval path. The Definition's `FileClassification` changes value and the file is served by file transfer rather than as FRU data. Nothing about what the Definition *contains*, how it is encoded, or how it is sized changes, and the OAC's own validation and acceptance behaviour is identical to revision 4 — including the fact that it still accepts an Assignment omitting a `required` field.
+
+### Changed — the Configuration State Sensor is renamed
+
+- **"Configuration State Sensor" becomes "SCDA Acceptance State Sensor"** throughout, in Sections 8.1, 11.1, 11.4, 11.6, 14.1, 14.2, and Annex C. DSP0249 State Set 15 and all four of its state values are unchanged; this is a naming change only, and an implementation needs no code change to follow it.
+
+  The old name said which *subject* the sensor concerned and left the reader to work out which document it reported on. There are two SCD documents and only one of them is ever written, so a sensor named for "configuration" invited the reading that it described the OAC's configured state in general. It does not. It reports the disposition of the Assignment that was last written, and the new name says so. Section 11.4's heading moves from "Configuration State Reporting" to "SCDA Acceptance State Reporting" for the same reason.
+
+  Historical entries in this changelog retain the old name. Renaming them would misrepresent what those revisions said.
+
+### Changed — a defaulted `required` field now blocks energization
+
+Revision 4 made `required` advisory: the under-configured case was reported and the controller was told to decide for itself whether the defaulted values were acceptable. That left the energization decision undefined in the one case where it mattered most. It is now defined.
+
+- **Section 7.7 is rewritten.** An Assignment that omits a field the Definition marks `required` is still *accepted* — Section 11.3 validation remains atomic, no rejection code is added, and the OAC's behaviour is unchanged. What changes is the obligation on the other party: the OAC reports State Set 15 state 4, *Missing Configuration*, and **the upstream management controller shall not energize the slot on that reading**. The section also gains explicit guidance that marking a field `required` has a cost, and that a `pen.<IANA PEN>.` field a generic controller cannot be expected to know should be classified `optional` — a required vendor field is a bricking mechanism for any controller that has never heard of it.
+
+- **Section 11.1 gains a step.** The sequence is now steps 0 through 8, of which 0 through 7 occur entirely within O3 and step 8 is the latch on the O3 to O4 transition. New step 6 reads the SCDA Acceptance State Sensor; `OAC_PWR_EN` is asserted at step 7 and only on state 1. **Table 11.1-1** gives the disposition of each of the four states: 1 proceeds, 2 terminates, 3 and 4 return to step 3 with something supplied or negotiated. State 2 is unrecoverable because the Assignment was wrong; 3 and 4 are recoverable because the Assignment was merely incomplete.
+
+- **Section 11.6.7 is retitled** from "Writing While Latched" to "Replacing an Assignment" and gains a *Before the latch* half. An OAC shall accept a further Assignment at any point before the latch and apply it in place of its predecessor. A replacement is a new document validated on its own terms, not a patch: fields it omits take their declared defaults whether or not an earlier Assignment set them. This is the recovery path step 6 depends on, and revision 4 had no section stating it. The section number is unchanged so that existing cross-references remain valid.
+
+- **Section 11.4** now explains why the two parties reach different conclusions from the same document, and Section 9.3's empty-Assignment paragraph notes that an empty Assignment energizes the slot only where the Definition declares no `required` field. Section 9.4 gains "Sparseness binds the OAC, not the upstream management controller."
+
+- **Compliance tables.** Section 14.1 gains a row requiring an OAC *not* to condition its own behaviour on reporting state 4 — the gate is at the controller, not on the card — and a row requiring it to accept a pre-latch replacement. Section 14.2 replaces one row with two: assert `OAC_PWR_EN` only on state 1, and treat state 4 as a stop to be cleared by a replacement Assignment written while the OAC is still in O3.
+
+### Changed — the SCD Definition is no longer FRU data
+
+- **`FileClassification` for the Definition changes from `FRUDataFile` to `OtherFile`,** and the Definition is retrieved by PLDM for File Transfer (DSP0242) rather than PLDM for FRU Data (DSP0257). Section 6 is retitled "SCD Definition as a PLDM File"; Sections 6.1, 6.3, 14.1, 14.2, and Annex C.1 follow.
+
+  The reasoning is in Section 6.1 and is a content argument, not a transport one. DSP0257 describes what a part *is* — manufacturer, part number, revision — all of it settled before the card is installed and none of it responsive to the platform. The Definition is the opposite kind of document: an enumeration of choices the OAC is prepared to have made for it, which exists to be answered. An inventory record and a negotiation template are not the same class of content.
+
+  The practical consequence is that the two SCD documents become a matched pair — both Device Files, both described by a File Descriptor PDR, both located through the OAC Metadata file, both opened by `FileIdentifier`, both moved by DSP0242 — differing in direction and write permission and nothing else. A controller implements one retrieval mechanism for one exchange instead of two.
+
+- **The CID is unaffected and remains FRU data,** classified `FRUDataFile` and retrieved per DSP0257, because the CID genuinely is an inventory of what the card has on its connectors. So is the OAC Metadata file. The asymmetry is deliberate and is now stated in all three specifications so that a reader encountering one does not generalize from it.
+
+- **`FileClassification` describes content; the file characteristic governs access.** Section 6.3 now says this explicitly, because the reclassification invites the opposite inference. The Definition remains a **Fixed Length File**, so its `FileMaximumSize` is still exact, and both of its mandatory sensors — Device File State and File Size Monitoring — are required on exactly the same terms as before. Nothing about how the file is opened, read, or sized changed.
+
+### Changed — examples and tooling
+
+- **Examples B and C are re-cut.** Under the new rule both would have failed to energize, which made them the wrong thing to ship. In both, the vendor field `pen.32473.boot_source` is reclassified from `required` to `optional`, with the reason recorded in its `description` — it is the worked example of the new Section 7.7 vendor guidance. Example C's Assignment additionally supplies `ocp.initial_power_max_w` and `ocp.link_subdivision.conn2.pcie_primary`, the latter restating the field's declared default, which is how a controller satisfies a `required` field it is content with.
+
+- **The examples coverage matrix loses the row "Sparse Assignment omitting a `required` field"** and gains three in its place: a sparse Assignment omitting only `optional` fields, a `required` field satisfied by restating its declared default, and a vendor field classified `optional` so a generic controller can energize. The omitted-`required` case is no longer something a reference example should demonstrate approvingly.
+
+- **`validate-scd.py` separates acceptance from energization.** It still reports `ACCEPTED 0x00` for an Assignment omitting a `required` field, because that is what an OAC does. It now also reports the SCDA acceptance state, names the defaulted `required` fields, and exits **3** rather than 0 — a new exit code meaning *accepted but not energizable*. Exit 0 now means accepted and energizable; 1 and 2 are unchanged.
+
+- **`test-validate-scd.py` gains a third part,** ten cases covering the acceptance state. These could not live in the existing rejection-mutation harness, which structurally cannot reach the state-4 condition because nothing is rejected — a regression there would have been invisible. The suite is now 52 cases.
+
+- **Templates.** The SCDD template's vendor-field guidance now tells an author to classify `pen.` fields `optional` unless every controller can be expected to supply a value, and says what a required vendor field costs. The SCDA template's sparseness guidance distinguishes an omitted `optional` field, which is always safe, from an omitted `required` field, which is accepted but stops the sequence.
+
+### Companion changes outside this directory
+
+[OAC-CID-SPEC](../cid/specification/) and [OAC-METADATA-SPEC](../metadata/specification/) each carried a sentence describing the SCD Definition as a FRU Data File alongside their own document. Both are corrected, and both now state why their own document remains FRU data while the SCD documents do not. Neither specification's own classification changes. The repository root README and `management/README.md` pick up the renamed sensor, the new sequence step, and the reclassification.
+
+---
+
 ## [0.9] — 2026-11-30 — Workstream review revision 4
 
 In-place revision of the v0.9 document. The version identifier is unchanged. Nothing in the Definition or Assignment document structure moves, no field identifier is renumbered, no rejection code changes meaning, and neither the schemas nor the validator in this directory is touched. One rule changes, and it is a rule about the metadata file rather than about either SCD document.

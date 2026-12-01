@@ -165,7 +165,7 @@ An upstream management controller shall not withhold energization on the basis o
 
 ### 6.1 General
 
-The OAC Metadata file shall be published by the OAC's management controller as PLDM FRU data and retrieved by the upstream management controller using PLDM for FRU Data (DSP0257), over the MCTP session established on the OAC Management USB 2.0 interface (CONN0 Columns 10–11). This is the same access method the CID and the SCD Definition use.
+The OAC Metadata file shall be published by the OAC's management controller as PLDM FRU data and retrieved by the upstream management controller using PLDM for FRU Data (DSP0257), over the MCTP session established on the OAC Management USB 2.0 interface (CONN0 Columns 10–11). This is the same access method the CID uses. The SCD Definition and SCD Assignment are not FRU data; they are classified `OtherFile` and transferred per PLDM for File Transfer (DSP0242), as OAC-SCD-SPEC sets out.
 
 The OAC Metadata file shall be read-only from the perspective of the upstream management controller. An OAC shall not accept a write to it. This holds even though the file may describe a writable file: the metadata file states where the SCD Assignment is, and the Assignment is written, but the metadata itself is not.
 
@@ -431,7 +431,7 @@ Values an OAC sets on the File Descriptor PDR describing the OAC Metadata file.
 | Field | Value | Note |
 |-------|-------|------|
 | `EntityType` | Device File | Per DSP0248 §28.30. |
-| `FileClassification` | `FRUDataFile` | Retrieved per DSP0257, as the CID and Definition are. |
+| `FileClassification` | `FRUDataFile` | Retrieved per DSP0257, as the CID is. The two SCD files are classified `OtherFile` and transferred per DSP0242. |
 | `FileName` | `OAC_METADATA.json` | Reserved. The only reserved file name in the OAC management model. |
 | `FileIdentifier` | Implementation-chosen `uint16` | What `DfOpen` takes. A controller matches `FileName`, then opens with this value. |
 | `FcWritesPermitted` | 0 | The metadata file is read-only. |
