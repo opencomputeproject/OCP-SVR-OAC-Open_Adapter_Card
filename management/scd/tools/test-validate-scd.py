@@ -10,9 +10,9 @@ expected rejection code comes back. A validator that accepts everything is
 worth nothing, so the negative part is the load-bearing one.
 
 The third part covers the gap the first two cannot reach: an Assignment that
-omits a field the Definition marks `required` is *accepted*, so no rejection
-code reports it, and it is nonetheless a configuration the upstream management
-controller may not energize the slot on. Those cases assert the SCDA
+omits a field the Definition marks `required` is *not rejected*, so no
+rejection code reports it, and it is nonetheless not a valid configuration and
+not one the upstream management controller may energize the slot on. Those cases assert the SCDA
 Acceptance State of Specification Section 11.4 rather than a rejection code.
 
 The case that matters most is NAME_REUSE_OK. Protocol group names are unique
@@ -349,10 +349,10 @@ def run_negative(rep):
 
 
 def run_acceptance_state(rep):
-    """Third half: acceptance is not energization.
+    """Third half: the absence of a rejection is not a valid configuration.
 
-    Rejection codes cover what an OAC refuses. These cases cover what it
-    accepts and still reports as State Set 15 state 4 -- the condition on
+    Rejection codes cover what an OAC refuses. These cases cover what it does
+    not refuse and still reports as State Set 15 state 4 -- the condition on
     which Section 11.1 step 6 forbids the controller to assert OAC_PWR_EN.
     Nothing here is a rejection, so run_negative cannot reach it.
     """
@@ -368,7 +368,7 @@ def run_acceptance_state(rep):
     scda = copy.deepcopy(scdaC)
     dropped = scda["oac_scda"]["assignments"].pop(
         "ocp.link_subdivision.conn2.pcie_primary")
-    rep.expect_accept("omitting a required field is still accepted",
+    rep.expect_accept("omitting a required field is still not rejected",
                       V.validate(scddC, scda, cidC, {}))
     rep.check("omitting a required field reports state 4",
               V.defaulted_required_fields(scddC, scda)
@@ -382,7 +382,7 @@ def run_acceptance_state(rep):
 
     scda = copy.deepcopy(scdaC)
     scda["oac_scda"]["assignments"] = {}
-    rep.expect_accept("an empty Assignment is still accepted",
+    rep.expect_accept("an empty Assignment is still not rejected",
                       V.validate(scddC, scda, cidC, {}))
     rep.check("an empty Assignment against required fields reports state 4",
               len(V.defaulted_required_fields(scddC, scda)) == 5,

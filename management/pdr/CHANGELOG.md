@@ -20,13 +20,23 @@ New directory. The reference is **informative** and states no requirement of its
 
 - **A traceability table** (reference Section 11) giving the governing clause for every record, and naming the two items that have no governing clause.
 
-- **A divergence table** (reference Section 13) listing every point at which the reference departs from the contributed DSP2061-style material it was built from. The consequential one is SCDA acceptance state 4: the contributed material read it as *malformed Assignment*, where OAC-SCD-SPEC Section 11.4 defines it as *accepted, but a `required` field was defaulted*. A controller implementing the contributed reading would treat a recoverable condition as a hard failure.
+- **A divergence table** (reference Section 13) listing every point at which the reference departs from the contributed DSP2061-style material it was built from. The consequential one is SCDA acceptance state 4: the contributed material read it as *malformed Assignment*, where OAC-SCD-SPEC Section 11.4 defines it as a document that was not rejected but that defaulted a field the Definition marked `required`, and which is therefore not a valid configuration. Neither reading permits energization, but a controller implementing the contributed one would treat a recoverable condition as a hard failure.
 
 ### Changed elsewhere
 
 - **OAC-CID-SPEC Annex B**, **OAC-SCD-SPEC Annex C**, and **OAC-METADATA-SPEC Annex B** keep their letters and headings; their bodies become pointers here. Cross-references into those annexes continue to resolve, and the annex letters that follow are undisturbed.
 
   The three annexes each gave part of this material and were each silent about the rest. The fields most likely to be got wrong — `ContainerID`, `PLDMTerminusHandle`, and the entity instance numbering that binds a sensor to its file — are shared across all four files, so they are exactly the fields a reader has to see together.
+
+### Changed — state 4 is not an acceptance
+
+- **Section 9.5's state table and the note beneath it no longer present state 4 as an accepted Assignment.** The row previously opened "The Assignment was **accepted**, but…", with the emphasis on the wrong word; it now opens "**Not a valid configuration.**" and states that the upstream management controller shall not assert `OAC_PWR_EN` on the reading. The note beneath it says state 4 is misread in both directions — neither malformed nor approved — rather than only guarding against the malformed reading.
+
+- **Section 13's divergence row** is restated for the same reason, and now records that neither state 2 nor state 4 permits energization.
+
+- **Section 8.4's cross-reference** now says the SCDA Acceptance State Sensor reports whether a valid configuration is in force, rather than whether an Assignment has been accepted.
+
+  This tracks the corresponding change in OAC-SCD-SPEC; the reference states no requirement of its own and the specification governs.
 
 ### Notes on sourcing
 

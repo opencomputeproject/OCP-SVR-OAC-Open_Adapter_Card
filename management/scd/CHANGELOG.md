@@ -16,7 +16,7 @@ Three changes, all of them about what happens *around* the documents rather than
 
 **Breaking for an upstream management controller.** A controller built to revision 4 energized the slot on acceptance. Acceptance is no longer sufficient. A controller that does not read the SCDA Acceptance State Sensor before asserting `OAC_PWR_EN`, or that proceeds on any state other than 1, is non-conformant. It will also fail to find the Definition, which has moved from PLDM for FRU Data to PLDM for File Transfer.
 
-**Breaking for an OAC** only in its File Descriptor PDR and its retrieval path. The Definition's `FileClassification` changes value and the file is served by file transfer rather than as FRU data. Nothing about what the Definition *contains*, how it is encoded, or how it is sized changes, and the OAC's own validation and acceptance behaviour is identical to revision 4 — including the fact that it still accepts an Assignment omitting a `required` field.
+**Breaking for an OAC** only in its File Descriptor PDR and its retrieval path. The Definition's `FileClassification` changes value and the file is served by file transfer rather than as FRU data. Nothing about what the Definition *contains*, how it is encoded, or how it is sized changes, and the OAC's own validation and acceptance behaviour is identical to revision 4 — including the fact that it still does not reject an Assignment omitting a `required` field.
 
 ### Changed — the Configuration State Sensor is renamed
 
@@ -30,7 +30,7 @@ Three changes, all of them about what happens *around* the documents rather than
 
 Revision 4 made `required` advisory: the under-configured case was reported and the controller was told to decide for itself whether the defaulted values were acceptable. That left the energization decision undefined in the one case where it mattered most. It is now defined.
 
-- **Section 7.7 is rewritten.** An Assignment that omits a field the Definition marks `required` is still *accepted* — Section 11.3 validation remains atomic, no rejection code is added, and the OAC's behaviour is unchanged. What changes is the obligation on the other party: the OAC reports State Set 15 state 4, *Missing Configuration*, and **the upstream management controller shall not energize the slot on that reading**. The section also gains explicit guidance that marking a field `required` has a cost, and that a `pen.<IANA PEN>.` field a generic controller cannot be expected to know should be classified `optional` — a required vendor field is a bricking mechanism for any controller that has never heard of it.
+- **Section 7.7 is rewritten.** An Assignment that omits a field the Definition marks `required` is still not *rejected* — Section 11.3 validation remains atomic, no rejection code is added, and the OAC's behaviour is unchanged. What changes is the obligation on the other party: the OAC reports State Set 15 state 4, *Missing Configuration*, and **the upstream management controller shall not energize the slot on that reading**. The section also gains explicit guidance that marking a field `required` has a cost, and that a `pen.<IANA PEN>.` field a generic controller cannot be expected to know should be classified `optional` — a required vendor field is a bricking mechanism for any controller that has never heard of it.
 
 - **Section 11.1 gains a step.** The sequence is now steps 0 through 8, of which 0 through 7 occur entirely within O3 and step 8 is the latch on the O3 to O4 transition. New step 6 reads the SCDA Acceptance State Sensor; `OAC_PWR_EN` is asserted at step 7 and only on state 1. **Table 11.1-1** gives the disposition of each of the four states: 1 proceeds, 2 terminates, 3 and 4 return to step 3 with something supplied or negotiated. State 2 is unrecoverable because the Assignment was wrong; 3 and 4 are recoverable because the Assignment was merely incomplete.
 
@@ -39,6 +39,26 @@ Revision 4 made `required` advisory: the under-configured case was reported and 
 - **Section 11.4** now explains why the two parties reach different conclusions from the same document, and Section 9.3's empty-Assignment paragraph notes that an empty Assignment energizes the slot only where the Definition declares no `required` field. Section 9.4 gains "Sparseness binds the OAC, not the upstream management controller."
 
 - **Compliance tables.** Section 14.1 gains a row requiring an OAC *not* to condition its own behaviour on reporting state 4 — the gate is at the controller, not on the card — and a row requiring it to accept a pre-latch replacement. Section 14.2 replaces one row with two: assert `OAC_PWR_EN` only on state 1, and treat state 4 as a stop to be cleared by a replacement Assignment written while the OAC is still in O3.
+
+### Changed — state 4 is no longer described as an acceptance
+
+**No conformance requirement changes.** No disposition changes, no requirement is added or withdrawn, and the OAC's behaviour is untouched; two `shall` sentences are restated in different words to the same effect. What changes is how state 4 is characterized, in Table 7.7-1, Sections 9.3 and 9.4, Section 11.1 and Table 11.1-1, Section 11.4 and Table 11.4-1, Table 14.1-1, and Annex A.4.
+
+- **The word "accepted" no longer describes a state 4 outcome.** The tables previously opened the state 4 row with "the Assignment was accepted, but…", which put the reassurance first and the deficiency second. An implementer skimming the table read approval. The rows now open with the verdict: **no valid configuration is in force**. The document was not rejected — that is still true, still load-bearing for the atomicity of Section 11.3, and still stated — but it is stated as the absence of a rejection rather than as an acceptance.
+
+- **Section 11.4 states the distinction outright.** "The absence of a rejection is not a verdict that the configuration is valid. State 4 is that verdict, and it is a negative one." Nothing in the specification previously said this in one sentence; it had to be assembled from Section 7.7, Table 11.1-1, and the step 6 prose.
+
+- **Two sentences are withdrawn.** Table 11.4-1's "The OAC would latch if asked to; it would not latch the configuration it asked for, and the upstream management controller shall not ask" and its runtime column's "The OAC is configured; it is not fully configured." Both read as though a state 4 OAC were in a serviceable condition that the controller was declining on a technicality. The requirement the first carried — that an OAC does not gate on its own account — is unchanged and remains stated explicitly later in Section 11.4 and in Section 14.1.
+
+  The risk being removed is specific. A `required` field that fell back to its declared default means the OAC is holding a value the Definition said the platform was obliged to supply; `ocp.slot_id` left at its *not assigned* sentinel is the clearest case. That is not a configuration anyone should bring a slot up on, and a specification that calls it "accepted" invites exactly that.
+
+- **Table 14.1-1's reporting row is restated.** It read "Report State Set 15 state 4 when an *accepted* Assignment defaulted a `required` field" — the compliance table is the most-skimmed page in the document, and it carried the discarded framing. It now reads "when an Assignment that was not rejected defaulted a `required` field". Section 14.2's two controller rows already carried the correct framing and are unchanged.
+
+- **Annex A.4's walkthrough loses "and is ready to run."** The annex said the OAC "accepts that empty Assignment and is ready to run, unmistakably under-configured." An OAC holding a sentinel slot identity is not ready to run, and the annex now says it is left under-configured and reports a state that is not a valid configuration.
+
+- **`management/scd/README.md` gains exit code 3.** Its exit-status line had listed only 0, 1, and 2 since the code was introduced, so a reader concluded a state 4 Assignment exits 0 — the precise inference this revision exists to prevent. Pre-existing defect, found during this pass.
+
+- **Supporting material follows.** The same reframing is applied to the PDR Reference Sections 9.5 and 13, `management/README.md`, the root `README.md`, the SCD, specification, templates, examples, and tools READMEs, both JSON templates, Example C's Assignment comment, and the validator's docstring. The validator's exit codes and its `ACCEPTED 0x00` verdict line are unchanged: that line reports the Section 11.5 rejection-code vocabulary, and the acceptance state is printed beneath it on its own line. All 52 self-test cases pass; two case labels were reworded with no change to what they assert.
 
 ### Changed — the SCD Definition is no longer FRU data
 
@@ -58,11 +78,11 @@ Revision 4 made `required` advisory: the under-configured case was reported and 
 
 - **The examples coverage matrix loses the row "Sparse Assignment omitting a `required` field"** and gains three in its place: a sparse Assignment omitting only `optional` fields, a `required` field satisfied by restating its declared default, and a vendor field classified `optional` so a generic controller can energize. The omitted-`required` case is no longer something a reference example should demonstrate approvingly.
 
-- **`validate-scd.py` separates acceptance from energization.** It still reports `ACCEPTED 0x00` for an Assignment omitting a `required` field, because that is what an OAC does. It now also reports the SCDA acceptance state, names the defaulted `required` fields, and exits **3** rather than 0 — a new exit code meaning *accepted but not energizable*. Exit 0 now means accepted and energizable; 1 and 2 are unchanged.
+- **`validate-scd.py` separates acceptance from energization.** It still reports `ACCEPTED 0x00` for an Assignment omitting a `required` field, because that line reports the Section 11.5 rejection-code vocabulary rather than the configuration verdict. It now also reports the SCDA acceptance state, names the defaulted `required` fields, and exits **3** rather than 0 — a new exit code meaning *not rejected, but not energizable*. Exit 0 now means accepted and, where an Assignment was supplied, energizable; 1 and 2 are unchanged.
 
 - **`test-validate-scd.py` gains a third part,** ten cases covering the acceptance state. These could not live in the existing rejection-mutation harness, which structurally cannot reach the state-4 condition because nothing is rejected — a regression there would have been invisible. The suite is now 52 cases.
 
-- **Templates.** The SCDD template's vendor-field guidance now tells an author to classify `pen.` fields `optional` unless every controller can be expected to supply a value, and says what a required vendor field costs. The SCDA template's sparseness guidance distinguishes an omitted `optional` field, which is always safe, from an omitted `required` field, which is accepted but stops the sequence.
+- **Templates.** The SCDD template's vendor-field guidance now tells an author to classify `pen.` fields `optional` unless every controller can be expected to supply a value, and says what a required vendor field costs. The SCDA template's sparseness guidance distinguishes an omitted `optional` field, which is always safe, from an omitted `required` field, which is not rejected but stops the sequence.
 
 ### Changed — PDR citations rebased onto DSP0251
 

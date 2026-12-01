@@ -97,8 +97,9 @@ to locating files by name — it stops, and the busbar is never energized. If st
 sequence stops there for the same reason.
 
 Step 10 is a read, not an inference. Acceptance at step 9 is necessary but not sufficient: an OAC
-accepts an Assignment that omits a field its Definition marked `required`, and reports that outcome
-as *Missing Configuration* rather than refusing the document. The controller proceeds to step 11
+does not refuse an Assignment that omits a field its Definition marked `required`; it applies the
+declared default and reports the outcome as *Missing Configuration*, which is not a valid
+configuration. The controller proceeds to step 11
 only on *Valid Configuration*. On *Missing Configuration* it supplies the omitted fields and returns
 to step 8 — the OAC is still in O3 and will accept a replacement Assignment at any point before the
 latch.

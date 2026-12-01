@@ -385,7 +385,7 @@ Required by DSP0242 for a Fixed Length File. State 3 shall not be reported, for 
 | `StateSetID` | 68 | Device File State, per DSP0249 |
 | `PossibleStates` | [1, 2] | 1 — File has Not Changed; 2 — File is Updated. OAC-SCD-SPEC Table 6.3-1 is the governing statement. |
 
-This sensor reports **file** state, not configuration state. Whether an Assignment has been accepted is reported by the SCDA Acceptance State Sensor of Section 9.5, and the Definition has no counterpart to it.
+This sensor reports **file** state, not configuration state. Whether a valid configuration is in force is reported by the SCDA Acceptance State Sensor of Section 9.5, and the Definition has no counterpart to it.
 
 ---
 
@@ -493,9 +493,9 @@ The sensor that carries the configuration outcome. It is the mechanism that repl
 | 1 | Valid Configuration | An Assignment is in force and complete. **The only state on which the upstream management controller asserts `OAC_PWR_EN`.** |
 | 2 | Invalid Configuration | The Assignment was rejected. The sequence stops. |
 | 3 | Not Configured | No Assignment has been written. The post-reset default. |
-| 4 | Missing Configuration | The Assignment was **accepted**, but it omitted a field the Definition marked `required` and the OAC applied that field's default. The controller supplies the omitted field and writes a replacement Assignment; the OAC is still in O3 and will accept one at any point before the latch. |
+| 4 | Missing Configuration | **Not a valid configuration.** The Assignment was not rejected, but it omitted a field the Definition marked `required` and the OAC applied that field's default. The upstream management controller shall not assert `OAC_PWR_EN` on this reading; it supplies the omitted field and writes a replacement Assignment, which the OAC takes at any point before the latch while it remains in O3. |
 
-State 4 is the one most often misread. It does not mean the Assignment was malformed — a malformed Assignment is rejected with a code and reports state 2. It means the document was well-formed and accepted, and the OAC nonetheless defaulted something the Definition said the platform ought to have set. The energization gate sits with the upstream management controller rather than in the acceptance path, which is why the OAC accepts the document and the controller declines to power the slot. OAC-SCD-SPEC Table 11.1-1 gives the disposition of all four states at the energization step, and Table 11.4-1 gives their initialization and runtime meaning.
+State 4 is misread in both directions. It does not mean the Assignment was malformed — a malformed Assignment is rejected with a code and reports state 2. Neither does it mean the configuration was approved: **state 4 is not a valid configuration, and the initialization sequence shall not proceed on it.** It means the document was well-formed and was not rejected, and the OAC nonetheless defaulted something the Definition said the platform ought to have set. The energization gate sits with the upstream management controller rather than in the OAC's validation path, which is why the OAC applies the document and the controller declines to power the slot. OAC-SCD-SPEC Table 11.1-1 gives the disposition of all four states at the energization step, and Table 11.4-1 gives their initialization and runtime meaning.
 
 ---
 
@@ -561,7 +561,7 @@ This document was built from a contributed DSP2061-style representation of the O
 | SCDA device file state, `PossibleStates` | [1, 2, 3, 5] | [1, 2], optionally 3 | OAC-SCD-SPEC Table 8.1-1 prohibits states 4 and 5. An oversize Assignment is rejected rather than truncated, so state 5 cannot arise. |
 | SCDA `FileCapabilities` | A single bit named for a draft capability | Six bits named and fixed individually | OAC-SCD-SPEC Section 8.1 fixes `FcWritesPermitted`, `ExWriteOpen`, `ExReadOpen`, `FileModify`, `DataType`, and `Read Pushed`. The contributed material used a bit name from an unpublished draft, which this repository does not cite. |
 | CID, SCDD, metadata `FileCapabilities` | `0` | Named bits set to zero | Equivalent for the bits the specifications fix, but the specifications do not fix the whole field; see Section 12. |
-| SCDA acceptance state 4 | *Written SCDA is malformed and cannot be understood* | *Accepted, but a `required` field was defaulted* | OAC-SCD-SPEC Section 11.4 and Table 11.4-1 govern. A malformed Assignment is rejected and reports state 2; state 4 reports an accepted document that defaulted something the Definition marked `required`. This is the most consequential of the divergences: a controller implementing the contributed reading would treat a recoverable condition as a hard failure. |
+| SCDA acceptance state 4 | *Written SCDA is malformed and cannot be understood* | *Not a valid configuration; a `required` field was defaulted* | OAC-SCD-SPEC Section 11.4 and Table 11.4-1 govern. A malformed Assignment is rejected and reports state 2; state 4 reports a document that was not rejected but that defaulted something the Definition marked `required`. Neither state permits energization, and this is the most consequential of the divergences: a controller implementing the contributed reading would treat a recoverable condition as a hard failure. |
 | Metadata size sensor | Shown alongside the required records | Marked recommended | OAC-METADATA-SPEC requires only the state sensor on the metadata file. |
 | `FileMaximumSize` | Example sizes, marked as examples | Same examples, with the fixed-length rule stated | For the three fixed-length files the field is the exact transferred size rather than an upper bound. Only the Assignment's is a true maximum. |
 | Entity Association PDR note | Cites DSP0248 for the Linked Entity Association PDR relationship | Cites DSP0251 | PDR definitions moved to DSP0251 at DSP0248 1.4.0. |

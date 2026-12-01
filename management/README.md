@@ -165,10 +165,10 @@ The CID is read **before** the Definition — an upstream management controller 
 acceptance alone does not establish that the configuration is the one the platform intended. Step 6
 is a read, not an inference: the upstream management controller shall not assert `OAC_PWR_EN` on a
 signal edge, a boot counter, or the mere absence of a rejection. Only **Valid Configuration**
-advances the sequence. **Missing Configuration** means the Assignment was accepted but defaulted a
-field the Definition marked `required`, and the slot is not energized on it — the controller
-supplies the field and writes again, which Section 11.6.7 of the SCD specification permits for as
-long as the OAC remains in O3.
+advances the sequence. **Missing Configuration** means no valid configuration is in force: the
+Assignment defaulted a field the Definition marked `required`, so the slot is not energized. The
+controller supplies the field and writes again, which Section 11.6.7 of the SCD specification
+permits for as long as the OAC remains in O3.
 
 The accepted configuration **shall not be stored in non-volatile memory**; a persisted Assignment
 would carry the previous chassis's slot identifier and power level into a new platform while
@@ -245,9 +245,10 @@ Sensor; the state set, the four states, and their values are unchanged.
 Only state 1 advances the sequence. State 2 is terminal — the Assignment was rejected and the
 controller does not retry it unchanged. States 3 and 4 are recoverable: the controller composes a
 new Assignment and writes it again. State 4 is the one most likely to be mishandled, because it is
-the only one that follows an *accepted* Assignment: the OAC would run, but it would run on a default
-for a field the Definition marked `required`, so the slot is not energized until the upstream
-management controller supplies that field.
+the only one that follows an Assignment the OAC did not reject. It is still not a valid
+configuration: the OAC would run, but it would run on a default for a field the Definition marked
+`required`, so the slot is not energized until the upstream management controller supplies that
+field.
 
 ---
 
@@ -261,9 +262,10 @@ configuration. Each exists because removing it breaks that case.
 - **The Assignment is sparse, and omitting an `optional` field is a decision.** Omitting it means
   "use the default," which is a complete and valid outcome, not an oversight.
 - **`response` classifies the value, not the document — but a defaulted `required` field stops the
-  sequence.** The two halves of that sentence bind different parties. The *OAC* still accepts an
-  Assignment that omits a `required` field: validation does not fail, nothing is rejected, the
-  declared default is applied, and the outcome is reported as Missing Configuration. The *upstream
+  sequence.** The two halves of that sentence bind different parties. The *OAC* still does not
+  refuse an Assignment that omits a `required` field: validation does not fail, nothing is rejected,
+  the declared default is applied, and the outcome is reported as Missing Configuration, which is
+  not a valid configuration. The *upstream
   management controller* may not energize the slot on that reading. Acceptance and energization were
   previously the same decision; they are now two, and `required` is the gate on the second.
 - **Marking a field `required` has a cost, and vendors should weigh it.** A `required` field under

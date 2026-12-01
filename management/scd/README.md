@@ -102,7 +102,7 @@ Five rules carry most of the weight:
 
 - **Every field descriptor carries a default.** This is what makes a sparse Assignment safe, and it is not optional.
 - **The Assignment is sparse.** Omission means "use the default," which is a decision, not an oversight.
-- **`response` classifies the value, not the document.** An Assignment that omits a `required` field is still *accepted* — validation is atomic and there is no rejection code for an absent key. What changes is what happens next: the OAC reports State Set 15 state 4, *Missing Configuration*, on its SCDA Acceptance State Sensor, and the upstream management controller shall not energize the slot on that reading. It supplies the field and writes a replacement Assignment while the OAC is still in O3. Because that gate is absolute, marking a field `required` has a real cost, and a vendor field under `pen.<IANA PEN>.` that a generic controller cannot know about should be classified `optional`.
+- **`response` classifies the value, not the document.** An Assignment that omits a `required` field is not *rejected* — validation is atomic and there is no rejection code for an absent key. But neither is it a valid configuration: the OAC reports State Set 15 state 4, *Missing Configuration*, on its SCDA Acceptance State Sensor, and the upstream management controller shall not energize the slot on that reading. It supplies the field and writes a replacement Assignment while the OAC is still in O3. Because that gate is absolute, marking a field `required` has a real cost, and a vendor field under `pen.<IANA PEN>.` that a generic controller cannot know about should be classified `optional`.
 - **Group names are unique within a connector, not across the document.** The binding key is the pair `(cid_connector, cid_group_name)`. Two connectors may both declare a group named `pcie_primary`, and that is conformant.
 - **Contradictory power values are rejected, not reconciled.** `ocp.initial_power_max_w` shall not exceed `ocp.max_power_w`, and `ocp.initial_power_min_w` shall not exceed `ocp.initial_power_max_w`. Either violation is rejection code `0x10`.
 
@@ -150,7 +150,7 @@ python3 tools/validate-scd.py \
     --scda examples/OAC-SCDA-0.9-ExampleC-Slot1-PartialSubdivision.json
 ```
 
-Exit status is `0` for accepted, `1` for rejected, `2` for a tool or input error. `tools/test-validate-scd.py` runs the shipped examples plus a suite of deliberate mutations; see [tools/README.md](tools/README.md).
+Exit status is `0` for accepted, and energizable where an Assignment was supplied, `1` for rejected, `2` for a tool or input error, and `3` for an Assignment that was not rejected but reports State Set 15 state 4 and therefore does not energize the slot. `tools/test-validate-scd.py` runs the shipped examples plus a suite of deliberate mutations; see [tools/README.md](tools/README.md).
 
 ---
 

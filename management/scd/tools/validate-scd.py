@@ -18,14 +18,16 @@ Usage:
 Acceptance is not the same question as energization. Where an Assignment is
 supplied, the tool also reports the SCDA Acceptance State the OAC's sensor
 would carry per Specification Section 11.4. An Assignment that omits a field
-the Definition marks `required` is accepted -- there is no rejection code for
-it -- but it reports state 4, Missing Configuration, and Section 11.1 step 6
-forbids the upstream management controller to assert OAC_PWR_EN on that
-reading.
+the Definition marks `required` is not rejected -- there is no rejection code
+for it -- but it is not a valid configuration either: it reports state 4,
+Missing Configuration, and Section 11.1 step 6 forbids the upstream management
+controller to assert OAC_PWR_EN on that reading.
 
-Exit status is 0 when the documents would be accepted and the slot would be
-energized, 1 when they would be rejected, 2 on a usage or I/O error, and 3
-when the Assignment would be accepted but reports state 4.
+Exit status is 0 when the documents would be accepted and, where an Assignment
+was supplied, the slot would be energized; 1 when they would be rejected, 2 on
+a usage or I/O error, and 3
+when the Assignment would not be rejected but reports state 4, which is not a
+valid configuration and does not energize the slot.
 """
 
 import argparse
