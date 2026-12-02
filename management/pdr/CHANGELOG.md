@@ -8,6 +8,24 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-02 — Tracking SCD revision 6
+
+Follows OAC-SCD-SPEC workstream review revision 6. The reference remains informative; no record, handle, sensor identifier, or field value changes.
+
+### Changed — states 1 and 4 each name both of their conditions
+
+- **Section 9.5, the SCDA Acceptance State Sensor's state 1 row,** read "An Assignment is in force and complete." It now says what complete means: every field **in effect** that the Definition marked `required` carries an assigned value, *and* no field in effect is holding a sentinel value. OAC-SCD-SPEC Section 11.4 now states the second condition as a requirement in its own right, binding an OAC even where the Definition it was given classified a sentinel-defaulted field `optional` contrary to Section 7.6 rule 3. The reference previously left that case to be inferred from the word "complete."
+
+- **The state 4 row is widened to match.** It named only the defaulted-`required`-field route; it now also names the sentinel route and carries the same "in effect" qualifier, so the two rows are complements of one another rather than a widened state and an unwidened one. The row also records that the sentinel route has no recovery path by replacement Assignment: a controller facing a non-conformant Definition has no field to supply and terminates instead of retrying, per OAC-SCD-SPEC Table 11.1-1.
+
+- **"In effect" is OAC-SCD-SPEC Section 7.9's term,** and is used here with that meaning: a field carrying no `applies_when`, or one whose predicate the held configuration satisfies. A field not in effect is not part of the configuration and is counted toward neither state.
+
+- **Section 14's revision history gains a row** recording this revision. The reference carries its own history table; the initial-publication row was the only one until now.
+
+- **Section 13's existing state 4 divergence row is restated, and no new divergence is added.** The contributed material read state 4 as *malformed Assignment*, which was already recorded as a divergence; the row's statement of the correct reading now says "not a valid configuration; a field in effect is unassigned," which covers both routes to the state rather than only the defaulted-`required`-field one. The divergence itself is unchanged — the contributed material addressed neither route — so this is a restatement of what the reference diverges *to*, not a new entry.
+
+---
+
 ## [0.9] — 2026-12-01 — Initial publication
 
 New directory. The reference is **informative** and states no requirement of its own; the three companion specifications govern.

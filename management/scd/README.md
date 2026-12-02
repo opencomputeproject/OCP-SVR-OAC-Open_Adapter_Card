@@ -102,7 +102,7 @@ Five rules carry most of the weight:
 
 - **Every field descriptor carries a default.** This is what makes a sparse Assignment safe, and it is not optional.
 - **The Assignment is sparse.** Omission means "use the default," which is a decision, not an oversight.
-- **`response` classifies the value, not the document.** An Assignment that omits a `required` field is not *rejected* — validation is atomic and there is no rejection code for an absent key. But neither is it a valid configuration: the OAC reports State Set 15 state 4, *Missing Configuration*, on its SCDA Acceptance State Sensor, and the upstream management controller shall not energize the slot on that reading. It supplies the field and writes a replacement Assignment while the OAC is still in O3. Because that gate is absolute, marking a field `required` has a real cost, and a vendor field under `pen.<IANA PEN>.` that a generic controller cannot know about should be classified `optional`.
+- **`response` classifies the value, not the document.** An Assignment that omits a `required` field that is **in effect** is not *rejected* — validation is atomic and there is no rejection code for an absent key. But neither is it a valid configuration: the OAC reports State Set 15 state 4, *Missing Configuration*, on its SCDA Acceptance State Sensor, and the upstream management controller shall not energize the slot on that reading. It supplies the field and writes a replacement Assignment while the OAC is still in O3. Because that gate is absolute, marking a field `required` has a real cost, and a vendor field under `pen.<IANA PEN>.` that a generic controller cannot know about should be classified `optional`.
 - **Group names are unique within a connector, not across the document.** The binding key is the pair `(cid_connector, cid_group_name)`. Two connectors may both declare a group named `pcie_primary`, and that is conformant.
 - **Contradictory power values are rejected, not reconciled.** `ocp.initial_power_max_w` shall not exceed `ocp.max_power_w`, and `ocp.initial_power_min_w` shall not exceed `ocp.initial_power_max_w`. Either violation is rejection code `0x10`.
 
@@ -119,7 +119,7 @@ Five rules carry most of the weight:
 7. Validate with `tools/validate-scd.py`.
 8. Minify. The transferred size limit is 64 KB for a Definition and 64 KB for an Assignment — the same figure, because an Assignment composed against a Definition cannot be larger than it.
 9. Transfer with `DfOpen`/`DfWrite`/`DfClose` while the OAC is in O3.
-10. Read the SCDA Acceptance State Sensor. Assert `OAC_PWR_EN` only on state 1, *Valid Configuration*. On state 4, *Missing Configuration*, supply the omitted `required` fields and return to step 9 — the OAC is still in O3 and will accept a replacement.
+10. Read the SCDA Acceptance State Sensor. Assert `OAC_PWR_EN` only on state 1, *Valid Configuration*. On state 4, *Missing Configuration*, supply the omitted `required` fields in effect and return to step 9 — the OAC is still in O3 and will accept a replacement. Where state 4 is instead caused by a Definition that flagged a sentinel default on a field it classified `optional`, there is nothing to supply: treat the OAC as non-conformant and stop.
 
 To author a Definition rather than an Assignment — that is, if you are building an OAC — start from `templates/OAC-SCDD-TEMPLATE.json` and read `templates/README.md`.
 

@@ -145,7 +145,8 @@ good and the MCTP session is up, but **before `OAC_PWR_EN` is asserted**.
           └─ replaceable while still in O3
   6.  Upstream management controller reads the SCDA Acceptance State Sensor
           └─ Valid Configuration?        proceed to step 7
-          └─ Missing Configuration?      a required field was defaulted. Do not proceed.
+          └─ Missing Configuration?      a required field in effect is unassigned.
+                                         Do not proceed.
                                          Supply it and return to step 4, while still in O3.
           └─ Invalid Configuration?      stop here. The busbar is never energized.
           └─ Not Configured?             nothing has been accepted. Do not proceed.
@@ -166,7 +167,8 @@ acceptance alone does not establish that the configuration is the one the platfo
 is a read, not an inference: the upstream management controller shall not assert `OAC_PWR_EN` on a
 signal edge, a boot counter, or the mere absence of a rejection. Only **Valid Configuration**
 advances the sequence. **Missing Configuration** means no valid configuration is in force: the
-Assignment defaulted a field the Definition marked `required`, so the slot is not energized. The
+Assignment defaulted a field in effect that the Definition marked `required`, so the slot is not
+energized. The
 controller supplies the field and writes again, which Section 11.6.7 of the SCD specification
 permits for as long as the OAC remains in O3.
 
@@ -243,12 +245,18 @@ sequence above reads. Earlier revisions of the SCD specification called it the C
 Sensor; the state set, the four states, and their values are unchanged.
 
 Only state 1 advances the sequence. State 2 is terminal — the Assignment was rejected and the
-controller does not retry it unchanged. States 3 and 4 are recoverable: the controller composes a
-new Assignment and writes it again. State 4 is the one most likely to be mishandled, because it is
-the only one that follows an Assignment the OAC did not reject. It is still not a valid
-configuration: the OAC would run, but it would run on a default for a field the Definition marked
-`required`, so the slot is not energized until the upstream management controller supplies that
-field.
+controller does not retry it unchanged. State 3 is recoverable, and so is state 4 wherever there is
+a field left to supply: the controller composes a new Assignment and writes it again. State 4 is the
+one most likely to be mishandled, because it is the only one that follows an Assignment the OAC did
+not reject. It is still not a valid configuration: the OAC would run, but it would run with a field
+*in effect* left unassigned — either a default standing in for a field the Definition marked
+`required`, or a sentinel value meaning *not assigned* — so the slot is not energized until the
+upstream management controller supplies the value. A field is in effect when it carries no
+`applies_when` or when its predicate is satisfied; one that is not in effect is not part of the
+configuration and is counted toward neither state. Where state 4 is caused not by an omission but by
+a Definition that flagged a sentinel default on a field it classified `optional`, which the SCD
+specification forbids, there is no field for the controller to supply and it treats the OAC as
+non-conformant instead of retrying.
 
 ---
 
@@ -264,8 +272,8 @@ configuration. Each exists because removing it breaks that case.
 - **`response` classifies the value, not the document — but a defaulted `required` field stops the
   sequence.** The two halves of that sentence bind different parties. The *OAC* still does not
   refuse an Assignment that omits a `required` field: validation does not fail, nothing is rejected,
-  the declared default is applied, and the outcome is reported as Missing Configuration, which is
-  not a valid configuration. The *upstream
+  the declared default is applied, and — where the field is in effect — the outcome is reported as
+  Missing Configuration, which is not a valid configuration. The *upstream
   management controller* may not energize the slot on that reading. Acceptance and energization were
   previously the same decision; they are now two, and `required` is the gate on the second.
 - **Marking a field `required` has a cost, and vendors should weigh it.** A `required` field under

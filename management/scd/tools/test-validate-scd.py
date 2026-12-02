@@ -261,6 +261,24 @@ def run_negative(rep):
                     V.validate(scdd, None, None, {}), 0x07)
 
     scdd = copy.deepcopy(scddB)
+    field(scdd, "ocp.slot_id")["response"] = "optional"
+    rep.expect_code("sentinel_default on a field classified optional",
+                    V.validate(scdd, None, None, {}), 0x07)
+
+    scdd = copy.deepcopy(scddB)
+    del field(scdd, "ocp.slot_id")["response"]
+    rep.expect_code("sentinel_default on a field declaring no response",
+                    V.validate(scdd, None, None, {}), 0x07)
+
+    # The rule-3 check is conditioned on the sentinel flag, not on the response
+    # class alone. initial_power_min_w is legitimately optional; flagging it
+    # would mean the check had been widened into every optional field.
+    scdd = copy.deepcopy(scddB)
+    field(scdd, "ocp.initial_power_min_w")["sentinel_default"] = False
+    rep.expect_not_code("an optional field explicitly not sentinel-defaulted",
+                        V.validate(scdd, None, None, {}), 0x07)
+
+    scdd = copy.deepcopy(scddB)
     scdd["oac_scdd"]["fields"].append(copy.deepcopy(field(scdd, "ocp.slot_id")))
     rep.expect_code("the same field id declared twice",
                     V.validate(scdd, None, None, {}), 0x05)
@@ -342,6 +360,47 @@ def run_negative(rep):
     rep.expect_code("applies_when referencing an undeclared field",
                     V.validate(scdd, None, None, {}), 0x04)
 
+    # A governing field may not itself be gated. Without this rule the value a
+    # predicate is evaluated against would depend on a second predicate, which
+    # is the expression language Section 7.9 was written to avoid, and it admits
+    # cycles no evaluation order resolves. The same check catches a field gated
+    # on itself.
+    scdd = copy.deepcopy(scddC)
+    field(scdd, "pen.32473.boot_source")["applies_when"] = {
+        "field": "ocp.slot_id", "equals": 5}
+    rep.expect_code("applies_when naming a field that is itself gated",
+                    V.validate(scdd, None, None, {}), 0x07)
+
+    # The predicate is subject to Section 7.5's prohibition on coercion exactly
+    # as an assigned value is. Left unchecked, Python's == makes True equal 1,
+    # so a boolean predicate against an integer governing field would silently
+    # open or shut the gate and flip the reported acceptance state.
+    scdd = copy.deepcopy(scddC)
+    field(scdd, "pen.32473.stream_image_slot")["applies_when"] = {
+        "field": "ocp.slot_id", "equals": True}
+    rep.expect_code("applies_when.equals of the wrong type for its governing field",
+                    V.validate(scdd, None, None, {}), 0x06)
+
+    # Bounds that are not integers are reported rather than compared; a bare
+    # comparison against a string bound raises instead of reporting.
+    scdd = copy.deepcopy(scddA)
+    field(scdd, "ocp.max_power_w")["min"] = "625"
+    rep.expect_code("a descriptor declaring a non-integer bound",
+                    V.validate(scdd, None, None, {}), 0x06)
+
+    # An empty range. Every assignment is rejected and omission holds the field
+    # at its default forever, so no controller could satisfy the Definition.
+    # The mutation is applied to the sentinel-defaulted field on purpose: on any
+    # other field an inverted range also puts the default outside it, so the
+    # out-of-range-default check fires and this case would prove nothing about
+    # the bounds check itself. A sentinel default is legitimately outside its
+    # range, which leaves the min/max relation as the only remaining defect.
+    scdd = copy.deepcopy(scddA)
+    slot = field(scdd, "ocp.slot_id")
+    slot["min"], slot["max"] = slot["max"], slot["min"]
+    rep.expect_code("a descriptor declaring min above max",
+                    V.validate(scdd, None, None, {}), 0x07)
+
     scdd = copy.deepcopy(scddA)
     scdd["oac_scdd"]["metadata"]["schema_version"] = "0.7"
     rep.expect_code("Definition declaring an unsupported schema_version",
@@ -404,6 +463,41 @@ def run_acceptance_state(rep):
     rep.check("the same field is counted once its predicate is satisfied",
               "pen.32473.stream_image_slot"
               in V.defaulted_required_fields(scdd, scda),
+              "got %s" % V.defaulted_required_fields(scdd, scda))
+
+    # Sentinels under a gate. Be clear about what these can and cannot prove:
+    # `defaulted_required_fields` carries no sentinel logic at all, because
+    # Section 7.6 rule 3 makes "holds a sentinel" and "is a defaulted `required`
+    # field" the same condition, and a Definition that breaks that pairing is
+    # rejected 0x07 before any state is computed. The tool therefore needs no
+    # implementation of the Section 11.4 floor. These cases are non-regression
+    # guards for that reasoning rather than tests of sentinel-specific code:
+    # they fail if anyone later special-cases a sentinel in either direction.
+    scdd = copy.deepcopy(scddC)
+    gated = field(scdd, "pen.32473.stream_image_slot")
+    gated["response"] = "required"
+    gated["default"] = 255
+    gated["sentinel_default"] = True
+
+    # Reachability. Rule 4 forbids the controller to assign the sentinel, so if
+    # a gated sentinel were counted while its predicate is unsatisfied, no
+    # conformant Assignment could ever reach state 1 and the slot could never be
+    # energized. Section 7.9 is what prevents that deadlock: the field is not in
+    # effect, so it is counted toward neither state.
+    rep.expect_accept("a gated sentinel-defaulted required field is conformant",
+                      V.validate(scdd, scdaC, cidC, {}))
+    rep.check("and a conformant Assignment still reaches state 1 under it",
+              V.defaulted_required_fields(scdd, scdaC) == [],
+              "got %s" % V.defaulted_required_fields(scdd, scdaC))
+
+    # The other half. Once the predicate is satisfied the field is in effect and
+    # a held sentinel is exactly what state 4 exists to report; being a sentinel
+    # does not excuse the omission, it is what makes it serious.
+    scda = copy.deepcopy(scdaC)
+    scda["oac_scda"]["assignments"]["pen.32473.boot_source"] = "stream"
+    rep.check("a held sentinel in effect is counted toward state 4",
+              V.defaulted_required_fields(scdd, scda)
+              == ["pen.32473.stream_image_slot"],
               "got %s" % V.defaulted_required_fields(scdd, scda))
 
 

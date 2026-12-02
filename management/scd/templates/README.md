@@ -31,7 +31,7 @@ Both templates carry `$comment` keys for authoring guidance. **Every `$comment` 
 1. Read and evaluate the OAC's **CID** first. If the platform cannot supply `opl_emg_w`, stop — do not power the OAC and do not read its Definition.
 2. Read the OAC's **Definition** and resolve every `cid_binding` against the CID you just evaluated.
 3. Copy `OAC-SCDA-TEMPLATE.json`. Echo `definition_revision` from the Definition if you want the provenance recorded; it is optional and the OAC will not check it.
-4. Add a key for every field the Definition marks `required`, and for any `optional` field you want to set. **Delete every other line.** Omitted `optional` fields take their declared defaults, which is a normal outcome. An omitted `required` field is also defaulted rather than refused — but it does not produce a valid configuration: the OAC reports State Set 15 state 4, Missing Configuration, and the upstream management controller shall not assert `OAC_PWR_EN` on that reading. If the declared default of a `required` field is what you want, assign that value explicitly rather than omitting the key.
+4. Add a key for every field the Definition marks `required`, and for any `optional` field you want to set. **Delete every other line.** Omitted `optional` fields take their declared defaults, which is a normal outcome. An omitted `required` field that is in effect is also defaulted rather than refused — but it does not produce a valid configuration: the OAC reports State Set 15 state 4, Missing Configuration, and the upstream management controller shall not assert `OAC_PWR_EN` on that reading. If the declared default of a `required` field is what you want, assign that value explicitly rather than omitting the key.
 5. **Omit any `optional` field you do not recognize.** A vendor field you have never heard of self-handles; the OAC applies its default. A `required` field you do not recognize is a different problem: omitting it stops the sequence at step 6, so resolve it from platform policy if you can, and otherwise write the Assignment anyway and let the sensor name the field rather than guessing at it.
 6. Do not assign a sentinel value, and do not use `null` anywhere.
 7. Reconcile the power fields before you transfer. `ocp.initial_power_max_w` shall not exceed `ocp.max_power_w`, and `ocp.initial_power_min_w` shall not exceed `ocp.initial_power_max_w`. The OAC rejects a contradictory pair with code `0x10` rather than reducing one of the values to fit; a field you omit is compared at the default it falls back to.
@@ -66,16 +66,16 @@ Both templates carry `$comment` keys for authoring guidance. **Every `$comment` 
 | `id` | Prefixed `ocp.` or `pen.<PEN>.`; lowercase snake_case segments; unique within the document; max 128 characters |
 | `display_name` | String, 1–64 characters |
 | `type` | One of `integer`, `boolean`, `enumeration`. There is no text type — a value the OAC cannot validate is a value it cannot act on |
-| `response` | `required` or `optional`. The class describes the value, not the document: the OAC never rejects an Assignment over an absent key. It is a gate on energization, not on acceptance — a defaulted `required` field is reported as State Set 15 state 4 and the slot is not powered. Classify a `pen.` field `required` only where a controller can be expected to know the value |
+| `response` | `required` or `optional`. The class describes the value, not the document: the OAC never rejects an Assignment over an absent key. It is a gate on energization, not on acceptance — a defaulted `required` field that is in effect is reported as State Set 15 state 4 and the slot is not powered. Classify a `pen.` field `required` only where a controller can be expected to know the value |
 | `default` | Mandatory on every descriptor. Inside `[min, max]` unless `sentinel_default` is true |
-| `sentinel_default` | Boolean. When true, `default` must lie **outside** `[min, max]` |
-| `min` / `max` | Integer fields only. Supply both or neither |
+| `sentinel_default` | Boolean. When true, `default` must lie **outside** `[min, max]`, and `response` must be `required` — a sentinel means *not assigned*, so omitting the field is never costless |
+| `min` / `max` | Integer fields only. Supply both or neither, and `min` must not exceed `max` — an empty range can never be assigned |
 | `values` | Enumeration fields only. Each element carries `value` and `description`; `value` unique within the array |
 | `cid_binding.cid_object` | `protocol_group` or `power.primary` |
 | `cid_binding.cid_connector` | Required for `protocol_group`, forbidden for `power.primary`. Canonical CID casing, e.g. `CONN0` |
 | `cid_binding.cid_group_name` | Required for `protocol_group`, forbidden for `power.primary`. Unique within its connector only |
 | `cid_binding.constraint` | Required for `power.primary`, forbidden for `protocol_group`. Currently only `opl_range` |
-| `applies_when` | `field` must name a descriptor in the same Definition. Single-field equality only |
+| `applies_when` | `field` must name a descriptor in the same Definition, and that descriptor must not itself carry `applies_when`. `equals` must be of the governing field's declared type — no coercion, so `true` never matches the integer `1`. Single-field equality only |
 
 Machine-readable constraints must not be restated in `description` prose — a descriptor whose prose contradicts its own `min`, `max`, or `values` is defective, and not duplicating them removes the possibility.
 

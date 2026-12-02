@@ -160,6 +160,23 @@ def _is_int(v):
     return isinstance(v, int) and not isinstance(v, bool)
 
 
+def _type_matches(ftype, value):
+    """Whether a JSON value conforms to a declared field type, strictly.
+
+    Section 7.5 permits no coercion. The bool/int distinction is the one that
+    matters in Python, where True == 1 is true and isinstance(True, int) is
+    also true, so a naive comparison treats a boolean predicate and an integer
+    configuration value as equal.
+    """
+    if ftype == "integer":
+        return _is_int(value)
+    if ftype == "boolean":
+        return isinstance(value, bool)
+    if ftype == "enumeration":
+        return isinstance(value, str)
+    return True
+
+
 def _dup_key_hook(pairs):
     """object_pairs_hook that records duplicate keys instead of silently
     dropping them -- ECMA-404 leaves duplicate resolution undefined, so the
@@ -285,6 +302,21 @@ def check_descriptor(d, i, f, declared_ids):
     if ftype != "integer" and (has_min or has_max):
         f.add(0x06, "TYPE_MISMATCH",
               "%s declares min/max but is not an integer field" % where)
+    # Bounds that are not themselves integers are reported here rather than left
+    # to the range comparisons below, which would raise on a str/int comparison.
+    bounds_ok = True
+    for key in ("min", "max"):
+        if key in d and not _is_int(d.get(key)):
+            bounds_ok = False
+            f.add(0x06, "TYPE_MISMATCH",
+                  "%s declares %s as %r, which is not an integer"
+                  % (where, key, d.get(key)))
+    if (ftype == "integer" and has_min and has_max and bounds_ok
+            and d["min"] > d["max"]):
+        f.add(0x07, "OUT_OF_RANGE",
+              "%s declares min %r above max %r; the range is empty, so no value "
+              "could ever be assigned and the field would hold its default "
+              "permanently" % (where, d["min"], d["max"]))
     if "max_length" in d:
         f.add(0x06, "TYPE_MISMATCH",
               "%s declares max_length, which was retired in this revision together "
@@ -296,11 +328,18 @@ def check_descriptor(d, i, f, declared_ids):
         f.add(0x06, "TYPE_MISMATCH", "%s sentinel_default must be a boolean" % where)
         sentinel = bool(sentinel)
 
+    if sentinel and d.get("response") != "required":
+        f.add(0x07, "OUT_OF_RANGE",
+              "%s is flagged sentinel_default but its response is %r; a "
+              "sentinel means 'not assigned', so omitting the field cannot be "
+              "costless and the descriptor shall declare response 'required'. "
+              "See Specification Section 7.6 rule 3" % (where, d.get("response")))
+
     if ftype == "integer":
         if "default" in d and not _is_int(default):
             f.add(0x06, "TYPE_MISMATCH",
                   "%s is an integer field but its default is %r" % (where, default))
-        elif has_min and has_max and _is_int(default):
+        elif has_min and has_max and bounds_ok and _is_int(default):
             inside = d["min"] <= default <= d["max"]
             if sentinel and inside:
                 f.add(0x07, "OUT_OF_RANGE",
@@ -475,10 +514,32 @@ def check_scdd(scdd, f):
 
     for fid, d in declared.items():
         aw = d.get("applies_when")
-        if isinstance(aw, dict) and aw.get("field") not in declared:
+        if not isinstance(aw, dict):
+            continue
+        governing = aw.get("field")
+        if governing not in declared:
             f.add(0x04, "UNKNOWN_FIELD_ID",
                   "field %s has applies_when.field %r, which is not declared in this "
-                  "Definition" % (fid, aw.get("field")))
+                  "Definition" % (fid, governing))
+        elif "applies_when" in declared[governing]:
+            f.add(0x07, "OUT_OF_RANGE",
+                  "field %s is gated on %s, which is itself gated; a governing field "
+                  "shall not carry applies_when, because the predicate is evaluated "
+                  "against the value the OAC holds and a chain makes that value depend "
+                  "on a second predicate. See Specification Section 7.9"
+                  % (fid, governing))
+        elif "equals" in aw and not _type_matches(
+                declared[governing].get("type"), aw["equals"]):
+            # Section 7.5 forbids type coercion, and Table 7.9-1 extends that to
+            # the predicate. Without this the comparison below is a bare Python
+            # `==`, under which True equals 1 and False equals 0, so a boolean
+            # predicate against an integer governing field would silently open
+            # or shut the gate and flip the reported acceptance state.
+            f.add(0x06, "TYPE_MISMATCH",
+                  "field %s declares applies_when.equals as %r, but its governing "
+                  "field %s is of type %r; the predicate shall be of the governing "
+                  "field's declared type. See Specification Section 7.9"
+                  % (fid, aw["equals"], governing, declared[governing].get("type")))
 
     for key in ("__duplicate_keys__",):
         if key in scdd.get("metadata", {}) or key in scdd:
@@ -741,7 +802,11 @@ def defaulted_required_fields(scdd_doc, scda_doc):
         if isinstance(aw, dict) and "field" in aw and "equals" in aw:
             governing = aw["field"]
             in_force = assignments.get(governing, _declared_default(scdd, governing))
-            if in_force != aw["equals"]:
+            # Strict comparison: a bare == would make True equal 1 and False
+            # equal 0, opening or shutting the gate on a type mismatch that
+            # Section 7.5 forbids. check_descriptor reports the mismatch; here
+            # the predicate simply does not match, so the field is not in effect.
+            if type(in_force) is not type(aw["equals"]) or in_force != aw["equals"]:
                 continue
         missing.append(fid)
     return missing

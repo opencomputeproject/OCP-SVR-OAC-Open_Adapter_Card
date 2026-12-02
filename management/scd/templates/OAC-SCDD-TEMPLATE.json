@@ -10,7 +10,7 @@
     },
     "fields": [
       {
-        "$comment": "INTEGER FIELD WITH A SENTINEL DEFAULT. Use this shape when there is no value the OAC could correctly choose. The default sits deliberately OUTSIDE [min, max] and means 'not assigned'; sentinel_default: true marks it so a validator can tell a deliberate out-of-range default from a typo. A controller must never assign the sentinel value, and an OAC holding it must report the property as unknown rather than substituting a plausible value. ocp.slot_id is the canonical case -- see Specification Section 10.1.",
+        "$comment": "INTEGER FIELD WITH A SENTINEL DEFAULT. Use this shape when there is no value the OAC could correctly choose. The default sits deliberately OUTSIDE [min, max] and means 'not assigned'; sentinel_default: true marks it so a validator can tell a deliberate out-of-range default from a typo. A controller must never assign the sentinel value, and an OAC holding it must report the property as unknown rather than substituting a plausible value. A sentinel-defaulted field must be classified response: required -- a sentinel means 'not assigned', so omitting the field is never costless, and Specification Section 7.6 rule 3 makes the pairing mandatory. ocp.slot_id is the canonical case -- see Specification Section 10.1.",
         "id": "ocp.slot_id",
         "display_name": "Slot Identifier",
         "description": "Logical slot identifier of the position this OAC occupies.",
@@ -101,7 +101,7 @@
         ]
       },
       {
-        "$comment": "OPTIONAL GATING. Add applies_when to any descriptor above to declare that it is relevant only when another declared field holds a particular value. It is deliberately a single-field equality test and not an expression language; if a real case cannot be expressed with it, raise it with the OCP OAC workstream rather than generalizing. OAC-side validation remains the backstop for anything the Definition cannot express. This stub descriptor is illustrative -- DELETE it. See Specification Sections 7.9 and 11.3.3.",
+        "$comment": "OPTIONAL GATING. Add applies_when to any descriptor above to declare that it is relevant only when another declared field holds a particular value. It is deliberately a single-field equality test and not an expression language; if a real case cannot be expressed with it, raise it with the OCP OAC workstream rather than generalizing. The governing field named here must not itself carry applies_when -- a chain would make the predicate depend on a second predicate, and Section 7.9 forbids it. OAC-side validation remains the backstop for anything the Definition cannot express. This stub descriptor is illustrative -- DELETE it. See Specification Sections 7.9 and 11.3.3.",
         "id": "pen.<IANA PEN>.<dependent_field>",
         "display_name": "<short human label>",
         "description": "<human-facing explanation>",
