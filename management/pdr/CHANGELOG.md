@@ -8,6 +8,20 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-02 — Tracking SCD revision 7
+
+Follows OAC-SCD-SPEC workstream review revision 7, which withdrew rejection reporting from that specification in its entirety. The reference remains informative; no record, handle, sensor identifier, or field value changes, and no PDR in this reference ever carried a rejection code.
+
+### Changed — the oversize-Assignment note drops its code citation
+
+- **Section 9.4, the SCD Assignment Device File State Sensor PDR,** explained why states 4 and 5 — *Wrapped* and *Truncated* — cannot arise by saying that an oversize Assignment is "rejected outright with a rejection code." OAC-SCD-SPEC no longer defines a rejection code, so the note now states the outcome alone: an oversize Assignment is rejected outright, and is neither wrapped nor truncated. The prohibition on reporting states 4 and 5 is unchanged, as is its grounding in OAC-SCD-SPEC Table 8.1-1.
+
+- **Section 9.5's prose on how state 4 is misread** said that a malformed Assignment "is rejected with a code and reports state 2." The code reference is struck; the sentence states the rejection and the state, which is what distinguishes state 2 from state 4 and is all the reference needed it to say.
+
+- **Those two passages were the only citations of the withdrawn section.** The SCDA Acceptance State Sensor of Section 9.5 is otherwise unaffected and is now the only acceptance or rejection status mechanism OAC-SCD-SPEC defines; what it reports, and the four State Set 15 states it reports in, are unchanged. The renumbering of OAC-SCD-SPEC Section 11.6 to 11.5 touches no citation here: the only Section 11 references this reference carries are to Section 11.4 and Table 11.1-1, both of which keep their numbers.
+
+---
+
 ## [0.9] — 2026-12-02 — Tracking SCD revision 6
 
 Follows OAC-SCD-SPEC workstream review revision 6. The reference remains informative; no record, handle, sensor identifier, or field value changes.

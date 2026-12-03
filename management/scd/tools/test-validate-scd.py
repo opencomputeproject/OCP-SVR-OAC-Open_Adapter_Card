@@ -6,14 +6,20 @@ Three parts. The positive part asserts that every published example in
 examples/ is accepted -- a validator that rejects the reference material is
 wrong about the specification, not about the material. The negative part
 mutates those examples in memory, one defect at a time, and asserts the
-expected rejection code comes back. A validator that accepts everything is
+expected finding code comes back. A validator that accepts everything is
 worth nothing, so the negative part is the load-bearing one.
 
+The codes asserted below are validate-scd.py's own diagnostic vocabulary, not
+the specification's. The specification carried a rejection code table until the
+workstream withdrew it at revision 7 and left rejection reporting to the OAC
+vendor; see validate-scd.py's module docstring. A failing assertion here means
+the tool changed behavior, never that an OAC would report differently.
+
 The third part covers the gap the first two cannot reach: an Assignment that
-omits a field the Definition marks `required` is *not rejected*, so no
-rejection code reports it, and it is nonetheless not a valid configuration and
+omits a field the Definition marks `required` is *not rejected*, so no finding
+reports it, and it is nonetheless not a valid configuration and
 not one the upstream management controller may energize the slot on. Those cases assert the SCDA
-Acceptance State of Specification Section 11.4 rather than a rejection code.
+Acceptance State of Specification Section 11.4 rather than a finding code.
 
 The case that matters most is NAME_REUSE_OK. Protocol group names are unique
 within a connector, not across the document, so Example C declares a group
@@ -194,9 +200,8 @@ def run_negative(rep):
     rep.expect_code("subdivision mode not in the enumeration",
                     V.validate(scddB, scda, cidB, {}), 0x09)
 
-    # The echo is informational. A differing value is not a rejection and
-    # 0x0D is retired to Reserved, so this case exists to fail loudly if the
-    # comparison is ever reintroduced.
+    # The echo is informational and a differing value is not a rejection, so
+    # this case exists to fail loudly if the comparison is ever reintroduced.
     scda = copy.deepcopy(scdaB)
     scda["oac_scda"]["metadata"]["definition_revision"] = 99
     rep.expect_accept("ECHO_NOT_CHECKED: a differing definition_revision accepted",
@@ -410,7 +415,7 @@ def run_negative(rep):
 def run_acceptance_state(rep):
     """Third half: the absence of a rejection is not a valid configuration.
 
-    Rejection codes cover what an OAC refuses. These cases cover what it does
+    Finding codes cover what an OAC refuses. These cases cover what it does
     not refuse and still reports as State Set 15 state 4 -- the condition on
     which Section 11.1 step 6 forbids the controller to assert OAC_PWR_EN.
     Nothing here is a rejection, so run_negative cannot reach it.

@@ -169,7 +169,7 @@ signal edge, a boot counter, or the mere absence of a rejection. Only **Valid Co
 advances the sequence. **Missing Configuration** means no valid configuration is in force: the
 Assignment defaulted a field in effect that the Definition marked `required`, so the slot is not
 energized. The
-controller supplies the field and writes again, which Section 11.6.7 of the SCD specification
+controller supplies the field and writes again, which Section 11.5.7 of the SCD specification
 permits for as long as the OAC remains in O3.
 
 The accepted configuration **shall not be stored in non-volatile memory**; a persisted Assignment
@@ -291,7 +291,8 @@ configuration. Each exists because removing it breaks that case.
   here is over-enforcement.
 - **Contradictory power values are rejected, not reconciled.** `ocp.initial_power_max_w` shall
   not exceed `ocp.max_power_w`, and `ocp.initial_power_min_w` shall not exceed
-  `ocp.initial_power_max_w`. Either violation is rejection code `0x10`. A controller that has
+  `ocp.initial_power_max_w`. Either violation is a cross-field failure under SCD Section 11.3.1
+  and the OAC rejects the whole document. A controller that has
   composed a set point above the budget it declared in the same document has made an error, and
   absorbing it silently would leave that controller believing something false.
 - **Controllers carry built-in knowledge of ratified connector profiles.** A CID may reference a

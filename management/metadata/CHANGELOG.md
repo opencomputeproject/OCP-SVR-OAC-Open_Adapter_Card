@@ -8,6 +8,20 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-02 — Workstream review revision 5
+
+In-place revision of the v0.9 document. **Not breaking in any respect.** One sentence changes, and it describes a neighbouring specification rather than this one. The metadata file's content, schema, template, examples, and validator are untouched.
+
+### Changed — a comparison to the SCD drops a withdrawn code name
+
+- **Section 5.2's explanation of why `schema_version` is tolerant here and strict in the SCD** said that an unsupported SCD version "is answered `UNSUPPORTED_SCHEMA_VERSION`." OAC-SCD-SPEC withdrew rejection reporting at its workstream review revision 7 and no longer defines that code or any other; naming one here would have left this specification citing a vocabulary that no longer exists. The sentence now says that a document declaring a `schema_version` the OAC does not support is rejected outright, with no tolerance for a differing minor component. That is the behaviour the contrast turns on, it is unchanged, and it is what OAC-SCD-SPEC Section 11.3.1 check 2 actually requires — the former wording named a set, `{"0.9"}`, that is a constant in that specification's validator rather than anything the specification itself declares.
+
+- **`README.md`'s version-compatibility note carried the same defect** and is corrected on the same terms. It named the validator constant `SCHEMA_VERSIONS` directly; it now describes the behaviour.
+
+- **Nothing about this file's own version rule changes.** A controller still accepts a metadata document whose `major` component it implements, ignores roles it does not recognize, and rejects a document whose `major` component it does not implement.
+
+---
+
 ## [0.9] — 2026-12-01 — Workstream review revision 4
 
 In-place revision of the v0.9 document. **Not breaking for the document; breaking for an implementation.** The metadata file's content, schema, template, examples, and validator are untouched, and a document conformant to revision 3 is conformant to this one. What changes is how the file is published and retrieved, which is a firmware change rather than a document change.

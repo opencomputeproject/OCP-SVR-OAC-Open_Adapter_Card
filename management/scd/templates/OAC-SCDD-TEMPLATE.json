@@ -38,7 +38,7 @@
         }
       },
       {
-        "$comment": "INITIAL POWER MAXIMUM. The upper power set point the OAC starts from; it seeds the PLDM power maximum effecter at the point the OAC enters Operational State O5 and is modifiable at runtime thereafter. min MUST equal the CID power.primary.opl_set_min_w and max MUST equal power.primary.opl_max_w; the default MUST lie inside that range. The CID declares no separate OPL-SET ceiling. The assigned value MUST NOT exceed ocp.max_power_w -- the OAC rejects a contradictory pair with code 0x10 rather than clamping. Delete this whole descriptor if the OAC does not support a settable power band. See Specification Section 10.3.",
+        "$comment": "INITIAL POWER MAXIMUM. The upper power set point the OAC starts from; it seeds the PLDM power maximum effecter at the point the OAC enters Operational State O5 and is modifiable at runtime thereafter. min MUST equal the CID power.primary.opl_set_min_w and max MUST equal power.primary.opl_max_w; the default MUST lie inside that range. The CID declares no separate OPL-SET ceiling. The assigned value MUST NOT exceed ocp.max_power_w -- the OAC rejects a contradictory pair rather than clamping. Delete this whole descriptor if the OAC does not support a settable power band. See Specification Section 10.3.",
         "id": "ocp.initial_power_max_w",
         "display_name": "Initial Power Maximum",
         "description": "Upper power set point applied when the OAC enters Operational State O5.",

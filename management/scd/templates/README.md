@@ -34,7 +34,7 @@ Both templates carry `$comment` keys for authoring guidance. **Every `$comment` 
 4. Add a key for every field the Definition marks `required`, and for any `optional` field you want to set. **Delete every other line.** Omitted `optional` fields take their declared defaults, which is a normal outcome. An omitted `required` field that is in effect is also defaulted rather than refused — but it does not produce a valid configuration: the OAC reports State Set 15 state 4, Missing Configuration, and the upstream management controller shall not assert `OAC_PWR_EN` on that reading. If the declared default of a `required` field is what you want, assign that value explicitly rather than omitting the key.
 5. **Omit any `optional` field you do not recognize.** A vendor field you have never heard of self-handles; the OAC applies its default. A `required` field you do not recognize is a different problem: omitting it stops the sequence at step 6, so resolve it from platform policy if you can, and otherwise write the Assignment anyway and let the sensor name the field rather than guessing at it.
 6. Do not assign a sentinel value, and do not use `null` anywhere.
-7. Reconcile the power fields before you transfer. `ocp.initial_power_max_w` shall not exceed `ocp.max_power_w`, and `ocp.initial_power_min_w` shall not exceed `ocp.initial_power_max_w`. The OAC rejects a contradictory pair with code `0x10` rather than reducing one of the values to fit; a field you omit is compared at the default it falls back to.
+7. Reconcile the power fields before you transfer. `ocp.initial_power_max_w` shall not exceed `ocp.max_power_w`, and `ocp.initial_power_min_w` shall not exceed `ocp.initial_power_max_w`. The OAC rejects a contradictory pair rather than reducing one of the values to fit; a field you omit is compared at the default it falls back to.
 8. Delete every `$comment`, validate, minify, and transfer with `DfOpen` / `DfWrite` / `DfClose` while the OAC is in O3, before `OAC_PWR_EN` is asserted.
 
 ## Schema Structure
@@ -79,13 +79,13 @@ Both templates carry `$comment` keys for authoring guidance. **Every `$comment` 
 
 Machine-readable constraints must not be restated in `description` prose — a descriptor whose prose contradicts its own `min`, `max`, or `values` is defective, and not duplicating them removes the possibility.
 
-A `null` value is not the same as an absent field. Supplying `null` anywhere is a rejection (`0x0B`); omit the field instead.
+A `null` value is not the same as an absent field. Supplying `null` anywhere is a rejection; omit the field instead.
 
 ## Two Traps Worth Naming
 
 **Group names are unique per connector, not per document.** Two connectors may each declare a group named `pcie_primary`, and a conformant validator must accept that. The expected implementation error here is over-enforcement — a validator carried forward from a document-wide-uniqueness draft will reject conformant CIDs. Test it explicitly.
 
-**Never persist an Assignment to flash or EEPROM.** It looks like robustness. What it actually does is prevent the OAC from ever re-arming, so an OAC moved to a different chassis comes up carrying the previous platform's slot identifier, subdivision, and *initial power level* while reporting itself as `latched`. See Specification Section 11.6.4.
+**Never persist an Assignment to flash or EEPROM.** It looks like robustness. What it actually does is prevent the OAC from ever re-arming, so an OAC moved to a different chassis comes up carrying the previous platform's slot identifier, subdivision, and *initial power level* while reporting itself as `latched`. See Specification Section 11.5.4.
 
 ## CID Dependency
 

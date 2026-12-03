@@ -4,7 +4,15 @@ OAC SCD validator.
 
 Validates an SCD Definition and, optionally, an SCD Assignment composed
 against it, applying the checks of OAC-SCD-Specification-v0.9 Sections 7, 9
-and 11 and reporting the rejection codes of Table 11.5-1.
+and 11.
+
+The numeric codes this tool prints are its own diagnostic vocabulary and are
+not a citation of the specification. They were the specification's rejection
+code table until the workstream withdrew it at revision 7; it now defines
+no rejection reporting at all and leaves it to the OAC vendor, per Section
+11.3.4. The codes were kept here because a diagnostic tool needs a stable way
+to name a finding and the self-test suite asserts on them. Read a code as "this
+tool's name for this defect," never as "what a conformant OAC reports."
 
 A Definition may be checked on its own. Supplying --cid additionally resolves
 every cid_binding against the OAC's Connector Interface Definition, and
@@ -18,8 +26,8 @@ Usage:
 Acceptance is not the same question as energization. Where an Assignment is
 supplied, the tool also reports the SCDA Acceptance State the OAC's sensor
 would carry per Specification Section 11.4. An Assignment that omits a field
-the Definition marks `required` is not rejected -- there is no rejection code
-for it -- but it is not a valid configuration either: it reports state 4,
+the Definition marks `required` is not rejected -- an absent key is not a
+validation failure -- but it is not a valid configuration either: it reports state 4,
 Missing Configuration, and Section 11.1 step 6 forbids the upstream management
 controller to assert OAC_PWR_EN on that reading.
 
@@ -657,8 +665,8 @@ def check_scda(scda, declared, scdd, f):
                       "metadata.definition_revision is %r; the field is optional, but "
                       "where it is declared it is an integer >= 1" % (got,))
         # Deliberately no comparison against the Definition. The echo is
-        # informational per Specification Section 6.4, a mismatch is not a
-        # rejection, and code 0x0D is retired to Reserved.
+        # informational per Specification Section 6.4 and a mismatch is not a
+        # rejection, so this tool emits no finding for one.
         for key in sorted(set(md) - SCDA_METADATA_KEYS - {"__duplicate_keys__"}):
             f.add(0x04, "UNKNOWN_FIELD_ID",
                   "metadata.%s is not a key Specification Table 9.2-1 defines" % key)
