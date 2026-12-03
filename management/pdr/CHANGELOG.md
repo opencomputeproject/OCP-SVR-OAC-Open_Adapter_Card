@@ -8,6 +8,20 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-03 — Tracking SCD revision 8
+
+Follows OAC-SCD-SPEC workstream review revision 8, which restated what State Set 15 state 3 means and qualified when an OAC reports it. The reference remains informative; no record, handle, sensor identifier, or field value changes, and no PDR gains or loses a state.
+
+### Changed — the state 3 row says what the state actually covers
+
+- **Section 9.5, the SCDA Acceptance State Sensor's state 3 row,** read "No Assignment has been written. The post-reset default." Both halves were too narrow. State 3 also covers the case where an Assignment *has* been written and the OAC has not finished validating it — the sensor does not distinguish the two, which is the point of OAC-SCD-SPEC Table 11.1-1's disposition for the state — and the post-reset default now carries one exception: a management controller that restores a valid shadow record under OAC-SCD-SPEC Section 11.5.5 reports the state of the configuration it restored rather than state 3. The row states both.
+
+- **This is an alignment, not a change of rule.** OAC-SCD-SPEC governs the sensor and already required state 3 from management controller reset onward; revision 8 qualified that requirement and this reference follows. An implementation that was correct against revision 7 and did not implement the recommended shadow record of OAC-SCD-SPEC Section 11.5.3 is unaffected.
+
+- **No divergence is added.** Section 13's divergence table is unchanged; the contributed material's reading of state 3 was not at issue.
+
+---
+
 ## [0.9] — 2026-12-02 — Tracking SCD revision 7
 
 Follows OAC-SCD-SPEC workstream review revision 7, which withdrew rejection reporting from that specification in its entirety. The reference remains informative; no record, handle, sensor identifier, or field value changes, and no PDR in this reference ever carried a rejection code.

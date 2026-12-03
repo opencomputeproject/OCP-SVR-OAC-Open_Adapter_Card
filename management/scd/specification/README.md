@@ -16,7 +16,7 @@
 
 This specification defines the Slot Configuration Data exchanged between an OAC and its upstream management controller: what slot the OAC occupies, how each subdividable protocol group should be partitioned, and what power envelope the OAC should operate within.
 
-The SCD is the counterpart to the CID. The CID answers a single question — may this OAC be powered at all — and the SCD answers everything after that.
+The SCD is the counterpart to the CID. The CID settles whether the platform and the OAC are electrically and mechanically compatible, and the SCD settles everything after that. Compatibility is a precondition of energizing the slot and not by itself a licence to do so: the SCDA Acceptance State Sensor shall also report a valid configuration before `OAC_PWR_EN` is asserted. Both gates shall pass.
 
 SCD is two documents. The **SCD Definition** is published by the OAC as a PLDM file and declares every field the OAC will accept, complete with type, bounds, response class, and a mandatory default. The **SCD Assignment** is written back by the controller as a sparse PLDM file keyed by field identifier. The OAC describes its own configurable surface rather than leaving the controller to infer it from the CID, which is what makes a generic controller and an unfamiliar OAC able to interoperate: an unrecognized field is omitted, and its default still fully determines behavior.
 
@@ -36,7 +36,7 @@ Both documents are transferred using PLDM for File Transfer (DSP0242) over MCTP 
 | 8. SCD Assignment as a PLDM File | DSP0242 alignment, `FileName` `OAC_SCDA.json`, volatile-only retention bounded by +12V Aux, `DfOpen` / `DfWrite` / `DfClose` sequence, one write session delimiting one complete Assignment |
 | 9. SCD Assignment Document Structure | `metadata` and `assignments`; sparseness, the informational revision echo, prohibition on nulls and sentinels |
 | 10. OCP-Defined Field Registry | The `ocp.` namespace, the `pen.` vendor namespace, the five registry fields, and subdivision identifier construction |
-| 11. Delivery, Validation, and Acceptance | Transfer sequence, OAC validation checks, atomic application, rejection reporting as a vendor matter, the SCDA Acceptance State Sensor and what each of its four states means, latch and replacement, re-apply versus re-negotiate, cache survival |
+| 11. Delivery, Validation, and Acceptance | Transfer sequence, OAC validation checks, atomic application, rejection reporting as a vendor matter, the SCDA Acceptance State Sensor and what each of its four states means, the disposition of each state at step 6 and the bound on retrying it, latch and replacement, re-apply versus re-negotiate, cache survival |
 | 12. Runtime Power Control | Post-latch power changes via PLDM effecters per DSP0248 |
 | 13. Size Limits | 64 KB for both documents, measured on the minified form as transferred |
 | 14. Compliance | OAC and controller compliance requirement tables |
@@ -64,6 +64,8 @@ Items left open for OCP OAC workstream resolution are flagged in place as **Work
 | Duplicate keys | Rejected rather than resolved. ECMA-404 leaves duplicate-key resolution undefined, so first-wins and last-wins are both wrong answers |
 | Nulls | Rejected. Absence and `null` are not equivalent |
 | Application | Validation and application are atomic — accepted whole or rejected whole, never partially |
+| Default acceptance state | State Set 15 state 3, Not Configured, is the sensor's default. An OAC reports it from management controller reset onward and until an Assignment has been accepted or rejected, so the state covers both "nothing written yet" and "written, still validating" and does not distinguish them. It is the condition Section 11.5.1 names `unassigned`. One reset is exempt: a management controller that restores a valid shadow record under Section 11.5.5 reports the state of the configuration it restored and not state 3 |
+| Bounded retry | Where Table 11.1-1 directs a retry — the state 3 re-read and recompose, and the recoverable state 4 rewrite — the retry is the correct action and is also a loop, so the upstream management controller shall bound it with an attempt limit, a sequence timeout, or both, and on exhausting the bound shall terminate without asserting `OAC_PWR_EN`. The specification fixes no value, because it depends on the platform's boot budget. The two terminal dispositions, state 2 and the state 4 route taken when the Definition violated rule 3 of Section 7.6, are not retries and shall not be converted into one |
 | Timing | Written and accepted in O3, before `OAC_PWR_EN`. Replaceable while still in O3; latched on O3 → O4 |
 | Cache persistence | The accepted configuration **shall not** be stored in non-volatile memory |
 | Size | 64 KB for both documents, measured as transferred. An Assignment composed against a Definition cannot exceed it |

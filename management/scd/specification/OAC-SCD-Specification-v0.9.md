@@ -76,7 +76,7 @@ The following are outside the scope of this specification:
 
 - The content and structure of the CID (governed by OAC-CID-SPEC)
 - The algorithm by which an upstream management controller chooses values (implementation-defined; see Annex B for informative guidance)
-- The platform's determination of whether it can power the OAC at all, which is made from the CID alone before any SCD exchange occurs (governed by OAC-CID-SPEC)
+- The platform's determination of whether it and the OAC are electrically and mechanically compatible, which is made from the CID alone and before any SCD exchange occurs (governed by OAC-CID-SPEC). That determination is a precondition of powering the OAC and is not by itself sufficient; Section 5.1 states the second condition, which this specification does govern, and relates the two
 - Runtime power management after the OAC reaches Operational State O5, which is performed using the PLDM effecters described in Section 12
 - OAC telemetry, sensor definitions, and reporting, other than the SCDA Acceptance State Sensor of Section 11.4 and the file sensors of Sections 6.3 and 8.1
 - The reporting of a rejection, and any vocabulary in which a cause might be named. Section 11.3 requires an OAC to reject a non-conforming Assignment; how it reports having done so is defined by the OAC vendor. See Section 11.3.4
@@ -243,7 +243,7 @@ The platform environment an OAC needs falls into three kinds, and the OCP-define
 
 **The conditions the slot provides.** The sustained power the platform can supply to this position is the case this specification defines, in Section 10.2. It is a property of the chassis and its budget rather than of the OAC, so it cannot be expressed in the CID at all; an OAC without it knows only what it is rated to draw and never what it is permitted to draw here. The same class would admit thermal and airflow conditions should the workstream define them.
 
-**The operational configuration the platform selects.** Where an OAC can be set up in more than one way, SCD is how the platform chooses. Link subdivision is the case defined here, in Section 10.5: a sixteen-lane PCIe group may serve one host as a single wide link or two hosts as a pair of narrower ones, and which of those the OAC is to present depends entirely on the baseboard it is installed in. The initial power set points of Sections 10.3 and 10.4 are of the same kind.
+**The operational configuration the platform selects.** Where an OAC can be set up in more than one way, SCD is how the platform chooses. Link subdivision is one such case, defined in Section 10.5: a sixteen-lane PCIe group may serve one host as a single wide link or two hosts as a pair of narrower ones, and which of those the OAC is to present depends entirely on the baseboard it is installed in. The initial power set points of Sections 10.3 and 10.4 are of the same kind, and the class is open — any setting an OAC supports in more than one configuration, and that only the platform can choose between, belongs here, whether the field that carries it is OCP-defined or vendor-defined under the `pen.` namespace of Section 7.4.
 
 #### 5.2.2 What Remains in the CID
 
@@ -253,7 +253,7 @@ The Operational Power Level menu — `opl_max_w`, `opl_eff_w`, `opl_red_w`, `opl
 
 #### 5.2.3 Vendor Extension
 
-A platform environment is not fully describable by an OCP-defined registry, because the attributes an OAC needs from its slot depend on what the OAC is. The `pen.` namespace of Section 7.4 therefore admits vendor-defined fields alongside the OCP-defined ones, without registration and without collision risk. A vendor field is as much a first-class SCD field as an OCP-defined one; the prefix records who defined it, not how it is treated. Section 7.6 and Section 9.4 are what make this safe: every field carries a default and the Assignment is sparse, so a controller that encounters a field it does not recognize omits it and the OAC applies its declared default. Unknown fields self-handle, and a generic controller can bring up a card whose vendor extensions it has never heard of.
+The OCP-defined registry of Section 10 will not describe every OAC's slot configuration data. What an OAC needs to be told about its slot, and what about it can be configured, depend on what the OAC is, and a registry common to all OACs can only carry what is common to all of them. The `pen.` namespace of Section 7.4 therefore admits vendor-defined fields alongside the OCP-defined ones, without registration and without collision risk. A vendor field is as much a first-class SCD field as an OCP-defined one; the prefix records who defined it, not how it is treated. Section 7.6 and Section 9.4 are what make this safe: every field carries a default and the Assignment is sparse, so a controller that encounters a field it does not recognize omits it and the OAC applies its declared default. Unknown fields self-handle, and a generic controller can bring up a card whose vendor extensions it has never heard of.
 
 ---
 
@@ -506,10 +506,6 @@ Two worked cases make the distinction concrete. `ocp.slot_id` is `required` and 
 
 **Marking a field `required` has a cost, and vendors shall weigh it.** A `required` field under `pen.<IANA PEN>.` cannot be supplied by a controller that has never heard of the vendor, so it will hold the slot at step 6 of Section 11.1 on every generic platform. Classify a vendor field `required` only where a controller can reasonably be expected to know what value to give it; where the declared default is one the OAC can run on safely, use `optional`. A vendor field carrying a sentinel default is the one case where this judgment is already made: rule 3 of Section 7.6 classifies it `required` regardless, because a sentinel is an admission that no usable default exists. The obligation that remains is the stronger one — do not place a sentinel on a `pen.` field a generic controller cannot resolve, since the result holds every generic platform at step 6 by construction. This specification cannot enforce the distinction — the schema cannot tell a well-chosen `required` from a careless one — so it is a design obligation on the OAC vendor, and Annex B describes what a controller composing an Assignment is expected to do when it meets a `required` field it does not understand.
 
-> NOTE: Earlier revisions of this specification made `required` advisory: the under-configured case was reported and the controller was directed to treat state 4 as configured and decide for itself whether the defaulted fields were acceptable. That left the energization decision undefined in the one case where it mattered most. The reporting mechanism is unchanged; what changed is that state 4 is now a defined stop rather than a judgment call.
-
-> NOTE: An earlier draft of this specification defined a third class, `informational`, for values the OAC reports but never accepts. It was removed. The Definition is a template of settable fields only; anything the OAC merely reports belongs in PLDM sensors, where discovery and refresh semantics are already defined.
-
 ### 7.8 cid_binding Object
 
 A field descriptor may carry a `cid_binding` object associating the field with the CID object it constrains or applies to. Bindings are by name or by range and shall never be by array position, so that the two documents version independently and a CID edit that reorders protocol groups fails loudly rather than misconfiguring the OAC.
@@ -571,7 +567,7 @@ The SCD Assignment shall be delivered from the upstream management controller to
 
 The Assignment is written, not read. An OAC is not required to serve a previously accepted Assignment back, and an upstream management controller shall not rely on being able to read one. The SCDA Acceptance State Sensor of Section 11.4 is the mechanism that replaces such a read.
 
-The SCD Assignment shall not be stored in non-volatile memory. The Assignment as written, and any record the OAC decodes from it, shall be held only in volatile storage, and the OAC's retention of it shall be bounded by +12V Aux: when +12V Aux is removed, the Assignment and everything derived from it are gone, and the OAC returns to the `unassigned` state and shall be re-negotiated. Section 11.5 governs the lifetime in full, and Section 11.5.4 gives the reason the prohibition is absolute.
+The SCD Assignment shall not be stored in non-volatile memory. The Assignment as written, and any record the OAC decodes from it, shall be held only in volatile storage, and the OAC's retention of it shall be bounded by +12V Aux: when +12V Aux is removed, the Assignment and everything derived from it are gone, and the OAC returns to the `unassigned` condition — reporting State Set 15 state 3, Not Configured, on the SCDA Acceptance State Sensor — and shall be re-negotiated. Section 11.5 governs the lifetime in full, and Section 11.5.4 gives the reason the prohibition is absolute.
 
 The SCD Assignment shall be represented in the OAC's PDR repository by a File Descriptor PDR as defined in DSP0251, with `EntityType` set to Device File and `FileClassification` set to `OtherFile`. The Assignment is not FRU data and shall not be classified as such.
 
@@ -645,7 +641,7 @@ The upstream management controller shall transfer the Assignment in minified for
 
 ### 8.4 Timing
 
-The Assignment shall be delivered while the OAC is in Operational State O3, after `OAC_MC_RDY` assertion and before the baseboard asserts `OAC_PWR_EN`. Section 11.1 defines the full sequence.
+The Assignment shall be delivered while the OAC is in Operational State O3, after `OAC_MC_RDY` assertion and before the baseboard asserts `OAC_PWR_EN`. Section 11.1 places the delivery within O3; it supplements the initialization and discovery sequence rather than restating it. The complete sequence is defined in the OCP Open Adapter Card Base Specification.
 
 ---
 
@@ -821,13 +817,15 @@ The following sequence shall be followed. Steps 0 through 7 occur entirely withi
 
 0. The upstream management controller retrieves and validates the **OAC Metadata file** per OAC-METADATA-SPEC Section 8, and resolves the roles it will need. **Failure here terminates the sequence**; nothing else is retrieved and the OAC is not powered. A metadata file that does not declare all three of `cid`, `scdd`, and `scda` is malformed and is a failure at this step; there is no branch in which the controller proceeds on the CID alone.
 1. The upstream management controller retrieves the **CID**, using the `FileIdentifier` the `cid` role advertised, and determines electrical and mechanical compatibility, including whether the platform can supply the OAC's `opl_emg_w`. **Failure here terminates the sequence**; the Definition is never retrieved and the OAC is not powered.
-2. The controller retrieves the **SCD Definition**, using the `FileIdentifier` the `scdd` role advertised, and resolves each `cid_binding` against the CID it has just evaluated, per Section 11.2.
-3. The controller composes the **SCD Assignment**, echoing `definition_revision` from the Definition.
-4. The controller writes the Assignment using the `DfOpen` / `DfWrite` / `DfClose` sequence of Section 8.2.
+2. The upstream management controller retrieves the **SCD Definition**, using the `FileIdentifier` the `scdd` role advertised, and resolves each `cid_binding` against the CID it has just evaluated, per Section 11.2.
+3. The upstream management controller composes the **SCD Assignment**, echoing `definition_revision` from the Definition.
+4. The upstream management controller writes the Assignment using the `DfOpen` / `DfWrite` / `DfClose` sequence of Section 8.2.
 5. The OAC validates the Assignment per Section 11.3 and accepts or rejects it **atomically**.
-6. The controller reads the **SCDA Acceptance State Sensor** of Section 11.4 and shall proceed to step 7 only on state 1, Valid Configuration. Any other reading terminates or suspends the sequence as given in Table 11.1-1, and the baseboard shall not assert `OAC_PWR_EN`.
+6. The upstream management controller reads the **SCDA Acceptance State Sensor** of Section 11.4 and shall proceed to step 7 only on state 1, Valid Configuration. Any other reading terminates or suspends the sequence as given in Table 11.1-1, and the baseboard shall not assert `OAC_PWR_EN`.
 7. The baseboard asserts `OAC_PWR_EN`.
 8. The configuration **latches** on the O3 to O4 transition. Subsequent power changes use the DSP0248 effecter of Section 12, not a new Assignment.
+
+**Table 11.4-1 defines what each of the four states means.** The table below does not restate those meanings; it gives the *disposition* of each state at step 6 — the action the upstream management controller is to take on reading it. A controller resolves a reading by consulting Table 11.4-1 for what the OAC is telling it and this table for what to do about it.
 
 **Table 11.1-1: Disposition of Each SCDA Acceptance State at Step 6**
 
@@ -835,16 +833,18 @@ The following sequence shall be followed. Steps 0 through 7 occur entirely withi
 |-------|------|-------------|
 | 1 | Valid Configuration | Proceed to step 7. |
 | 2 | Invalid Configuration | Terminate. The Assignment was rejected under Section 11.3; the busbar is not energized. The sensor reports that there was a rejection and not what caused it; see Section 11.3.4. |
-| 3 | Not Configured | Do not proceed. Nothing has been accepted. The controller returns to step 3 and composes an Assignment. |
-| 4 | Missing Configuration | Do not proceed. No valid configuration is in force: the Assignment defaulted a field in effect that the Definition marked `required`. The controller supplies the field and returns to step 3, which Section 11.5.7 permits for as long as the OAC remains in O3. Where instead the reading is produced by a sentinel held on a field in effect that the Definition classified `optional`, the Definition violates rule 3 of Section 7.6 and the controller has no field to supply; it treats the OAC as non-conformant and terminates rather than retrying. |
+| 3 | Not Configured | Do not proceed. This is the OAC's default state and is what it reports from management controller reset onward on every reset but the one Table 11.4-1 excepts: nothing has yet been accepted or rejected, so the OAC is either awaiting an Assignment from the upstream management controller or is still validating one it has received. The sensor does not distinguish the two. The upstream management controller allows validation to complete and reads the sensor again; where the reading does not move, the write of step 4 did not reach the OAC, and the controller returns to step 3 and composes an Assignment afresh. |
+| 4 | Missing Configuration | Do not proceed. No valid configuration is in force: the Assignment defaulted a field in effect that the Definition marked `required`. The upstream management controller supplies the field and returns to step 3, which Section 11.5.7 permits for as long as the OAC remains in O3. Where instead the reading is produced by a sentinel held on a field in effect that the Definition classified `optional`, the Definition violates rule 3 of Section 7.6 and the controller has no field to supply; it treats the OAC as non-conformant and terminates rather than retrying. |
 
-The admission decision at step 1 is answerable from the CID alone. The controller learns whether it can power the OAC before it has read a single line of configuration; this is the reason the OPL wattages remain in the CID.
+**Where the table directs a retry, the retry shall be bounded.** Two of the dispositions above send the upstream management controller round again rather than onward, by three distinct paths: state 3 directs it to re-read the sensor and, failing that, to compose afresh at step 3; state 4 on its recoverable route directs it to supply the omitted field and return to step 3. Each is the correct action and each is also a loop, because an OAC that goes on reporting the same state returns the controller to the same place indefinitely. The upstream management controller shall therefore implement logic that prevents an unbounded retry — a limit on attempts, a timeout on the sequence, or both, covering re-reads of the sensor as well as rewrites of the Assignment. On exhausting the bound the controller shall terminate the sequence and shall not assert `OAC_PWR_EN`, treating the OAC as one it cannot bring up. This specification fixes no value, which depends on platform boot budgets and on what the controller does with a slot it has given up on.
+
+The bound does not apply to the two dispositions that terminate outright: state 2, and the state 4 route in which the Definition violated rule 3 of Section 7.6. Neither is a retry, and a controller shall not convert either into one.
+
+The admission decision at step 1 is answerable from the CID alone. The upstream management controller learns whether the platform and the OAC are compatible, and whether it could supply the OAC at all, before it has read a single line of configuration; this is the reason the OPL wattages remain in the CID. Compatibility is a precondition of energizing the slot rather than a licence to do so — step 6 is the second gate, and both shall pass.
 
 Step 6 is a read, not an inference. The upstream management controller shall not assert `OAC_PWR_EN` on a signal edge, a boot counter, the completion of the write at step 4, or the absence of a rejection. An OAC does not reject a sparse Assignment, so the absence of a rejection does not establish that the configuration in force is the one the platform intended; only state 1 establishes that every `required` field in effect was supplied and that no field in effect is holding a sentinel value.
 
 State 3 is recoverable within O3, and so is state 4 wherever its cause is a field the controller can supply. State 2 is not, because a rejected Assignment indicates a disagreement about the documents themselves rather than a gap the controller can close by writing more — and neither is the one route to state 4 that has the same character, a sentinel held on a field in effect that the Definition classified `optional` contrary to rule 3 of Section 7.6. There the gap is in the Definition and no Assignment closes it.
-
-> NOTE: The sensor reports whether a valid configuration is in force, but not which Assignment produced it; what remains unsettled in this draft is how a controller confirms that the configuration in force is the one it composed. Section 11.4 records the same point as open for OCP OAC workstream resolution.
 
 ### 11.2 Binding Resolution
 
@@ -916,8 +916,6 @@ The sensor does not cover every rejection. Table 11.4-1 requires an OAC already 
 
 Nothing above weakens Section 11.3. The obligation to validate in the stated order, to reject on the first failure, and to reject in whole is unchanged, as is every specific obligation to reject stated elsewhere in this specification. Only the reporting of the rejection is left open.
 
-> **Work in progress.** An earlier revision of this specification carried a Rejection Reporting section defining a rejection code vocabulary, and flagged the transport that would carry it as open for OCP OAC workstream resolution. The workstream withdrew the section rather than publish a vocabulary with no agreed mechanism behind it, and on the view that rejection reporting bears on every OAC management file and is better established by the OAC Base Specification than by SCD alone. The subject may return with a future release of that specification, at which point this section is the place it would attach.
-
 ### 11.4 SCDA Acceptance State Reporting
 
 An OAC shall expose its current SCD state as a PLDM state sensor implementing DSP0249 State Set 15 (Configuration State), associated with the SCD Assignment file by the identifiers of Section 8.1. This sensor is the SCDA Acceptance State Sensor.
@@ -930,12 +928,14 @@ The table separates two phases, because a state read during initialization and t
 
 | State | Name | During initialization (O3, before latch) | At runtime (O4 onward) |
 |-------|------|------------------------------------------|------------------------|
-| 1 | Valid Configuration | An Assignment has been written, validated, and accepted, every field in effect that the Definition marked `required` carried an assigned value, and no field in effect is holding a sentinel value. The OAC is ready to latch. The state is reported from acceptance onward, before the latch of Section 3.17 has occurred. | The accepted Assignment is latched and in force, every `required` field in effect is carrying an assigned value, and no field in effect is holding a sentinel value. This is one of the two states an OAC reporting `latched` in Section 11.5.5 may hold; state 4 is the other. |
+| 1 | Valid Configuration | An Assignment has been written, validated, and accepted, every field in effect that the Definition marked `required` carried an assigned value, and no field in effect is holding a sentinel value. The OAC is ready to latch. The state is reported from acceptance onward, before the latch of Section 3.17 has occurred. | The accepted Assignment is latched and in force, every `required` field in effect is carrying an assigned value, and no field in effect is holding a sentinel value. This is one of the two states an OAC that is `latched` in the sense of Section 11.5.1 may hold; state 4 is the other. |
 | 2 | Invalid Configuration | An Assignment was written and rejected under Section 11.3. The characteristic case is a document that was *well formed* — it parsed as JSON per Section 8.3, and its structure conformed to Section 9 — but that described conditions the OAC cannot operate under. A slot power budget that falls below the OAC's `opl_emg_w` is the clearest example: the document is correctly constructed and the controller composed it in good faith, and the OAC still cannot run on what it has been offered, so it refuses the document rather than powering on in a state it cannot sustain. Values that are simply invalid against the Definition are reported here too — of the wrong type, naming an unknown field identifier, failing a cross-field relation of Sections 10.3 and 10.4, or failing a binding check of Section 11.2 — as is a malformed document. In every case the formatting may have been acceptable while the content was not, the OAC has applied nothing, and it remains on its declared defaults. This sensor reports that there was a rejection and not what caused it. This specification defines no mechanism that identifies the cause, and a controller that needs one shall consult whatever the OAC vendor provides; see Section 11.3.4. | The same, for an Assignment written to a running OAC. An OAC that already holds an accepted configuration shall **not** move to state 2 on a rejection: it shall continue to report state 1 or state 4 as applicable, because rejection is atomic and leaves the configuration in force untouched per Section 11.3.2. State 2 at runtime therefore means a rejection occurred with no accepted configuration behind it. |
-| 3 | Not Configured | **The default state.** An OAC shall report state 3 from management controller reset onward and shall continue to report it until an Assignment has been accepted or rejected. No Assignment has been received, the OAC is operating on the declared defaults of its own Definition, and it is waiting to be configured. This is the `unassigned` state of Section 11.5.5. | No Assignment is in force and none has been rejected since the last event requiring re-negotiation per Section 11.5.2 — the OAC was re-armed and has not yet been given an Assignment. A controller finding state 3 at runtime shall re-negotiate per Section 11.5. |
+| 3 | Not Configured | **The default state.** An OAC shall report state 3 from management controller reset onward and shall continue to report it until an Assignment has been accepted or rejected, or until it restores a retained Assignment under Section 11.5.5. The OAC is operating on the declared defaults of its own Definition and is either waiting to be given an Assignment or holding one it has not finished validating; the state does not distinguish the two, because neither is a configuration the platform may act on. This is the condition Section 11.5.1 names `unassigned`. | No Assignment is in force and none has been rejected since the last event requiring re-negotiation per Section 11.5.2 — the OAC was re-armed and has not yet been given an Assignment. A controller finding state 3 at runtime shall re-negotiate per Section 11.5. |
 | 4 | Missing Configuration | **No valid configuration is in force.** An Assignment has been written and was not rejected, but one or more fields in effect that the Definition marked `required` were absent from it and fell back to their declared defaults, so the configuration the OAC holds is not the one the Definition called for. The same state is reported where the OAC is holding a sentinel value on a field in effect that a non-conformant Definition classified `optional` contrary to rule 3 of Section 7.6; the condition is the same one, reached through a Definition that should not have shipped. Step 6 of Section 11.1 stops here and the upstream management controller shall not assert `OAC_PWR_EN`. The Assignment may be replaced per Section 11.5.7 for as long as the OAC remains in O3. | The latched Assignment is in force and at least one `required` field in effect is running on a declared default rather than an assigned value, or a field in effect is holding a sentinel. The configuration is still not a valid one, and the slot is already energized on it. Reaching this state at runtime means the slot was energized in violation of Section 11.1 step 6, or that an Assignment written to a running OAC left a field in effect unassigned; the latch of Section 3.17 has already occurred either way, and recovery requires re-negotiation per Section 11.5.2. |
 
-An OAC shall report state 3 as its power-on and post-reset state. An OAC shall not report state 1, 2, or 4 before the first Assignment of the current configuration cycle has been written, because each of those three asserts something about an Assignment that has been received.
+An OAC shall report state 3 as its power-on and post-reset state. An OAC shall not report state 1, 2, or 4 before an Assignment has been received, because each of those three asserts something about an Assignment.
+
+One case qualifies the rule, and it is the only one. A management controller that restores a valid shadow record on reset under Section 11.5.5 has an Assignment — the one it accepted before the reset — and shall report the state of that configuration rather than state 3. Reporting state 3 there would tell the upstream management controller that the OAC needs configuring when it does not, and would invite a replacement the OAC is in no position to need. Every other reset reaches state 3, because every other reset leaves the OAC with nothing to report a state about.
 
 **An OAC shall not report state 1 while it is holding a sentinel value in any field that is in effect.** A sentinel means *not assigned* per Section 7.6, and a configuration in which a field that bears on operation is unassigned is not a valid one whatever else is true of it. A field that is not in effect is excluded, per Section 7.9: it is unassigned because it is irrelevant to the configuration in force, and requiring otherwise would make a conditional sentinel field impossible to satisfy.
 
@@ -949,13 +949,15 @@ The upstream management controller shall confirm at step 6 of Section 11.1 that 
 
 An OAC shall not make its own behavior conditional on the controller's obligation. An OAC shall not refuse to latch, delay, or alter its response because it is reporting state 4; the gate is at the controller, and an OAC that also gated would make the two parties' checks indistinguishable in the field and the failure harder to diagnose.
 
-The sensor reports the condition of the configuration, not its identity. It does not tell a controller *which* Assignment produced the state it reads, so a controller that finds state 1 on an OAC it has not itself negotiated with — after a controller failover, or after its own restart — learns that some valid configuration is in force but not that it is the one that controller would have composed.
-
-> **Work in progress.** Whether to close that identity gap is open for OCP OAC workstream resolution. An earlier draft closed it with a digest of the Assignment, cached at receive time and read back alongside the state; that mechanism was withdrawn in favour of the standard state set. Whether to reintroduce it, in what form, and whether the gap is worth closing at all — a controller can simply rewrite the Assignment and let Section 11.5.7 absorb the duplicate — is for the workstream to settle.
+The sensor reports the condition of the configuration, not its identity. It does not tell a controller *which* Assignment produced the state it reads, so a controller that finds state 1 on an OAC it has not itself negotiated with — after a controller failover, or after its own restart — learns that some valid configuration is in force but not that it is the one that controller would have composed. A controller that requires that assurance obtains it while the OAC is still in O3, by composing and writing the Assignment it intends. Section 11.5.7 requires the OAC to accept that write as a replacement and to report the outcome of the replacement alone, so the reading that follows is about the Assignment the controller composed and about no other. After the latch no such assurance is available from this sensor: Section 11.5.7 makes acceptance of a write to a latched OAC a recommendation rather than a requirement, and Section 11.3.4 records that the sensor does not distinguish acceptance of a byte-identical write from refusal of a differing one.
 
 ### 11.5 Latching, Re-application, and Re-negotiation
 
-> **Work in progress.** This section as a whole is flagged for OCP OAC workstream resolution. It arose from experiments into what an OAC should do when primary power is removed and when its management controller is reset, and the model set out below — survival in two domains, re-negotiation only when both are lost — is what those experiments suggested. The simpler alternative is to require re-negotiation unconditionally whenever either event occurs, which is easier to specify and easier to test. That alternative is not adopted here because there appear to be cases in which it is problematic, and identifying them is part of what the workstream is to settle. Implementers should read this section as a working model rather than as a settled requirement.
+Sections 11.1 through 11.4 carry an Assignment from composition to acceptance. This section governs what happens to it afterwards: when the configuration becomes fixed, how long it survives, and what shall occur before an OAC may be configured again.
+
+Three questions are addressed here. The first is **when the configuration latches**. An accepted Assignment may be replaced while the OAC remains in O3, under Section 11.5.7 and within the bound Section 11.1 places on retrying; on the O3 to O4 transition it latches, and from that point the OAC is operating on it rather than preparing to. The second is **what survives which loss**. Section 11.5.2 requires re-negotiation only when primary power has been removed *and* the management controller has been reset; either event alone is survivable, and the OAC restores the configuration into hardware itself, without a further Assignment. Section 11.5.3 gives the storage topology that satisfies this and recommends, rather than requires, a particular one. The third is **what follows when the loss is not survivable**. Where both conditions have occurred the OAC is `unassigned`, reporting State Set 15 state 3 on the SCDA Acceptance State Sensor, and the upstream management controller shall configure it afresh by the sequence of Section 11.1 — from step 0, since the events that destroy both copies also deassert `OAC_MC_RDY` and invalidate a cached Definition under Section 6.4.
+
+The distinction the section turns on is between the OAC restoring a configuration it already holds and the OAC being given a new one. Section 11.5.1 names the two operations, and conflating them is the error the rest of the section is written to prevent: an OAC that re-negotiates when it could have re-applied has told the platform it is unconfigured when it is not, and an OAC that re-applies when it should have re-negotiated carries a stale configuration into a slot that may no longer match it.
 
 #### 11.5.1 Vocabulary
 
@@ -964,9 +966,14 @@ Two distinct operations shall not be conflated:
 - **Re-apply** — the OAC pushes its retained Assignment back into hardware. No upstream involvement, no Assignment transfer, invisible to the platform.
 - **Re-negotiate** — the OAC has no retained Assignment, so the upstream management controller shall retrieve the Definition and write a fresh Assignment.
 
+Two conditions are named alongside them. Both are observable, and this section uses the names only as shorthand for what the SCDA Acceptance State Sensor of Section 11.4 reports:
+
+- **`unassigned`** — the OAC holds no Assignment, has none to restore, and shall be re-negotiated. An OAC in this condition shall report **State Set 15 state 3, Not Configured**, which is the sensor's default per Section 11.4. It is not a distinct state of its own: wherever this specification says an OAC returns to, comes up in, or reports `unassigned`, the requirement is that the sensor read state 3.
+- **`latched`** — the OAC holds an Assignment that has been fixed by the Assignment latch of Section 3.17 and that it is operating on. The sensor does not report latching as such; it reports the condition of the configuration being held, which for a latched OAC is **state 1, Valid Configuration**, or **state 4, Missing Configuration** on either of the two routes Table 11.4-1 gives. Latching is a property of the Assignment, not a fifth sensor value.
+
 #### 11.5.2 When Re-negotiation Is Required
 
-An OAC shall return to the `unassigned` state, requiring re-negotiation, only when **both** of the following have occurred:
+An OAC shall return to the `unassigned` condition of Section 11.5.1 — reporting State Set 15 state 3, Not Configured, on the SCDA Acceptance State Sensor and requiring re-negotiation — only when **both** of the following have occurred:
 
 1. Primary power has been removed, **and**
 2. The OAC's management controller has been reset.
@@ -1001,11 +1008,11 @@ A vendor that keeps SCD state only in management controller RAM cannot satisfy S
 
 **The SCD cache shall not be stored in non-volatile memory.**
 
-Persisting the Assignment to flash or EEPROM resembles robustness but prevents the OAC from ever re-arming — including when the OAC is removed and installed in a different chassis, where it would come up carrying the previous platform's slot identifier, subdivision, and *initial power level*, while reporting itself as `latched` so the new controller leaves it alone. A stale power level admitted into a platform that never budgeted for it is a safety-relevant failure.
+Persisting the Assignment to flash or EEPROM resembles robustness but prevents the OAC from ever re-arming — including when the OAC is removed and installed in a different chassis, where it would come up carrying the previous platform's slot identifier, subdivision, and *initial power level*, while reporting a valid configuration so the new controller leaves it alone. A stale power level admitted into a platform that never budgeted for it is a safety-relevant failure.
 
 Note further that management controller internal SRAM is generally not cleared by a warm reset; contents survive unless firmware acts. "Lost on management controller reset" is therefore a firmware obligation, not a property obtained for free.
 
-+12V Aux is the outer bound on the lifetime of SCD state. The management controller's working copy lives in aux-powered volatile memory, and the shadow record lives in the primary power domain, which cannot be energized while aux is absent. Removing +12V Aux therefore destroys both copies, and the OAC shall come up `unassigned` and be re-negotiated. An OAC shall not retain SCD state across removal of +12V Aux by any means. This is the same prohibition as the one above, stated as a lifetime rather than as a storage class, and it is the property a controller may rely on: an OAC that has lost aux power has lost its Assignment.
++12V Aux is the outer bound on the lifetime of SCD state. The management controller's working copy lives in aux-powered volatile memory, and the shadow record lives in the primary power domain, which cannot be energized while aux is absent. Removing +12V Aux therefore destroys both copies, and the OAC shall come up `unassigned` — reporting state 3 — and be re-negotiated. An OAC shall not retain SCD state across removal of +12V Aux by any means. This is the same prohibition as the one above, stated as a lifetime rather than as a storage class, and it is the property a controller may rely on: an OAC that has lost aux power has lost its Assignment.
 
 #### 11.5.5 Management Controller Boot Algorithm
 
@@ -1013,8 +1020,8 @@ On any management controller reset, including power-on, the OAC's management con
 
 1. Invalidate its own SCD cache, unconditionally, early in boot and before any consumer can read it, regardless of reset cause.
 2. Read the primary-domain shadow record.
-3. If the shadow record is valid, adopt its values as current, repopulate the management controller cache from it, and report `latched`. It shall **not** apply declared defaults and shall **not** re-arm.
-4. If the shadow record is invalid, report `unassigned` and wait for an Assignment.
+3. If the shadow record is valid, adopt its values as current, repopulate the management controller cache from it, and report the acceptance state of the configuration it has restored — state 1, Valid Configuration, or state 4, Missing Configuration, where a `required` field in effect was left to a sentinel default. It shall **not** report state 3, shall **not** apply declared defaults, and shall **not** re-arm.
+4. If the shadow record is invalid, report state 3, Not Configured — the `unassigned` condition of Section 11.5.1 — and wait for an Assignment.
 
 Step 3 is the single place implementations are most likely to err, because a freshly booted management controller looks exactly like a freshly inserted one from the inside.
 
@@ -1035,7 +1042,7 @@ The raw Assignment is needed only during validation and shall be discarded at `D
 
 #### 11.5.7 Replacing an Assignment
 
-**Before the latch.** An OAC shall accept a further Assignment at any point before the latch of Section 3.17, and shall apply it in place of whatever it previously accepted. A replacement is a new document validated on its own terms under Section 11.3, not a patch: the fields it omits take their declared defaults per Section 9.4 whether or not a previous Assignment set them, and the SCDA Acceptance State Sensor reports the outcome of the replacement alone. There is no limit on the number of replacements within O3, and writing a second Assignment before the first has latched is not an error.
+**Before the latch.** An OAC shall accept a further Assignment at any point before the latch of Section 3.17, and shall apply it in place of whatever it previously accepted. A replacement is a new document validated on its own terms under Section 11.3, not a patch: the fields it omits take their declared defaults per Section 9.4 whether or not a previous Assignment set them, and the SCDA Acceptance State Sensor reports the outcome of the replacement alone. There is no limit on the number of replacements within O3, and writing a second Assignment before the first has latched is not an error. That is a statement about the OAC: it shall not refuse a replacement on the ground that it has already accepted one, and it counts nothing. It is not a licence for the upstream management controller to write without end. Section 11.1 requires the controller to bound its own retries, and the two requirements are addressed to different parties — the OAC imposes no limit, and the controller shall impose one on itself.
 
 This is the recovery path for step 6 of Section 11.1. A controller reading State Set 15 state 4 composes a new Assignment supplying the omitted `required` fields in effect, writes it, and reads the sensor again. The path exists only where there is a field to supply; a state 4 produced by a Definition that violated rule 3 of Section 7.6 is not recoverable by replacement, and Table 11.1-1 directs the controller to terminate instead. The sequence does not restart from the metadata file: the Definition is unchanged and `OAC_MC_RDY` has not been deasserted, so the controller returns to step 3.
 
@@ -1046,7 +1053,7 @@ This is the recovery path for step 6 of Section 11.1. A controller reading State
 
 This gives the controller a safe recovery action when it is unsure of the OAC's state, without opening a path to reconfiguring a running OAC.
 
-> NOTE: The definition of "primary power removed" against the O-state machine is not settled in this draft — specifically whether `OAC_PWR_EN` deassertion, which is a normal O4 to O3 transition, qualifies, or only full loss of the primary rail. It is part of what the work in progress note at the head of Section 11.5 covers. Re-insertion is unambiguous either way, since both domains lose power.
+> NOTE: The definition of "primary power removed" against the O-state machine is not settled in this draft — specifically whether `OAC_PWR_EN` deassertion, which is a normal O4 to O3 transition, qualifies, or only full loss of the primary rail. Re-insertion is unambiguous either way, since both domains lose power.
 
 ---
 
@@ -1064,9 +1071,7 @@ min( ocp.max_power_w, CID power.primary.opl_max_w )
 
 An OAC shall not permit the power maximum effecter to be raised above `ocp.max_power_w`. The platform's declared budget binds the runtime path exactly as it binds the initial configuration, and an OAC shall answer an attempt to exceed it with an error rather than silently clamping, so that a controller is never left believing it holds more budget than it does.
 
-> **Work in progress.** The PLDM power minimum and maximum effecters that Sections 10.3 and 10.4 seed, and that Section 12 moves at runtime, are referenced by this specification but are not themselves defined by it. The OCP OAC workstream is to specify them — effecter semantics, units, the bounds they enforce, and the PDRs that describe them — so that this specification can cite that definition rather than imply it. The field semantics above are not expected to change as a result.
-
-> NOTE: A platform may legitimately budget an OAC below its own `opl_eff_w` — an `ocp.max_power_w` of 1000 W against an `opl_eff_w` of 2000 W is a valid, deliberate choice. Whether the OAC shall report that it is operating in a degraded band is open, and the OCP OAC workstream should settle it alongside the effecter definition noted above.
+> NOTE: A platform may legitimately budget an OAC below its own `opl_eff_w` — an `ocp.max_power_w` of 1000 W against an `opl_eff_w` of 2000 W is a valid, deliberate choice.
 
 ---
 
@@ -1149,6 +1154,7 @@ In practice a typical Assignment is a few hundred bytes, and neither limit is a 
 | Discard the raw Assignment at `DfClose` and cache whether any field in effect is unassigned | Mandatory | 11.5.6 |
 | Cache a decoded fixed-layout record rather than the Assignment JSON | Recommended | 11.5.6 |
 | Implement the SCDA Acceptance State Sensor as DSP0249 State Set 15 and report the four states per Table 11.4-1 | Mandatory | 11.4 |
+| Report State Set 15 state 3 from management controller reset onward, until an Assignment has been accepted or rejected, except on a reset that restores a valid shadow record under Section 11.5.5 | Mandatory | 11.4, 11.5.1, 11.5.5 |
 | Report State Set 15 state 4 when an Assignment that was not rejected defaulted a `required` field in effect | Mandatory | 7.9, 11.4 |
 | Report State Set 15 state 4, rather than state 1, while holding a sentinel value on a field in effect | Mandatory | 7.6, 7.9, 11.4 |
 | Not count a `required` field that is not in effect toward State Set 15 state 4 | Mandatory | 7.9 |
@@ -1198,6 +1204,7 @@ In practice a typical Assignment is a few hundred bytes, and neither limit is a 
 | Assert `OAC_PWR_EN` only on State Set 15 state 1 | Mandatory | 11.1, 11.4 |
 | Treat State Set 15 state 4 as a stop, supply the omitted `required` fields in effect, and write a replacement Assignment while the OAC remains in O3 | Mandatory | 7.7, 7.9, 11.4, 11.5.7 |
 | Terminate rather than retry where state 4 has no field to supply, the Definition having violated rule 3 of Section 7.6 | Mandatory | 7.6, 11.1 |
+| Bound every retry Table 11.1-1 directs — the state 3 re-read and recompose, and the recoverable state 4 rewrite — by an attempt limit, a sequence timeout, or both, and terminate without asserting `OAC_PWR_EN` on exhausting it | Mandatory | 11.1 |
 | Re-negotiate on finding State Set 15 state 3 at runtime | Mandatory | 11.4, 11.5 |
 
 > NOTE: The emphasized requirement in Table 14.2-1 — accepting group names reused across connectors — is called out because the expected implementation error under per-connector scoping is over-enforcement, not under-enforcement. A validator carried forward from a document-wide-uniqueness draft will reject conformant CIDs. Implementors are directed to include a negative test covering it.

@@ -43,10 +43,12 @@ whether it can host it, while the card is still running on +12V_AUX alone.
 That produces two separate conversations, and they are separate because they have different failure
 modes.
 
-**The CID answers one question: may this OAC be powered at all?** It is a declaration, read-only,
-flowing one way. The OAC states its connector population, pin maps, protocol groups, clocking
-requirements, and power envelopes. The controller compares that against what the slot can supply. If
-the answer is no, nothing further happens and the busbar is never energized.
+**The CID answers one question: is this OAC electrically and mechanically compatible with this
+slot?** It is a declaration, read-only, flowing one way. The OAC states its connector population, pin
+maps, protocol groups, clocking requirements, and power envelopes. The controller compares that
+against what the slot can supply. If the answer is no, nothing further happens and the busbar is
+never energized. A yes is a precondition of energizing the slot and not by itself a licence to do so;
+the second condition is the SCD's, below.
 
 **The SCD answers everything after that.** It is an exchange. The OAC publishes a **Definition**
 listing every field it will accept — with type, bounds, a response class, and a mandatory default —
@@ -149,11 +151,13 @@ good and the MCTP session is up, but **before `OAC_PWR_EN` is asserted**.
                                          Do not proceed.
                                          Supply it and return to step 4, while still in O3.
           └─ Invalid Configuration?      stop here. The busbar is never energized.
-          └─ Not Configured?             nothing has been accepted. Do not proceed.
+          └─ Not Configured?             the default state. Nothing has been accepted or
+                                         rejected yet. Do not proceed. Either no Assignment
+                                         has been written, or one is still being validated.
   7.  OAC_PWR_EN asserted                     O3 → O4, configuration latches
 ```
 
-Four consequences of that ordering are load-bearing.
+Five consequences of that ordering are load-bearing.
 
 The metadata file is read **before** anything else, and it is the only file found by name. An
 upstream management controller that cannot retrieve or validate it stops at step 0 and does not
@@ -174,9 +178,21 @@ permits for as long as the OAC remains in O3.
 
 The accepted configuration **shall not be stored in non-volatile memory**; a persisted Assignment
 would carry the previous chassis's slot identifier and power level into a new platform while
-reporting itself as latched.
+reporting a valid configuration, so the new controller would leave it alone.
 
-Every branch in the sequence is a stop or a retry; none of them is a shortcut. Every conformant
+**A retry is bounded.** Two of the four readings send the upstream management controller round again.
+*Not Configured* sends it back to read the sensor once more and, if the reading has not moved, to
+compose another Assignment; *Missing Configuration*, wherever there is a field left to supply, sends
+it back to supply the field and write again. Each is the right action and each is also a loop — an
+OAC that keeps reporting the same state returns the controller to the same step forever. The
+controller is required to implement a limit on attempts, a timeout on the sequence, or both, covering
+the sensor re-reads as well as the rewrites, and on exhausting it to terminate without asserting
+`OAC_PWR_EN`. The limit itself is a platform decision; the obligation to have one is not. The two
+readings that stop outright — *Invalid Configuration*, and *Missing Configuration* where the
+Definition itself was non-conformant and there is no field to supply — are not retries, and the
+controller does not turn them into one.
+
+Every branch in the sequence is a stop or a bounded retry; none of them is a shortcut. Every conformant
 metadata file declares all three roles, so there is no path in which the upstream management
 controller skips the configuration exchange and energizes on the CID alone. This also disposes of an
 inference the controller previously had to make: an OAC that published no SCD records used to look
@@ -244,9 +260,14 @@ there is no digest or acknowledgement document in the SCD exchange, and it is wh
 sequence above reads. Earlier revisions of the SCD specification called it the Configuration State
 Sensor; the state set, the four states, and their values are unchanged.
 
-Only state 1 advances the sequence. State 2 is terminal — the Assignment was rejected and the
-controller does not retry it unchanged. State 3 is recoverable, and so is state 4 wherever there is
-a field left to supply: the controller composes a new Assignment and writes it again. State 4 is the
+Only state 1 advances the sequence. State 2 is terminal — the Assignment was rejected, and the
+controller stops rather than retrying. State 3 is the sensor's **default**: an OAC reports it from
+management controller reset onward and goes on reporting it until an Assignment has been accepted or
+rejected, so a controller reading it learns either that nothing has been written yet or that what it
+wrote is still being validated. One reset is exempt — an OAC that restores a retained configuration
+on reset reports the state of what it restored, not state 3. State 3 is recoverable, and so is state
+4 wherever there is a field left to supply: the controller composes a new Assignment and writes it
+again, within the retry bound it is required to enforce. State 4 is the
 one most likely to be mishandled, because it is the only one that follows an Assignment the OAC did
 not reject. It is still not a valid configuration: the OAC would run, but it would run with a field
 *in effect* left unassigned — either a default standing in for a field the Definition marked

@@ -85,7 +85,7 @@ A `null` value is not the same as an absent field. Supplying `null` anywhere is 
 
 **Group names are unique per connector, not per document.** Two connectors may each declare a group named `pcie_primary`, and a conformant validator must accept that. The expected implementation error here is over-enforcement — a validator carried forward from a document-wide-uniqueness draft will reject conformant CIDs. Test it explicitly.
 
-**Never persist an Assignment to flash or EEPROM.** It looks like robustness. What it actually does is prevent the OAC from ever re-arming, so an OAC moved to a different chassis comes up carrying the previous platform's slot identifier, subdivision, and *initial power level* while reporting itself as `latched`. See Specification Section 11.5.4.
+**Never persist an Assignment to flash or EEPROM.** It looks like robustness. What it actually does is prevent the OAC from ever re-arming, so an OAC moved to a different chassis comes up carrying the previous platform's slot identifier, subdivision, and *initial power level* while reporting a valid configuration on the SCDA Acceptance State Sensor, so the new controller leaves it alone. See Specification Section 11.5.4.
 
 ## CID Dependency
 

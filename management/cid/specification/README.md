@@ -26,8 +26,10 @@ described by a **File Descriptor PDR per DSP0251**, and retrieved over MCTP on t
 USB 2.0 interface. The upstream management controller reads and evaluates it in Operational State
 **O3 (Management Initialized)**, before enabling primary busbar power.
 
-The CID answers exactly one question — may this OAC be powered at all — and the companion
-[SCD specification](../../scd/specification/) answers everything after that.
+The CID answers exactly one question — is this OAC electrically and mechanically compatible with this
+slot — and the companion [SCD specification](../../scd/specification/) answers everything after that.
+Compatibility is a precondition of energizing the slot and not by itself a licence to do so; the SCDA
+Acceptance State Sensor shall also report a valid configuration before `OAC_PWR_EN` is asserted.
 
 ---
 
