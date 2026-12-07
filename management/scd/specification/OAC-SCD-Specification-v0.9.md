@@ -698,7 +698,7 @@ An OAC shall not require that every declared field appear in an Assignment, and 
 
 Sparseness binds the OAC, not the upstream management controller. An absent `required` key does not cause rejection: the OAC applies the declared default, and where the field is in effect per Section 7.9 the outcome is state 4, which is not a valid configuration and is a condition on which the upstream management controller shall not energize the slot, per Sections 7.7 and 11.4. The two rules do not conflict, because they govern different parties: the OAC never refuses the document, and the platform never proceeds from it.
 
-> **Work in progress.** The vocabulary of the `response` key is flagged for OCP OAC workstream resolution. Describing a field as `required` when the document need not contain it was found confusing in workstream review. The behavior is now settled on both sides — the OAC applies the declared default rather than refusing the omission and reports state 4, the controller stops on that report — and the open question is only whether the key should be renamed or restated. Implementers should expect the terminology of this area to be revisited, not the behavior it describes.
+`required` therefore describes the *value*, not the document: a field so classified shall carry an assigned value for the configuration to be valid, and an Assignment that omits it is still a well-formed Assignment. Section 7.7 defines the class in full.
 
 ### 9.5 Duplicate Keys
 

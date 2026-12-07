@@ -8,6 +8,24 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-03 — Workstream review revision 9
+
+In-place revision of the v0.9 document. The version identifier is unchanged. Editorial in full: no requirement is added, withdrawn, or qualified, no field identifier is renumbered, and no document structure changes. An implementation conformant to revision 8 is conformant to this revision with no action.
+
+### Removed
+
+- **Section 9.4's Work in progress note is removed at the workstream's direction.** It flagged the vocabulary of the `response` key for OCP OAC workstream resolution, on the ground that describing a field as `required` when the document need not contain it had been found confusing in review. The note said in its own terms that the *behavior* was settled on both sides and that only the terminology was open. Removing it withdraws the flag, not an answer: the question of whether the key should be renamed or restated is no longer recorded in the specification, and is not thereby decided.
+
+### Added
+
+- **Section 9.4 gains a closing sentence stating what the note had been circling.** `required` describes the value and not the document — a field so classified shall carry an assigned value for the configuration to be valid, and an Assignment that omits it is still a well-formed Assignment — with Section 7.7 cited as the full definition. This repeats what Section 7.7 already says under the heading "**`response` classifies the value, not the document**" and adds no requirement. It is placed in Section 9.4 because that is where a reader meets the omission rule and where the confusion the note recorded actually arises.
+
+### Notes remaining
+
+- **One Work in progress note remains**, at Section 10.4, on the PLDM power minimum and maximum effecters that Sections 10.3 and 10.4 seed and Section 12 moves at runtime, and that this specification references without defining. The historical NOTE at Section 6.4 on the withdrawn `definition_revision` staleness check also stands. Neither was named in the direction that removed the Section 9.4 note.
+
+---
+
 ## [0.9] — 2026-12-03 — Workstream review revision 8
 
 In-place revision of the v0.9 document. The version identifier is unchanged. No field identifier is renumbered, no document structure changes, and no existing requirement is withdrawn. One requirement is added, on the upstream management controller, and one existing requirement is qualified. Both are described below.
