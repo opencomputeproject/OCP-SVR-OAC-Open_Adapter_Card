@@ -99,7 +99,7 @@ See [CHANGELOG.md](../CHANGELOG.md) for the full entry-by-entry history.
 
 - [CID Template](../templates/v0.9/) — annotated JSON template for authoring a new CID
 - [CID Examples](../examples/v0.9/) — reference CID documents
-- [Connector Profiles](../profiles/) — OCP-ratified standard pinouts
+- [Connector Profiles](../profiles/) — standard pinouts proposed for OCP ratification, plus format examples
 - [Interactive Tools](../tools/interactive/) — CID editor, insertion emulator, compliance logic viewer
 - [SCD Specification](../../scd/specification/) — the configuration exchange that follows this one
 - [SCD Examples](../../scd/examples/) — matched CID + Definition + Assignment triples

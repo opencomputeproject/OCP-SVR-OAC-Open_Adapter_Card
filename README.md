@@ -179,7 +179,9 @@ Each companion specification states the exact revisions it depends on in its own
 
 This repository is maintained by the OCP Open Adapter Card workstream. Errata, change proposals, and
 new connector profile submissions should be raised as issues or pull requests against this
-repository. Profiles are ratified by the workstream before merge.
+repository. A connector profile is ratified by the workstream in a separate step from merge, and no
+profile is ratified today — see [`management/cid/profiles/`](management/cid/profiles/) for which
+files are under review and which are examples only.
 
 All documents here are **Draft** status and subject to revision prior to final publication.
 

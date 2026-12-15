@@ -25,7 +25,7 @@ python3 validate-scd.py --scdd <scdd.json> [--scda <scda.json>]
 | `--scdd` | Path to the SCD Definition. Required |
 | `--scda` | Path to an SCD Assignment to check against that Definition. Optional |
 | `--cid` | Path to the OAC's CID. Optional, and needed to resolve `cid_binding` entries |
-| `--profiles` | Directory containing OCP-ratified connector profiles (`OAC-PROF-*.json`) |
+| `--profiles` | Directory containing connector profiles (`OAC-PROF-*.json`) |
 
 A Definition can be checked on its own, which is what an OAC vendor wants during authoring:
 

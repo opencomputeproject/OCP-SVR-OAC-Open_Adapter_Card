@@ -10,8 +10,7 @@
 ## Overview
 
 This directory contains the OAC Connector Interface Definition specification, its JSON template,
-OCP-ratified connector profiles, reference examples, and interactive authoring and compliance
-tooling.
+connector profiles, reference examples, and interactive authoring and compliance tooling.
 
 The CID is a machine-readable JSON document stored in OAC firmware that declares everything a
 baseboard needs in order to answer one question:
@@ -87,7 +86,7 @@ cid/
 │       └── OAC-CID-TEMPLATE.json          ← Blank annotated authoring template
 ├── examples/
 │   └── v0.9/                              ← Reference CID documents
-├── profiles/                              ← OCP-ratified connector profiles (OAC-PROF-…)
+├── profiles/                              ← Connector profiles (OAC-PROF-…), none yet ratified
 └── tools/
     └── interactive/                       ← Self-contained browser tools, no build step
         ├── oac-cid-editor/
@@ -214,18 +213,22 @@ guided authoring with a visual pin map and live JSON preview, entirely in the br
 ## Connector Profiles
 
 A profile is an OCP-ratified standard pinout, referenced by identifier so that a CID need not repeat
-a full pin map for a configuration many cards share. Four are ratified for v0.9:
+a full pin map for a configuration many cards share. **No profile is ratified for v0.9 yet.** Two are
+under review for ratification:
 
 | Profile | Connector | Configuration |
 |---------|-----------|---------------|
 | `OAC-PROF-CONN0-PCIeGen6-x16-IN-v1` | CONN0 | PCIe Gen6 x16 inbound |
-| `OAC-PROF-CONN0-PCIeGen6-x8-IN-PCIeGen6-x8-IN-v1` | CONN0 | PCIe Gen6, x8 + x8 bifurcation |
-| `OAC-PROF-CONN0-PCIeGen6-x4-IN-…-v1` | CONN0 | PCIe Gen6, x4 × 4 quad bifurcation |
 | `OAC-PROF-CONN-Eth200G-x16-OUT-v1` | CONN1–6 | 200G Ethernet x16 outbound |
+
+Two further files sit alongside them — an x8 + x8 and an x4 × 4 PCIe Gen6 bifurcation on CONN0 — and
+are **examples only**. They illustrate how the profile document format and the naming convention
+handle bifurcated protocol groups. They are not under review, are not proposed for ratification, and
+shall not be referenced by a CID.
 
 Controllers claiming conformance carry built-in knowledge of every profile ratified at or before the
 `schema_version` they support. There is no runtime fetch. See [`profiles/README.md`](profiles/README.md)
-for the naming convention and submission process.
+for the naming convention, the current status of each file, and the submission process.
 
 ---
 

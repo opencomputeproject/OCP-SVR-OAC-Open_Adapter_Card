@@ -78,4 +78,4 @@ Items left open for OCP OAC workstream resolution are flagged in place as **Work
 - [Examples](../examples/) — matched CID + Definition + Assignment triples
 - [Validation Tool](../tools/) — `validate-scd.py`
 - [OAC CID Specification](../../cid/specification/) — the capability declaration this specification works alongside
-- [Connector Profiles](../../cid/profiles/) — OCP-ratified pinouts that a `cid_binding` may have to resolve through
+- [Connector Profiles](../../cid/profiles/) — pinouts that a `cid_binding` may have to resolve through; none are OCP-ratified yet

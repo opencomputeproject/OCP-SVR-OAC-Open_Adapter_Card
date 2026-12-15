@@ -10,6 +10,11 @@ The first two illustrate the two ways a connector's signal assignment may be exp
 excursion examples illustrate `power.excursion`, and are deliberately plain on the connector side so
 that the power declaration is the only thing varying between them.
 
+Every `connector_profile` reference below names a profile that is still **under review** for OCP
+ratification. The references show the mechanism, and assume the profiles are ratified as proposed;
+they are not a claim that ratification has happened. See [`../../profiles/`](../../profiles/) for
+current status.
+
 | File | Form Factor | Power | Connectors |
 |------|-------------|-------|-----------|
 | [OAC-CID-0.9-2500W-PCIe-x16-(Example_using_connector_profile).json](OAC-CID-0.9-2500W-PCIe-x16-%28Example_using_connector_profile%29.json) | Double-wide offset | +50V, 125A (BK125), 2500 W OPL-MAX, 625 W OPL-EMG | CONN0 only, by profile reference |
@@ -117,7 +122,7 @@ free-text description.
 ## Related
 
 - [Template](../../templates/v0.9/) — blank annotated starting point
-- [Connector Profiles](../../profiles/) — the ratified profiles referenced here
+- [Connector Profiles](../../profiles/) — the profiles referenced here, both still under review for ratification
 - [CID Editor](../../tools/interactive/oac-cid-editor/) — load either file to inspect it visually
 - [Insertion Emulator](../../tools/interactive/oac-cid-insertion-emulator/) — run either file against a baseboard capability declaration
 - [SCD Examples](../../../scd/examples/) — matched CID + Definition + Assignment triples
