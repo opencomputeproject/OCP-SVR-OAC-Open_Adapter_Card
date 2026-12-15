@@ -8,6 +8,68 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-11 — The logical association moves up to the OAC, and the handles are renumbered
+
+Two changes, both OCP OAC workstream decisions rather than anything tracking a companion specification. The logical containment Entity Association PDR was a child of the OAC Metadata file's File Descriptor PDR; it is now a child of the OAC entity itself, alongside the physical association of Section 5.1. Separately, the example record handles are renumbered into the order the document presents them. The reference remains informative, and neither association record is required by any companion specification.
+
+**Handles in this entry are the new ones.** The renumbering is described in its own subsection below and the full mapping is given there; where this entry needs to name a record it uses the handle the record now carries, so that a reader checking the entry against the current document finds what it names.
+
+### Changed — the logical association's container entity is the OAC
+
+Record **1601**, Section 5.2. It was record 1612 before the renumbering below.
+
+- **Section 5.2 is retitled.** *Entity Association PDR — Metadata Logical Containment* becomes *Entity Association PDR — OAC Management File Set*. The section number is unchanged and every cross-reference to it still resolves.
+
+- **Section 5.2's container entity fields are rewritten.** `ContainerEntityType` goes from 9, PLDM Device File, to 68, Add-In Card; `ContainerEntityInstanceNumber` from 4† to 1†; `ContainerEntityContainerID` from 100† to 0, SYSTEM. These are the same three values the physical association of Section 5.1 carries for its container entity, which is the point: both associations now hang off the OAC. `ContainerID` stays 101* and `AssociationType` stays 1, Logical Containment, and every `ContainedEntityContainerID` is still 100 for the reason the row has always given — 101 identifies the association, not a container any entity is placed into.
+
+- **`ContainedEntityCount` goes from 3 to 4.** The metadata file joins the CID, the Definition, and the Assignment as a contained entity, with `ContainedEntityInstanceNumber` 4†. The four are listed in retrieval order — metadata, CID, Definition, Assignment — which is the order of Sections 6 through 9; Section 5.1 keeps the contributed material's order. Neither ordering means anything, and a new paragraph in Section 5.2 says so.
+
+- **What the record asserts is restated.** It said the metadata file describes three other files. It now says the four files together form the OAC's management file set. Section 5's bullets and the paragraph beneath them follow: the physical association says where the bytes live, the logical one says what the four files are for, and the logical one earns its place because the physical association may be merged into an existing card container PDR — in which case it is the only record that says which of the OAC's contained entities are its management files.
+
+- **The metadata file's own three-role rule is untouched and now called out as separate.** OAC-METADATA-SPEC Section 7.4 keeps a metadata file from describing itself; that governs the document's content. Record 1601 counts the metadata file because it is a member of the file set, not because the metadata file describes it. Section 5.2 carries a note making the distinction, so that the four-versus-three difference does not read as a contradiction.
+
+### Changed — the Section 4 diagram
+
+- **The record-set tree is redrawn.** The logical association is a sibling of record 1600 beneath the OAC node rather than a child of the metadata file's File Descriptor PDR, and the logical-containment rail now reaches all four File Descriptor PDRs instead of three. The legend's second line reads "the same four files are the OAC management file set." A sentence beneath the diagram notes that both association records are children of the OAC and name the same four files.
+
+### Changed — the example record handles are renumbered
+
+- **Handles now ascend in the order the document presents the records.** The contributed reference material numbered the files in the order *it* presented them, which put the metadata file last, and this document reordered the files into retrieval order without reordering the handles. Section 4 made a virtue of the mismatch, offering it as a demonstration that handle order carries no meaning. The handles now run 1600 and 1601 for the two association records, then 1602–1604 for the metadata file, 1605–1607 for the CID, 1608–1610 for the Definition, and 1611–1614 for the Assignment, so that a reader moving through Sections 5 to 9 meets them in ascending order.
+
+| Record | Was | Now |
+|--------|-----|-----|
+| Entity Association — physical containment | 1600 | **1600** |
+| Entity Association — logical containment | 1612 | **1601** |
+| File Descriptor — OAC Metadata | 1611 | **1602** |
+| Numeric Sensor — metadata size | 1613 | **1603** |
+| State Sensor — metadata file state | 1614 | **1604** |
+| File Descriptor — CID | 1601 | **1605** |
+| Numeric Sensor — CID size | 1602 | **1606** |
+| State Sensor — CID file state | 1603 | **1607** |
+| File Descriptor — SCD Definition | 1604 | **1608** |
+| Numeric Sensor — Definition size | 1605 | **1609** |
+| State Sensor — Definition file state | 1606 | **1610** |
+| File Descriptor — SCD Assignment | 1607 | **1611** |
+| Numeric Sensor — Assignment size | 1608 | **1612** |
+| State Sensor — Assignment file state | 1609 | **1613** |
+| State Sensor — SCDA acceptance | 1610 | **1614** |
+
+- **Nothing depends on a handle's value, and that is now said rather than demonstrated.** Handles are implementation-chosen, marked `*` throughout. Section 4's paragraph no longer points at a scrambled example to make the point; it states instead that the agreement between handle order and presentation order is a readability convenience, that a conformant implementation may assign handles in any order, and that an upstream management controller shall not infer a record's content from its handle. Section 3 gains a matching sentence noting that the example handles happen to be contiguous and ordered and that this is not a pattern to copy.
+
+- **No other field moves with the handle.** Sensor identifiers (600–608), entity instance numbers, container IDs, and file identifiers are all untouched, so sensor identifiers no longer ascend alongside the handles of the records that carry them. Nothing binds the two — a sensor is bound to its file by `EntityType`, `EntityInstanceNumber`, and `ContainerID`, as Section 10 says, and never by handle.
+
+### Added — two divergence rows
+
+- **Section 13 gains a row for the logical association record**, giving the contributed material's shape and this document's, and stating plainly that the difference is a workstream modeling decision rather than a specification conflict. Section 13's opening paragraph is qualified to match, since every other row in that table reported a specification overriding the contributed material.
+
+- **Section 13 gains a second row for the handle assignment**, so that a reader holding the contributed material can map its handles onto this document's. It is marked editorial.
+
+### Unchanged
+
+- **No record is added or removed, and no field other than a record handle changes.** The total is still fifteen: two Entity Association, four File Descriptor, four Numeric Sensor, five State Sensor. Sensor identifiers, entity instance numbers, container IDs, file identifiers, file names, capability bits, and possible-state lists are all as they were. The physical association of Section 5.1, all four File Descriptor PDRs, and all nine sensor PDRs keep every field but their handles, as do the cross-cutting rules of Section 10 — the logical association still establishes a second container that does not displace the first — and the traceability table of Section 11.
+
+---
+
 ## [0.9] — 2026-12-03 — Tracking SCD revision 8
 
 Follows OAC-SCD-SPEC workstream review revision 8, which restated what State Set 15 state 3 means and qualified when an OAC reports it. The reference remains informative; no record, handle, sensor identifier, or field value changes, and no PDR gains or loses a state.

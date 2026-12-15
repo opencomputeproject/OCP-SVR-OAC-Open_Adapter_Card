@@ -16,7 +16,8 @@ This directory carries one document: a consolidated, record-by-record account of
 Fifteen records cover the whole model:
 
 ```
- 2  Entity Association PDRs      physical containment, and the metadata file's logical containment
+ 2  Entity Association PDRs      the OAC's physical and logical containment of the
+                                 four management files
  4  File Descriptor PDRs         one per management file
  4  Numeric Sensor PDRs          file size monitoring
  5  State Sensor PDRs            one device file state sensor per file,
@@ -39,7 +40,7 @@ The same records used to appear in three places. [OAC-CID-SPEC](../cid/specifica
 
 Those three annexes now point here. Each keeps its letter and its heading so that cross-references into it still resolve; only the body is replaced.
 
-The consolidation also made room for material no single specification could sensibly carry: the two Entity Association PDRs, which describe how the four files relate to the OAC and to each other, and which belong to no one of the three documents.
+The consolidation also made room for material no single specification could sensibly carry: the two Entity Association PDRs, which describe how the four files relate to the OAC — one physically, one as its management file set — and which belong to no one of the three documents.
 
 ---
 

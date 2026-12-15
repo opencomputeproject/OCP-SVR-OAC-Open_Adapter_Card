@@ -65,7 +65,7 @@ Values in the tables below carry one of three markers, following the convention 
 
 A value carrying no marker is fixed by a companion specification or by a DMTF specification and is not an implementation choice.
 
-The example record handles, sensor IDs, container IDs, and entity instance numbers used throughout are internally consistent, so the whole set can be read as one plausible implementation. **None of them is normative.** Record handles in particular need be neither contiguous nor ordered, and an upstream management controller shall not assume any ordering of the PDR repository.
+The example record handles, sensor IDs, container IDs, and entity instance numbers used throughout are internally consistent, so the whole set can be read as one plausible implementation. **None of them is normative.** Record handles in particular need be neither contiguous nor ordered, and an upstream management controller shall not assume any ordering of the PDR repository. The example handles here happen to be both contiguous and ordered, which makes this document easier to read and is not a pattern to copy.
 
 ---
 
@@ -74,34 +74,39 @@ The example record handles, sensor IDs, container IDs, and entity instance numbe
 ```text
 OAC (EntityType 68, Add-In Card, Instance 1, Container 0)
 │
-└── Entity Association PDR 1600*  — physical containment, 4 contained files
-    │
-    ├─> OAC_METADATA.json — File Descriptor PDR 1611*
-    │   ├── Entity Association PDR 1612*  — logical containment  ══╗
-    │   ├── Numeric Sensor PDR 1613*      — metadata size          ║
-    │   └── State Sensor PDR 1614*        — metadata file state    ║
-    │                                                              ║
-    ├─> OAC_CID.json      — File Descriptor PDR 1601*  <<══════════╣
-    │   ├── Numeric Sensor PDR 1602*      — CID size               ║
-    │   └── State Sensor PDR 1603*        — CID file state         ║
-    │                                                              ║
-    ├─> OAC_SCDD.json     — File Descriptor PDR 1604*  <<══════════╣
-    │   ├── Numeric Sensor PDR 1605*      — SCDD size              ║
-    │   └── State Sensor PDR 1606*        — SCDD file state        ║
-    │                                                              ║
-    └─> OAC_SCDA.json     — File Descriptor PDR 1607*  <<══════════╝
-        ├── Numeric Sensor PDR 1608*      — SCDA size
-        ├── State Sensor PDR 1609*        — SCDA file state
-        └── State Sensor PDR 1610*        — SCDA acceptance
+├── Entity Association PDR 1601*  — logical containment, 4 contained files  ══╗
+│                                                                             ║
+└── Entity Association PDR 1600*  — physical containment, 4 contained files   ║
+    │                                                                         ║
+    ├─> OAC_METADATA.json — File Descriptor PDR 1602*  <<═════════════════════╣
+    │   ├── Numeric Sensor PDR 1603*      — metadata size                     ║
+    │   └── State Sensor PDR 1604*        — metadata file state               ║
+    │                                                                         ║
+    ├─> OAC_CID.json      — File Descriptor PDR 1605*  <<═════════════════════╣
+    │   ├── Numeric Sensor PDR 1606*      — CID size                          ║
+    │   └── State Sensor PDR 1607*        — CID file state                    ║
+    │                                                                         ║
+    ├─> OAC_SCDD.json     — File Descriptor PDR 1608*  <<═════════════════════╣
+    │   ├── Numeric Sensor PDR 1609*      — SCDD size                         ║
+    │   └── State Sensor PDR 1610*        — SCDD file state                   ║
+    │                                                                         ║
+    └─> OAC_SCDA.json     — File Descriptor PDR 1611*  <<═════════════════════╝
+        ├── Numeric Sensor PDR 1612*      — SCDA size
+        ├── State Sensor PDR 1613*        — SCDA file state
+        └── State Sensor PDR 1614*        — SCDA acceptance
 
 Legend
-  ─>     Physical containment — the OAC contains four files
-  ══     Logical containment  — the metadata file describes three of them
+  ─>     Physical containment — the OAC carries four files
+  ══     Logical containment  — the same four files are the OAC management file set
 ```
+
+Both Entity Association PDRs are children of the OAC entity and both name the same four files. They differ in what they assert about them, which is Section 5. The logical association is drawn above the physical one only so that its rail can run down the right margin to the four files it names; Section 5 takes the physical association first.
 
 Fifteen records in all: two Entity Association PDRs, four File Descriptor PDRs, four Numeric Sensor PDRs, and five State Sensor PDRs — one Device File State Sensor per file, plus the SCDA Acceptance State Sensor, which reports on the Assignment's content rather than on the file.
 
-The files are presented below in **retrieval order** — metadata, CID, Definition, Assignment — because that is the order an upstream management controller meets them. The example handles follow the contributed reference material and are therefore not in that order; this is deliberate, and is itself a demonstration that handle order carries no meaning.
+The files are presented below in **retrieval order** — metadata, CID, Definition, Assignment — because that is the order an upstream management controller meets them, and the example handles are assigned in that same order: 1600 and 1601 for the two associations, then 1602 through 1614 taking each file's File Descriptor PDR and its sensors in turn.
+
+That agreement is a convenience for reading this document and carries no requirement whatever. Handles need be neither contiguous nor ordered, a conformant implementation may assign them in any order it likes, and the caution of Section 3 stands: an upstream management controller shall not infer a record's content from its handle, nor assume any ordering of the PDR repository.
 
 ---
 
@@ -112,9 +117,9 @@ The parent entity of all four files is the OAC itself, modeled as an **Add-In Ca
 Two Entity Association PDRs express two different relationships, and the distinction matters:
 
 - The **physical** association (Section 5.1) says the OAC *carries* four files. Association Type 0, Physical-to-Physical Containment.
-- The **logical** association (Section 5.2) says the metadata file *describes* three of them. Association Type 1, Logical Containment.
+- The **logical** association (Section 5.2) says those same four files are the OAC's **management file set**. Association Type 1, Logical Containment.
 
-The second is what makes the metadata file's role visible in the PDR repository rather than only in the metadata file's own content. A controller that has read the metadata file learns the same three identifiers from the JSON; the association record states the relationship for a consumer walking the repository.
+Both are children of the OAC entity, and both name the same four files. The physical one is a statement about where the bytes live; the logical one is a statement about what the four files are *for*. The second is worth publishing because the first need not stand alone: where the physical association is merged with an existing card container PDR, which this section permits below, the OAC management files sit among whatever other entities that record contains, and the logical association is then what tells a consumer walking the repository which of them constitute the management file set.
 
 > **Neither association is a file directory.** DSP0242 provides a separate mechanism — a Device File Directory PDR with the directory's identifier as the `ContainerID` — for placing files in a hierarchy. The OAC management files are a flat set, and every File Descriptor PDR below sets `SuperiorDirectoryFileIdentifier` to `0xFFFF` to say so. Entity containment and file-system containment are different relationships and the companion specifications constrain only the second.
 
@@ -149,31 +154,38 @@ Asserts that the OAC contains the metadata file, the CID, the Definition, and th
 
 The four `ContainedEntityInstanceNumber` values are the entity instance numbers the four File Descriptor PDRs and all nine sensor PDRs repeat. They are what associates a sensor with the file it reports on.
 
-### 5.2 Entity Association PDR — Metadata Logical Containment
+### 5.2 Entity Association PDR — OAC Management File Set
 
-Asserts that the metadata file carries information about the CID, the Definition, and the Assignment. Because the primary containment is the physical association of Section 5.1, the contained entities keep the container ID they were given there.
+Asserts that the metadata file, the CID, the Definition, and the Assignment together form the OAC's management file set. The container entity is the OAC itself, the same entity that contains them physically in Section 5.1; because that physical containment is the primary one, the contained entities keep the container ID they were given there.
+
+The contained entities are listed below in retrieval order, which is the order of Sections 6 through 9. Section 5.1 lists the same four in the order the contributed reference material used. Neither ordering carries meaning, and the `ContainedEntityInstanceNumber` values — not the list positions — are what identify the files.
 
 | Field | Value | Description |
 |-------|-------|-------------|
-| `RecordHandle` | 1612* | |
+| `RecordHandle` | 1601* | |
 | `PDRType` | 15 | Entity Association PDR |
 | `ContainerID` | 101* | A second container, distinct from the physical one of Section 5.1. It identifies the association this record establishes; it is not a container any entity is placed into, which is why every `ContainedEntityContainerID` below is still 100. |
 | `AssociationType` | 1 | Logical Containment |
-| `ContainerEntityType` | 9 | PLDM Device File — the metadata file |
-| `ContainerEntityInstanceNumber` | 4† | Section 5.1, `ContainedEntityInstanceNumber[4]` |
-| `ContainerEntityContainerID` | 100† | Section 5.1, `ContainerID` |
-| `ContainedEntityCount` | 3 | CID + SCDD + SCDA. The metadata file does not describe itself. |
-| `ContainedEntityType[1]` | 9 | PLDM Device File — the CID |
-| `ContainedEntityInstanceNumber[1]` | 1† | Section 5.1 |
-| `ContainedEntityContainerID[1]` | 100† | Section 5.1 |
-| `ContainedEntityType[2]` | 9 | PLDM Device File — the SCD Definition |
-| `ContainedEntityInstanceNumber[2]` | 2† | Section 5.1 |
-| `ContainedEntityContainerID[2]` | 100† | Section 5.1 |
-| `ContainedEntityType[3]` | 9 | PLDM Device File — the SCD Assignment |
-| `ContainedEntityInstanceNumber[3]` | 3† | Section 5.1 |
-| `ContainedEntityContainerID[3]` | 100† | Section 5.1 |
+| `ContainerEntityType` | 68 | Add-In Card, per DSP0249 — the OAC, the same container entity as Section 5.1 |
+| `ContainerEntityInstanceNumber` | 1† | Section 5.1, `ContainerEntityInstanceNumber` |
+| `ContainerEntityContainerID` | 0 | SYSTEM |
+| `ContainedEntityCount` | 4 | Metadata + CID + SCDD + SCDA |
+| `ContainedEntityType[1]` | 9 | PLDM Device File — the OAC Metadata file |
+| `ContainedEntityInstanceNumber[1]` | 4† | Section 5.1, `ContainedEntityInstanceNumber[4]` |
+| `ContainedEntityContainerID[1]` | 100† | Section 5.1, `ContainerID` |
+| `ContainedEntityType[2]` | 9 | PLDM Device File — the CID |
+| `ContainedEntityInstanceNumber[2]` | 1† | Section 5.1, `ContainedEntityInstanceNumber[1]` |
+| `ContainedEntityContainerID[2]` | 100† | Section 5.1, `ContainerID` |
+| `ContainedEntityType[3]` | 9 | PLDM Device File — the SCD Definition |
+| `ContainedEntityInstanceNumber[3]` | 2† | Section 5.1, `ContainedEntityInstanceNumber[2]` |
+| `ContainedEntityContainerID[3]` | 100† | Section 5.1, `ContainerID` |
+| `ContainedEntityType[4]` | 9 | PLDM Device File — the SCD Assignment |
+| `ContainedEntityInstanceNumber[4]` | 3† | Section 5.1, `ContainedEntityInstanceNumber[3]` |
+| `ContainedEntityContainerID[4]` | 100† | Section 5.1, `ContainerID` |
 
-`ContainedEntityCount` is three rather than four for the same reason the metadata JSON declares three roles: a metadata entry describing the metadata file would describe a file that is already open. OAC-METADATA-SPEC Section 7.4 states the rule for the document; this record is its counterpart in the repository.
+`ContainedEntityCount` is four, and the metadata file is one of the four: the set this record names is the set of files an upstream management controller retrieves, and the metadata file is retrieved first among them.
+
+> **This record is not the metadata file's role list.** The metadata file's own content names three files and not itself — a metadata entry describing the metadata file would describe a file the controller has already opened, which is the rule OAC-METADATA-SPEC Section 7.4 states. That rule governs the document's content and is unaffected by this record, which counts the metadata file because it is a member of the management file set rather than because the metadata file describes it. A consumer that needs to know which files the metadata file describes reads the metadata file.
 
 ---
 
@@ -195,7 +207,7 @@ Asserts that the metadata file carries information about the CID, the Definition
 
 | Field | Value | Description |
 |-------|-------|-------------|
-| `RecordHandle` | 1611* | |
+| `RecordHandle` | 1602* | |
 | `PDRType` | 30 | File Descriptor PDR, per DSP0251 |
 | `PLDMTerminusHandle` | 1* | One value across every record in this document. |
 | `FileIdentifier` | 6* | A `uint16`, unique relative to the PLDM Terminus ID. This is the `DfOpen` parameter. |
@@ -214,7 +226,7 @@ Asserts that the metadata file carries information about the CID, the Definition
 
 | Field | Value | Description |
 |-------|-------|-------------|
-| `RecordHandle` | 1613* | |
+| `RecordHandle` | 1603* | |
 | `PDRType` | 2 | Numeric Sensor PDR |
 | `PLDMTerminusHandle` | 1† | Section 6.2 |
 | `SensorID` | 607* | |
@@ -235,7 +247,7 @@ Asserts that the metadata file carries information about the CID, the Definition
 
 | Field | Value | Description |
 |-------|-------|-------------|
-| `RecordHandle` | 1614* | |
+| `RecordHandle` | 1604* | |
 | `PDRType` | 4 | State Sensor PDR |
 | `PLDMTerminusHandle` | 1† | Section 6.2 |
 | `SensorID` | 608* | |
@@ -268,7 +280,7 @@ Required by OAC-METADATA-SPEC Section 6.3. State 3, *File is at Maximum Size*, c
 
 | Field | Value | Description |
 |-------|-------|-------------|
-| `RecordHandle` | 1601* | |
+| `RecordHandle` | 1605* | |
 | `PDRType` | 30 | File Descriptor PDR, per DSP0251 |
 | `PLDMTerminusHandle` | 1† | Section 6.2 |
 | `FileIdentifier` | 3* | A `uint16`, unique relative to the PLDM Terminus ID. A controller obtains this value from the metadata file's `cid` role rather than by matching `FileName`. |
@@ -285,7 +297,7 @@ Required by OAC-METADATA-SPEC Section 6.3. State 3, *File is at Maximum Size*, c
 
 | Field | Value | Description |
 |-------|-------|-------------|
-| `RecordHandle` | 1602* | |
+| `RecordHandle` | 1606* | |
 | `PDRType` | 2 | Numeric Sensor PDR |
 | `PLDMTerminusHandle` | 1† | Section 6.2 |
 | `SensorID` | 600* | |
@@ -306,7 +318,7 @@ Required by OAC-METADATA-SPEC Section 6.3. State 3, *File is at Maximum Size*, c
 
 | Field | Value | Description |
 |-------|-------|-------------|
-| `RecordHandle` | 1603* | |
+| `RecordHandle` | 1607* | |
 | `PDRType` | 4 | State Sensor PDR |
 | `PLDMTerminusHandle` | 1† | Section 6.2 |
 | `SensorID` | 601* | |
@@ -336,7 +348,7 @@ Required by DSP0242 for a Fixed Length File. State 3 shall not be reported, for 
 
 | Field | Value | Description |
 |-------|-------|-------------|
-| `RecordHandle` | 1604* | |
+| `RecordHandle` | 1608* | |
 | `PDRType` | 30 | File Descriptor PDR, per DSP0251 |
 | `PLDMTerminusHandle` | 1† | Section 6.2 |
 | `FileIdentifier` | 4* | A `uint16`, unique relative to the PLDM Terminus ID. Obtained from the metadata file's `scdd` role. |
@@ -353,7 +365,7 @@ Required by DSP0242 for a Fixed Length File. State 3 shall not be reported, for 
 
 | Field | Value | Description |
 |-------|-------|-------------|
-| `RecordHandle` | 1605* | |
+| `RecordHandle` | 1609* | |
 | `PDRType` | 2 | Numeric Sensor PDR |
 | `PLDMTerminusHandle` | 1† | Section 6.2 |
 | `SensorID` | 602* | |
@@ -374,7 +386,7 @@ Required by DSP0242 for a Fixed Length File. State 3 shall not be reported, for 
 
 | Field | Value | Description |
 |-------|-------|-------------|
-| `RecordHandle` | 1606* | |
+| `RecordHandle` | 1610* | |
 | `PDRType` | 4 | State Sensor PDR |
 | `PLDMTerminusHandle` | 1† | Section 6.2 |
 | `SensorID` | 603* | |
@@ -410,7 +422,7 @@ The Regular File characteristic is what makes this record set differ from the ot
 
 | Field | Value | Description |
 |-------|-------|-------------|
-| `RecordHandle` | 1607* | |
+| `RecordHandle` | 1611* | |
 | `PDRType` | 30 | File Descriptor PDR, per DSP0251 |
 | `PLDMTerminusHandle` | 1† | Section 6.2 |
 | `FileIdentifier` | 5* | A `uint16`, distinct from the Definition's. Obtained from the metadata file's `scda` role. |
@@ -437,7 +449,7 @@ Advertised capability describes what the transfer mechanism permits. It does not
 
 | Field | Value | Description |
 |-------|-------|-------------|
-| `RecordHandle` | 1608* | |
+| `RecordHandle` | 1612* | |
 | `PDRType` | 2 | Numeric Sensor PDR |
 | `PLDMTerminusHandle` | 1† | Section 6.2 |
 | `SensorID` | 604* | |
@@ -458,7 +470,7 @@ Advertised capability describes what the transfer mechanism permits. It does not
 
 | Field | Value | Description |
 |-------|-------|-------------|
-| `RecordHandle` | 1609* | |
+| `RecordHandle` | 1613* | |
 | `PDRType` | 4 | State Sensor PDR |
 | `PLDMTerminusHandle` | 1† | Section 6.2 |
 | `SensorID` | 605* | |
@@ -477,7 +489,7 @@ The sensor that carries the configuration outcome. It is the mechanism that repl
 
 | Field | Value | Description |
 |-------|-------|-------------|
-| `RecordHandle` | 1610* | |
+| `RecordHandle` | 1614* | |
 | `PDRType` | 4 | State Sensor PDR |
 | `PLDMTerminusHandle` | 1† | Section 6.2 |
 | `SensorID` | 606* | |
@@ -550,7 +562,7 @@ A third open item is the CID's `SuperiorDirectoryFileIdentifier`. OAC-METADATA-S
 
 ## 13. Divergences From the Contributed Reference Material
 
-This document was built from a contributed DSP2061-style representation of the OAC file PDRs. That material supplied the two Entity Association PDRs, the record-by-record presentation, and the example values used throughout, none of which appears in any companion specification. Where it differed from a published specification, the specification was followed. The differences are listed here so that a reader holding the contributed material can reconcile the two.
+This document was built from a contributed DSP2061-style representation of the OAC file PDRs. That material supplied the two Entity Association PDRs, the record-by-record presentation, and the example values used throughout, none of which appears in any companion specification. Where it differed from a published specification, the specification was followed. Two further differences — the shape of the logical association record, and the example handle assignment — are a workstream modeling decision and an editorial one rather than specification conflicts, and their rows say so. The differences are listed here so that a reader holding the contributed material can reconcile the two.
 
 | Field | Contributed material | This document | Why |
 |-------|---------------------|---------------|-----|
@@ -565,6 +577,8 @@ This document was built from a contributed DSP2061-style representation of the O
 | Metadata size sensor | Shown alongside the required records | Marked recommended | OAC-METADATA-SPEC requires only the state sensor on the metadata file. |
 | `FileMaximumSize` | Example sizes, marked as examples | Same examples, with the fixed-length rule stated | For the three fixed-length files the field is the exact transferred size rather than an upper bound. Only the Assignment's is a true maximum. |
 | Entity Association PDR note | Cites DSP0248 for the Linked Entity Association PDR relationship | Cites DSP0251 | PDR definitions moved to DSP0251 at DSP0248 1.4.0. |
+| Logical association record | Container entity is the metadata file (`EntityType` 9, instance 4, container 100); `ContainedEntityCount` 3; headed *Entity Association PDR for OAC File Metadata* and drawn as *Metadata Description* | Container entity is the OAC (`EntityType` 68, instance 1, container 0); `ContainedEntityCount` 4, the metadata file among them; titled *OAC Management File Set* | An OCP OAC workstream modeling decision, not a specification conflict — neither association record is required by any companion specification. The contributed record restated in the repository what the metadata file already states in its own content, and placed the association beneath one of the files it ranks alongside. Recast, the record says what only the repository can say: which of the OAC's contained entities are its management files. The physical association of Section 5.1 is unchanged, and so is every File Descriptor and sensor PDR. |
+| Example record handles | 1600 physical association; 1601–1603 CID; 1604–1606 Definition; 1607–1610 Assignment; 1611–1614 metadata, the logical association among them at 1612 | 1600 physical association, 1601 logical association, then 1602–1604 metadata, 1605–1607 CID, 1608–1610 Definition, 1611–1614 Assignment | Readability only. The contributed material numbered the files in the order it presented them, which put the metadata file last; this document presents the files in retrieval order and numbers them to match, so that a reader moving through Sections 5 through 9 meets ascending handles. Handles are implementation-chosen in both documents and nothing depends on either assignment — see Section 3 and the note following the Section 4 diagram. Every other field of every record is unaffected. |
 
 ---
 
@@ -576,6 +590,7 @@ This document was built from a contributed DSP2061-style representation of the O
 | 0.9 | 2026-12-02 | Tracks OAC-SCD-SPEC workstream review revision 6. The SCDA Acceptance State Sensor's state 1 and state 4 rows in Section 9.5 each name both of their conditions and carry the "in effect" qualifier of OAC-SCD-SPEC Section 7.9; the Section 13 divergence row restates what the reference diverges to. No record, handle, sensor identifier, or field value changes. |
 | 0.9 | 2026-12-02 | Tracks OAC-SCD-SPEC workstream review revision 7, which withdrew rejection reporting from that specification. Section 9.4's note on why *Wrapped* and *Truncated* cannot arise, and Section 9.5's note on how state 4 is misread, each drop a citation of a rejection code and state the outcome alone. No PDR field value carried a rejection code, and no record, handle, sensor identifier, or field value changes. |
 | 0.9 | 2026-12-03 | Tracks OAC-SCD-SPEC workstream review revision 8. The SCDA Acceptance State Sensor's state 3 row in Section 9.5 is restated: state 3 covers an Assignment still being validated as well as one not yet written, and the post-reset default carries one exception, the reset that restores a retained Assignment under OAC-SCD-SPEC Section 11.5.5. No record, handle, sensor identifier, or field value changes, and no divergence is added. |
+| 0.9 | 2026-12-11 | Two changes. **The logical containment Entity Association PDR is recast:** its container entity is now the OAC rather than the metadata file, placing it alongside the physical association of Section 5.1 as a second child of the OAC entity, and it names all four management files rather than three. Section 5.2 is retitled *OAC Management File Set*, and Sections 4 and 5 follow. **The example record handles are renumbered** into the order the document presents them — 1600 and 1601 for the two associations, then 1602–1604 metadata, 1605–1607 CID, 1608–1610 Definition, 1611–1614 Assignment. Section 13 gains a row for each change. Handles are implementation-chosen and nothing depends on their values; no record is added or removed, no sensor identifier, entity instance number, or other field value changes, and the total is still fifteen. |
 
 ---
 
