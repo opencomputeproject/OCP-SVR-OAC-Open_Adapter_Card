@@ -4,7 +4,7 @@
       "schema_version": "0.9",
       "oac_spec_revision": "0.9",
       "definition_revision": 3,
-      "description": "Example C SCD Definition: two subdividable groups on two different connectors, both named pcie_primary in the CID. The field identifiers differ only in their connector segment, which is the whole reason that segment exists. Also exercises applies_when. definition_revision is 3 to show that the value, where an OAC chooses to declare it, is an opaque counter and not a restatement of the schema version; it is informational and the OAC does not validate what an Assignment echoes back."
+      "description": "Triple C SCD Definition: two subdividable groups on two different connectors, both named pcie_primary in the CID. The field identifiers differ only in their connector segment, which is the whole reason that segment exists. Also exercises applies_when. definition_revision is 3 to show that the value, where an OAC chooses to declare it, is an opaque counter and not a restatement of the schema version; it is informational and the OAC does not validate what an Assignment echoes back."
     },
     "fields": [
       {

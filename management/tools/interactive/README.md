@@ -6,7 +6,7 @@ access.
 
 | Tool | File | Purpose |
 |------|------|---------|
-| [OAC Insertion, Discovery and Initialization Emulator](#insertion-emulator) | `oac-insertion-emulator/OAC-Insertion-Discovery-Initialization-Emulator.html` | Animated simulation of OAC seating, PDR and metadata discovery, CID evaluation, SCD configuration, and O-state sequencing |
+| [OAC Insertion, Discovery and Initialization Emulator](#insertion-emulator) | `oac-insertion-discovery-initialization-emulator/OAC-Insertion-Discovery-Initialization-Emulator.html` | Animated simulation of OAC seating, PDR and metadata discovery, CID evaluation, SCD configuration, and O-state sequencing |
 
 Single-artifact tools live with their artifact: the CID Editor and the Compliance Logic diagram in
 [`../../cid/tools/interactive/`](../../cid/tools/interactive/), `validate-scd.py` in
@@ -124,7 +124,7 @@ can be cross-checked against the independent validator.
 or step 6 (sensor not reporting state 1), in each case leaving `OAC_PWR_EN` deasserted. Reaching O5
 yields DEGRADED (CID warnings, constrained operation) or NORMAL (full declared capability).
 
-See [oac-insertion-emulator/README.md](oac-insertion-emulator/README.md) for full documentation.
+See [oac-insertion-discovery-initialization-emulator/README.md](oac-insertion-discovery-initialization-emulator/README.md) for full documentation.
 
 ---
 
@@ -147,7 +147,7 @@ OAC Base Specification, and no OAC or controller is expected to produce or consu
 
 The structure, the validation rules the dialog enforces, and three worked examples with their
 expected outcomes are documented in
-[oac-insertion-emulator/baseboards/](oac-insertion-emulator/baseboards/).
+[oac-insertion-discovery-initialization-emulator/baseboards/](oac-insertion-discovery-initialization-emulator/baseboards/).
 
 In the CID itself, note that `high_speed_lanes` is polymorphic — a single object or an **array** of
 named protocol groups. `link_role` is not part of the v0.9 schema; it was removed because link

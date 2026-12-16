@@ -149,7 +149,7 @@ ever narrow the envelope the CID declared — a configuration document never rai
 | A baseboard or BMC implementer | [management/metadata/specification/](management/metadata/specification/) first, then [management/cid/specification/](management/cid/specification/) and [management/scd/specification/](management/scd/specification/) |
 | Looking for a worked end-to-end example | [management/scd/examples/](management/scd/examples/) — matched CID + Definition + Assignment triples |
 | Authoring a CID interactively | [management/cid/tools/interactive/](management/cid/tools/interactive/) — self-contained browser tools |
-| Watching an OAC seated and brought up, step by step | [management/tools/interactive/oac-insertion-emulator/](management/tools/interactive/oac-insertion-emulator/) — metadata, PDR walk, CID checks, SCD exchange, O-state sequence |
+| Watching an OAC seated and brought up, step by step | [management/tools/interactive/oac-insertion-discovery-initialization-emulator/](management/tools/interactive/oac-insertion-discovery-initialization-emulator/) — metadata, PDR walk, CID checks, SCD exchange, O-state sequence |
 | Validating documents you have written | [management/scd/tools/](management/scd/tools/) — `validate-scd.py` · [management/metadata/tools/](management/metadata/tools/) — `validate-metadata.py` |
 | Implementing the PLDM records an OAC publishes | [management/pdr/](management/pdr/) — every File Descriptor, sensor, and Entity Association PDR, field by field |
 | Looking for the state and timing diagrams | [base_specification_artifacts/](base_specification_artifacts/) |

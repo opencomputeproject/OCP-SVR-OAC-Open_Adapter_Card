@@ -11,7 +11,7 @@ perform it. See [`../../../metadata/`](../../../metadata/) for what happens befo
 opened.
 
 The tool that *does* perform discovery is the
-[OAC Insertion, Discovery and Initialization Emulator](../../../tools/interactive/oac-insertion-emulator/),
+[OAC Insertion, Discovery and Initialization Emulator](../../../tools/interactive/oac-insertion-discovery-initialization-emulator/),
 which is no longer in this folder. It resolves the `cid` role out of a loaded metadata document,
 walks the fifteen-record PDR repository of the [OAC PDR Reference](../../../pdr/), evaluates the
 CID against a configured slot, and then runs the whole SCD configuration exchange. Because four

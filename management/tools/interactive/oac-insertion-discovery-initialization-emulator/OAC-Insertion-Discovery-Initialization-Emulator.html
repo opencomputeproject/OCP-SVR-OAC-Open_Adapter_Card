@@ -76,6 +76,16 @@ header p  { font-size: 0.73rem; color: rgba(255,255,255,0.6); margin-top: 2px; }
   letter-spacing: 0.09em; color: var(--ocp-blue);
   margin-bottom: 10px; font-weight: 700;
 }
+/* The Simulation controls pin to the top of the scrolling left column, so Seat
+   OAC stays reachable while the reader is further down configuring the slot or
+   reading Platform Policy. It needs its own opaque background — the default
+   .panel-section is transparent, and a sticky transparent block smears the
+   content scrolling under it. */
+.sim-section {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--ocp-mid);
+  padding-bottom: 12px;
+}
 
 .schema-slot {
   background: var(--ocp-white);
@@ -168,10 +178,50 @@ header p  { font-size: 0.73rem; color: rgba(255,255,255,0.6); margin-top: 2px; }
   margin: 0 auto;
 }
 .hv { display: block; width: 100%; height: auto; }
+/* The drawing's explanation runs long and a reader has usually absorbed it by
+   their second run, so it collapses behind a disclosure and the drawing keeps
+   the panel. <details> is used rather than a hover tooltip on purpose: hover
+   text is unreachable on touch, cannot be selected or copied, and disappears
+   the moment the reader looks back at the thing it describes. This text is
+   meant to be read alongside the drawing, sometimes for a while. Closed is the
+   default. */
 .scene-note {
   margin-top: 10px;
   font-size: 0.68rem; line-height: 1.5; color: var(--ocp-muted);
+  border-top: 1px solid var(--ocp-border);
+  padding-top: 8px;
 }
+.scene-note > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex; align-items: center; gap: 7px;
+  font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em;
+  font-weight: 700; color: var(--ocp-text);
+  padding: 2px 0;
+  user-select: none;
+}
+.scene-note > summary::-webkit-details-marker { display: none; }
+.scene-note > summary::before {
+  content: ''; flex: none;
+  width: 0; height: 0;
+  border-left: 5px solid var(--green);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  transition: transform 0.15s ease;
+}
+.scene-note[open] > summary::before { transform: rotate(90deg); }
+.scene-note > summary:hover { color: var(--green); }
+.scene-note > summary:focus-visible {
+  outline: 2px solid var(--green); outline-offset: 3px; border-radius: 2px;
+}
+.sn-body { padding: 9px 0 2px 12px; }
+.sn-body h5 {
+  margin: 11px 0 3px; font-size: 0.66rem; letter-spacing: 0.03em;
+  color: var(--ocp-text); font-weight: 700;
+}
+.sn-body h5:first-child { margin-top: 0; }
+.sn-body p { margin: 0 0 7px; }
+.sn-body p:last-child { margin-bottom: 0; }
 
 /* ── Chassis context (static) ───────────────────────────── */
 .hv-chassis rect { fill: #f1f4f6; stroke: #dde3e7; stroke-width: 1; }
@@ -218,6 +268,33 @@ header p  { font-size: 0.73rem; color: rgba(255,255,255,0.6); margin-top: 2px; }
 .hv-blade-pwr { fill: #b87333; stroke: #8a5324; stroke-width: 1; }
 .hv-blade-gnd { fill: #4a4f55; stroke: #2e3237; stroke-width: 1; }
 .hv-key       { fill: #d8c33a; stroke: #a8962a; stroke-width: 1; }
+
+/* Voltage-class mechanical keying — Base Specification v1.0-Draft §7.9.3.1.
+   The pin is a cylinder with a keyed flat, and the angular orientation of
+   that flat is what differentiates the voltage class. In side elevation the
+   flat reads as a chamfer on one top corner: west for the 12V configuration,
+   east for the 50V configuration. Before a voltage class is known the pin is
+   drawn square, because an orientation has not been established yet and
+   drawing one would be a claim. */
+.hv-align-pin   { fill: #c3c9cf; stroke: #7e858c; stroke-width: 1; }
+.hv-align-boss  { fill: #aeb5bc; stroke: #868e95; stroke-width: 1; }
+.hv-align-bore  { fill: #15181a; stroke: #5a6166; stroke-width: 1; }
+.hv-align-label { fill: #9ab79e; font-size: 9px; font-weight: 700; letter-spacing: 0.1em; }
+/* Same caption on the card, which is a lighter green than the baseboard. */
+.hv-align-label.on-card { fill: #cfe6d4; }
+/* The letter moulded on the guide module. Figure 44 shows it cast into the
+   body of the part, which is how the two are told apart on a bench, so it is
+   drawn beside the part rather than left to the caption. */
+.hv-align-mark  { fill: #dde3e9; font-size: 11px; font-weight: 700; }
+.hv-align.mismatch .hv-align-pin  { fill: #e9b5b5; stroke: #d02020; stroke-width: 2.2; }
+.hv-align.mismatch .hv-align-bore { stroke: #d02020; stroke-width: 2.2; }
+.hv-align.mismatch .hv-align-label,
+.hv-align.mismatch .hv-align-mark,
+.hv-align.mismatch .hv-silk       { fill: #d02020; }
+/* The card is a darker green than the baseboard, and #d02020 disappears into
+   it. Same alarm, raised far enough to be read. */
+.hv-align.mismatch .hv-align-label.on-card,
+.hv-align.mismatch .hv-align-mark.on-card { fill: #ff6b6b; }
 
 .hv-hs-shell { fill: #949ca4; stroke: #727a81; stroke-width: 1; }
 .hv-bay      { fill: url(#hv-conn); stroke: #7f878e; stroke-width: 1; }
@@ -798,6 +875,23 @@ header p  { font-size: 0.73rem; color: rgba(255,255,255,0.6); margin-top: 2px; }
   <!-- ── Left: controls ──────────────────────────────────── -->
   <div class="left-panel">
 
+    <!-- Simulation sits above the things that feed it, deliberately. The three
+         controls are what a reader returns to between runs, and the left column
+         scrolls — below Platform Policy, whose row count is driven by the loaded
+         Definition, Seat OAC could be pushed off-screen by a file the reader had
+         just loaded in order to seat it. The Seat button being disabled up here
+         is itself the prompt: it says the slot is not configured yet. -->
+    <div class="panel-section sim-section">
+      <h3>Simulation</h3>
+      <button class="btn btn-primary" id="insert-btn" onclick="startInsertion()" disabled>
+        Seat OAC and Start Sequence
+      </button>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="resetSim()">Reset Simulation</button>
+        <button class="btn btn-export" onclick="exportLog()">Export Event Log</button>
+      </div>
+    </div>
+
     <div class="panel-section">
       <h3>Virtual Baseboard</h3>
       <div class="policy-hint">
@@ -817,7 +911,7 @@ header p  { font-size: 0.73rem; color: rgba(255,255,255,0.6); margin-top: 2px; }
     </div>
 
     <div class="panel-section">
-      <h3>OAC JSON</h3>
+      <h3>OAC Files</h3>
       <div class="gate-note" id="gate-note">
         Configure the virtual baseboard first. Until the slot is defined there is nothing for a CID
         to be evaluated against, and no platform values from which to compose an Assignment.
@@ -857,15 +951,6 @@ header p  { font-size: 0.73rem; color: rgba(255,255,255,0.6); margin-top: 2px; }
       <div id="policy-rows"></div>
     </div>
 
-    <div class="panel-section">
-      <h3>Simulation</h3>
-      <button class="btn btn-primary" id="insert-btn" onclick="startInsertion()" disabled>
-        Seat OAC and Start Sequence
-      </button>
-      <button class="btn btn-secondary" onclick="resetSim()">Reset Simulation</button>
-      <button class="btn btn-export" onclick="exportLog()">Export Event Log</button>
-    </div>
-
     <div class="panel-section" style="flex:1;">
       <h3>Loaded Schemas</h3>
       <div id="schema-summary">No schemas loaded.</div>
@@ -881,7 +966,7 @@ header p  { font-size: 0.73rem; color: rgba(255,255,255,0.6); margin-top: 2px; }
       <div class="scene">
         <svg class="hv" viewBox="0 0 1000 600" role="img" aria-labelledby="hv-t hv-d" xmlns="http://www.w3.org/2000/svg">
           <title id="hv-t">OAC seating into a baseboard slot</title>
-          <desc id="hv-d">Side elevation of an Open Adapter Card descending into an unpowered slot. The bulkhead bracket is west, the power connector is on the 122 mm busbar centerline, and the high-speed positions CONN0 through CONN6 run west to east at the published pitch. The receptacles drawn are those the baseboard configuration wires; the connectors drawn are those the loaded CID declares.</desc>
+          <desc id="hv-d">Side elevation of an Open Adapter Card descending into an unpowered slot. The bulkhead bracket is west, the power connector is on the 122 mm busbar centerline, and the high-speed positions CONN0 through CONN6 run west to east at the published pitch. The receptacles drawn are those the baseboard configuration wires; the connectors drawn are those the loaded CID declares. Two D-shaped alignment pins flank the high-speed field, one immediately west of CONN0 on the assembly datum and one immediately east of CONN6, standing taller than the power connector. Their clocking carries the voltage-class key and each is marked with the letter the specification casts into that part — A for the 50V configuration, E for the 12V. The card shows the mating sockets with the key its CID implies. The pin positions are fixed and do not move with the number of connectors drawn.</desc>
           <defs>
             <linearGradient id="hv-pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8c4a"/><stop offset="1" stop-color="#2a6b36"/></linearGradient>
             <linearGradient id="hv-cold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b0745a"/><stop offset="0.55" stop-color="#95543d"/><stop offset="1" stop-color="#7a4330"/></linearGradient>
@@ -906,7 +991,14 @@ header p  { font-size: 0.73rem; color: rgba(255,255,255,0.6); margin-top: 2px; }
             <!-- High-speed receptacles. Drawn from the committed baseboard
                  configuration by hvRenderSlot(); the markup carries none. -->
             <g id="hv-slot-conns"></g>
-            <text class="hv-slot-label" x="444.0" y="527">OAC SLOT</text>
+            <!-- Baseboard alignment pins, carrying the slot's voltage-class
+                 key. Drawn by hvRenderAlign() from the committed slot
+                 voltage; the markup carries none. -->
+            <g id="hv-slot-align" class="hv-align"></g>
+            <!-- West of the busbar. The board face from the west
+                 alignment pin eastward belongs to the key caption and the
+                 high-speed field, so the slot's own name sits out of it. -->
+            <text class="hv-slot-label" x="120.0" y="525">OAC SLOT</text>
           </g>
           <g class="OAC-card" id="OAC-card">
             <polygon class="hv-pcb" points="90.0,470.0 762.0,470.0 762.0,220.0 890.0,220.0 890.0,178.0 862.0,150.0 816.0,150.0 816.0,114.0 154.0,114.0 154.0,150.0 106.0,150.0 106.0,166.0 90.0,166.0"/>
@@ -946,13 +1038,45 @@ header p  { font-size: 0.73rem; color: rgba(255,255,255,0.6); margin-top: 2px; }
             <rect class="hv-blade-gnd" x="342.0" y="434.0" width="28" height="64.0" rx="1"/>
             <polygon class="hv-key" points="328.0,484.0 340.0,484.0 336.0,504.0 332.0,504.0"/>
             <text class="hv-silk" x="334.0" y="418.0" text-anchor="middle">PWR</text>
+            <!-- Alignment pin sockets, carrying the OAC's voltage-class key.
+                 Drawn by hvRenderAlign() from the CID's declared input
+                 voltage; the markup carries none. -->
+            <g id="hv-card-align" class="hv-align"></g>
             <!-- The OAC's own connectors. Drawn from the loaded CID by
                  hvRenderCard(); the markup carries none. -->
             <g id="hv-card-conns"></g>
           </g>
         </svg>
       </div>
-      <div class="scene-note">Side elevation. Geometry follows the OAC Base Specification mechanical figures: the bulkhead bracket is west, the power connector sits on the busbar centerline, and the high-speed positions are ordered CONN0 through CONN6 west to east at the published placement pitch &mdash; CONN0 at four pair by eleven columns, CONN1 through CONN6 at four pair by eight. <strong>The receptacles are the ones the baseboard configuration wires; the card’s connectors are the ones the loaded CID declares.</strong> Positions keep their true pitch, so an omitted one leaves a gap, and a position declared but not populated is drawn as an empty housing. Until a slot is configured and a CID is loaded, both fields show the full seven positions &mdash; the form factor is all that is known before either document arrives.</div>
+      <details class="scene-note">
+        <summary>About this drawing</summary>
+        <div class="sn-body">
+          <h5>Geometry</h5>
+          <p>Side elevation. Geometry follows the OAC Base Specification mechanical figures: the bulkhead bracket is west, the power connector sits on the busbar centerline, and the high-speed positions are ordered CONN0 through CONN6 west to east at the published placement pitch &mdash; CONN0 at four pair by eleven columns, CONN1 through CONN6 at four pair by eight.</p>
+
+          <h5>What the drawing reads from your documents</h5>
+          <p><strong>The receptacles are the ones the baseboard configuration wires; the card&rsquo;s connectors are the ones the loaded CID declares.</strong> Positions keep their true pitch, so an omitted one leaves a gap, and a position declared but not populated is drawn as an empty housing. Until a slot is configured and a CID is loaded, both fields show the full seven positions &mdash; the form factor is all that is known before either document arrives.</p>
+
+          <h5>Voltage-class keying</h5>
+          <p><strong>The two D-shaped alignment pins flanking the high-speed field carry the voltage-class key</strong> (Section 7.9.3.1). The west pin sits on assembly DATUM-D, immediately west of CONN0; the east pin is 132.60 mm east of it, immediately east of CONN6. <strong>Those two positions are fixed</strong> &mdash; Section 7.9.3 holds that alignment pin locations &ldquo;shall not vary based on adapter function, connector population, or I/O configuration&rdquo;, so unlike the connectors beside them the pins do not move when a document declares fewer positions.</p>
+          <p>They stand taller than the power connector because Section 7.8 requires the pins to achieve initial engagement before either the OAC&rsquo;s MQDB-04 connectors contact the manifold or its power connector contacts the busbar, and the flat ground on each pin &mdash; drawn here as a chamfer on one top corner &mdash; is clocked differently for the 12V and 50V configurations.</p>
+          <p>The letter beside each pin is the marking Table 3 gives the part and Figure 44 shows cast into its body: <strong>50V is the &ldquo;A&rdquo; keying, 12V the &ldquo;E&rdquo;</strong>, and the two carry different part numbers. The baseboard&rsquo;s clocking follows the slot voltage you configure; the card&rsquo;s follows the voltage its CID declares. Neither file carries a keying field, because the key is a property of the part. A square pin marked with a dash means no voltage class is known yet.</p>
+        </div>
+      </details>
+    </div>
+
+    <!-- The verdict sits directly under the drawing it is a verdict about. A
+         run ends with the card either seated or withdrawn, and the banner is
+         the sentence explaining which — reading it next to the thing that just
+         moved is the whole point. It was previously below the PDR repository,
+         far enough down that a completed run could finish off-screen. -->
+    <!-- Status banner -->
+    <div class="status-banner" id="status-banner">
+      <div class="sb-title">
+        <div class="sb-dot"></div>
+        <span id="sb-title-text"></span>
+      </div>
+      <div class="sb-msg" id="sb-msg-text"></div>
     </div>
 
     <!-- PDR repository -->
@@ -973,15 +1097,6 @@ header p  { font-size: 0.73rem; color: rgba(255,255,255,0.6); margin-top: 2px; }
         repository is ordered &mdash; it reads <code>PDRType</code>, and for a file record it reads
         <code>FileName</code>. The contiguity here is a readability convenience and is not a pattern to copy.
       </div>
-    </div>
-
-    <!-- Status banner -->
-    <div class="status-banner" id="status-banner">
-      <div class="sb-title">
-        <div class="sb-dot"></div>
-        <span id="sb-title-text"></span>
-      </div>
-      <div class="sb-msg" id="sb-msg-text"></div>
     </div>
 
     <!-- SCDA Acceptance State Sensor -->
@@ -1305,6 +1420,7 @@ function loadSchema(role, input) {
         const pwr  = (root.power || {}).primary || {};
         const cons = (root.connectors || []).filter(c => c.populated !== false);
         hvRenderCard(root.connectors);
+        hvRenderAlign();     // the CID's voltage is the card's key
         document.getElementById(`${prefix}-meta`).textContent =
           `Spec: ${meta.oac_spec_revision || '—'}  |  Connectors: ${cons.length}  |  Voltage: ${pwr.input_voltage || '—'}`;
       }
@@ -1825,6 +1941,7 @@ function applyConfig(cfg) {
   profiles          = clone(cfg.profiles || {});
   schemas.baseboard = configToCapability(config);
   hvRenderSlot(config.connectors);
+  hvRenderAlign();     // the slot's voltage is the baseboard's key
   renderBbSummary();
   setGate();
   // An SCDD already in hand was seeded against the previous slot.
@@ -1860,6 +1977,58 @@ function configToCapability(cfg) {
   };
 }
 
+// ── Voltage-class mechanical keying ──────────────────────
+//
+// Base Specification v1.0-Draft names the same two things in two places, and
+// both namings are used here because an implementer will meet both.
+//
+//   Section 7.9.3.1 names the *configuration*: "Two keying configurations
+//   are defined: 12V OAC Configuration / 50V OAC Configuration."
+//
+//   Table 3, the Connector Callout Table, names the *part*: "Alignment Pins
+//   - 50V, 'A' Keying" and "Alignment Pins - 12V, 'E' Keying", each with its
+//   own Amphenol ZettaMAX part number. Figure 44 shows the letter moulded on
+//   the guide-module body, which is how the two are told apart on a bench.
+//
+// So 50V is the A key and 12V is the E key. Code values stay '12V' / '50V',
+// because the voltage is the fact and the letter is the marking.
+//
+// Neither document carries a keying field, and neither should. The key is a
+// physical property of a part, and both sides already declare the thing it
+// encodes — the baseboard declares its slot voltage, the OAC declares
+// power.primary.input_voltage. So the key is derived on both sides rather
+// than stated, which is also why the two can never be made to disagree with
+// the voltage check further down: there is only one fact here, read twice.
+function keyOf(inputVoltage) {
+  if (inputVoltage === '+12V') return '12V';
+  if (inputVoltage === '+50V') return '50V';
+  return null;
+}
+// Table 3: 50V is the "A" key, 12V is the "E" key.
+const KEY_LETTER = { '12V': 'E', '50V': 'A' };
+// Long form, for the log and the banners.
+function keyName(k) {
+  return k ? k + ' OAC Configuration (“' + KEY_LETTER[k] + '” Keying)' : 'undetermined';
+}
+// Short form, for the two summary panels.
+function keyShort(k) {
+  return k ? k + ' (“' + KEY_LETTER[k] + '” Keying)' : 'undetermined';
+}
+// Just the letter, for the mark drawn on the guide module itself. Figure 44
+// casts the letter into the part and nothing else, so neither does this.
+function keyBadge(k) { return k ? '“' + KEY_LETTER[k] + '”' : '—'; }
+
+// The committed slot's key, or null before a slot is configured.
+function slotKey() {
+  return config ? keyOf(config.slot.voltage) : null;
+}
+// The loaded OAC's key, or null before a CID is loaded.
+function oacKey() {
+  if (!schemas.OAC) return null;
+  const r = getRoot(schemas.OAC) || {};
+  return keyOf(((r.power || {}).primary || {}).input_voltage);
+}
+
 function renderBbSummary() {
   const box = document.getElementById('bb-summary');
   document.getElementById('bb-export').disabled = !config;
@@ -1877,6 +2046,7 @@ function renderBbSummary() {
   box.innerHTML =
     `<div class="bb-title">${esc(c.identity.platform_name || 'Baseboard')} &mdash; slot ${c.identity.slot_id}</div>` +
     `<div class="bb-line"><span>Power</span><b>${esc(c.slot.voltage)} / ${esc(c.slot.connector_type)} / ${c.slot.opl_max_w} W</b></div>` +
+    `<div class="bb-line"><span>Mechanical key</span><b>${esc(keyShort(slotKey()))}</b></div>` +
     `<div class="bb-line"><span>Connectors</span><b>${pop} populated of ${c.connectors.length}</b></div>` +
     `<div class="bb-line"><span>Profile library</span><b>${nPf} profile${nPf === 1 ? '' : 's'}</b></div>` +
     `<div class="bb-line"><span>Namespaces</span><b>${esc((c.controller.recognized_namespaces || []).join(', ') || '—')}</b></div>` +
@@ -2147,7 +2317,10 @@ function updateSummary() {
     lines.push('');
   }
 
-  for (const [role, label] of [['OAC','OAC']]) {
+  // The role key stays 'OAC' — it is the key loadSchema() is called with and is
+  // threaded through the whole run. Only the heading shown to the reader changes,
+  // because "OAC" alone is ambiguous next to "OAC Metadata" and "OAC SCDD".
+  for (const [role, label] of [['OAC','OAC CID']]) {
     if (!schemas[role]) continue;
     const r = getRoot(schemas[role]);
     const m = r.metadata || {};
@@ -2157,6 +2330,8 @@ function updateSummary() {
     if (m.description) lines.push(truncate(m.description, 60));
     lines.push(`Spec: ${m.oac_spec_revision || '—'} &nbsp;|&nbsp; Schema: ${m.schema_version || '—'}`);
     lines.push(`Voltage: ${p.input_voltage || '—'} &nbsp;|&nbsp; Connector: ${p.connector_type || '—'}`);
+    // Derived, not declared — the CID carries no keying field.
+    lines.push(`Mechanical key: ${esc(keyShort(keyOf(p.input_voltage)))}`);
     lines.push(`OPL-Max: ${p.opl_max_w != null ? p.opl_max_w + 'W' : '—'} &nbsp;|&nbsp; OPL-EMG: ${p.opl_emg_w != null ? p.opl_emg_w + 'W' : '—'}`);
     lines.push(`Populated connectors: ${cons.length}`);
     lines.push('');
@@ -2427,11 +2602,14 @@ function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
 // say rather than a generic fully-populated form factor, and a card whose
 // connector has no receptacle under it is visible as such.
 //
-// Positions keep their true pitch. Base Specification placement puts PIN_1 of
-// CONN0 on assembly DATUM-D with CONN1 through CONN6 following at the
-// published offsets, CONN0 at four pair by eleven columns and the rest at
-// four pair by eight. An omitted position leaves its pitch empty, so a CID
-// declaring CONN0 and CONN3 draws the gap where CONN1 and CONN2 would be.
+// Positions keep their true pitch, taken from Figure 17, "HSIO Connector
+// Placement - Detail A". That drawing dimensions to PIN_1 of each HSIO
+// connector, which is its east-most contact column, measured from assembly
+// DATUM-D at X 180.0 mm: 24.40, 41.70, 59.00, 76.30, 93.60, 110.90, 128.20.
+// Contact pitch is 2.0 mm, so CONN0 at four pair by eleven columns runs back
+// to 4.40 and each four-pair-by-eight position runs back 14.0 mm from its own
+// PIN_1. An omitted position leaves its pitch empty, so a CID declaring CONN0
+// and CONN3 draws the gap where CONN1 and CONN2 would be.
 //
 // Until a configuration is committed and a CID is loaded, both fields show
 // the full seven positions — the form factor, which is all that is known
@@ -2439,20 +2617,22 @@ function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
 // ─────────────────────────────────────────────────────────
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-// id, west edge, width, contact columns — SVG user units at 2 px per mm.
+// id, west edge, width, contact columns — SVG user units at 2 px per mm,
+// board origin at X 90. So user X = 90 + 2 * mm, and DATUM-D at 180.0 mm
+// lands on 450.0.
 const HV_BAYS = [
-  { id: 'CONN0', x: 450.0, w: 46.0, cols: 11, label: 'CONN0' },
-  { id: 'CONN1', x: 498.8, w: 32.6, cols:  8, label: '1' },
-  { id: 'CONN2', x: 533.4, w: 32.6, cols:  8, label: '2' },
-  { id: 'CONN3', x: 568.0, w: 32.6, cols:  8, label: '3' },
-  { id: 'CONN4', x: 602.6, w: 32.6, cols:  8, label: '4' },
-  { id: 'CONN5', x: 637.2, w: 32.6, cols:  8, label: '5' },
-  { id: 'CONN6', x: 671.8, w: 32.6, cols:  8, label: '6' }
+  { id: 'CONN0', x: 458.8, w: 40.0, cols: 11, label: 'CONN0' },
+  { id: 'CONN1', x: 505.4, w: 28.0, cols:  8, label: '1' },
+  { id: 'CONN2', x: 540.0, w: 28.0, cols:  8, label: '2' },
+  { id: 'CONN3', x: 574.6, w: 28.0, cols:  8, label: '3' },
+  { id: 'CONN4', x: 609.2, w: 28.0, cols:  8, label: '4' },
+  { id: 'CONN5', x: 643.8, w: 28.0, cols:  8, label: '5' },
+  { id: 'CONN6', x: 678.4, w: 28.0, cols:  8, label: '6' }
 ];
 
-// Housing flange each side of a bay. The narrowest published gap between
-// adjacent positions is 2.0 units, so 0.8 keeps neighbouring housings from
-// merging into one block at every pitch in the field.
+// Housing flange each side of a bay. Adjacent contact fields are 6.6 units
+// apart at the published pitch, so 0.8 a side leaves 5.0 of daylight and
+// neighbouring housings never merge into one block.
 const HV_FLANGE = 0.8;
 
 function svgNode(tag, attrs, text) {
@@ -2516,6 +2696,102 @@ function hvRenderSlot(conns) {
                                       width: bay.w + 2 * HV_FLANGE, height: 5, rx: 1 }));
     g.appendChild(pos);
   });
+}
+
+// ── Alignment pins and their voltage-class key ───────────
+//
+// Section 7.9.3.1: "Mechanical keying is implemented through the use of
+// D-shaped alignment pins and mating sockets... The angular orientation of
+// the flat surface differentiates adapter voltage classes." The pin is a
+// cylinder with a flat ground on one side; in this side elevation that flat
+// reads as a chamfer on one top corner — west for the 12V configuration,
+// east for the 50V configuration. Which side is which is a drawing
+// convention, not a published orientation; what the drawing is faithful to
+// is that the two configurations differ only in clocking, and that a pin of
+// one clocking will not enter a socket of the other. The letter beside each
+// pin is not a convention: Figure 44 shows it moulded on the part, and
+// Table 3 pairs it with the part number.
+//
+// Before a voltage class is known the pin is drawn square and the letter
+// reads "—". An orientation has not been established yet, and drawing one
+// would be a claim.
+//
+// The two positions flank the high-speed field. Figure 16 puts DATUM-D, the
+// west alignment pin centerline, at X 180.0 mm, immediately west of CONN0;
+// Figure 17 dimensions the east pin at DATUM-D + 132.60, immediately east of
+// CONN6. In user units that is 450.0 and 715.2.
+//
+// These two numbers are constants on purpose, and must never be derived from
+// the drawn connectors. Section 7.9.3: "The alignment pin locations defined
+// by this specification are fixed... shall not vary based on adapter
+// function, connector population, or I/O configuration", and "Alignment pin
+// positions shall not be relocated to improve proximity to, or alignment
+// with, a reduced connector population." The connector field in this drawing
+// is data-driven; the pins deliberately are not. A slot wiring only CONN0
+// still shows its east pin out at 715.2, with empty board between.
+const HV_ALIGN_X = [450.0, 715.2];
+
+// Pin: stands on the baseboard, tip at y=444, root at the board face y=504.
+// Socket: a boss on the card, mouth at y=500, blind end at y=444, so a
+// correctly keyed pin is fully home exactly at full seat.
+function hvKeyPoints(cx, key, hw, top, bot, ch) {
+  if (key === '12V')
+    return `${cx-hw},${bot} ${cx-hw},${top+ch} ${cx-hw+ch},${top} ${cx+hw},${top} ${cx+hw},${bot}`;
+  if (key === '50V')
+    return `${cx-hw},${bot} ${cx-hw},${top} ${cx+hw-ch},${top} ${cx+hw},${top+ch} ${cx+hw},${bot}`;
+  return `${cx-hw},${bot} ${cx-hw},${top} ${cx+hw},${top} ${cx+hw},${bot}`;
+}
+
+function hvRenderAlign() {
+  const gs = document.getElementById('hv-slot-align');
+  const gc = document.getElementById('hv-card-align');
+  if (!gs || !gs.appendChild || !gc || !gc.appendChild) return;
+  hvClear(gs);
+  hvClear(gc);
+
+  const ks = slotKey();
+  const kc = oacKey();
+  // A key cannot disagree with one that does not exist yet.
+  const bad = !!(ks && kc && ks !== kc) ? ' mismatch' : '';
+  gs.setAttribute('class', 'hv-align' + bad);
+  gc.setAttribute('class', 'hv-align' + bad);
+
+  // Sizes are tight on purpose. The pin itself is Ø3.175 mm, and the gap from
+  // the west pin on DATUM-D to the first contact column of CONN0 is only
+  // 4.4 mm, so at two user units per millimetre a boss any wider than seven
+  // a side would collide with the housing beside it. These numbers are drawn
+  // slightly oversize for legibility and no more.
+  HV_ALIGN_X.forEach((cx, i) => {
+    // The letter sits outboard of its pin, away from the high-speed field,
+    // so neither mark can be mistaken for a connector label.
+    const markX = i === 0 ? cx - 10 : cx + 10;
+    const markA = i === 0 ? 'end' : 'start';
+    // Baseboard: collar at the board face, then the keyed pin.
+    gs.appendChild(svgNode('rect', { class: 'hv-align-boss', x: cx - 7, y: 497,
+                                     width: 14, height: 9, rx: 1 }));
+    gs.appendChild(svgNode('polygon', { class: 'hv-align-pin',
+                                        points: hvKeyPoints(cx, ks, 4.2, 444, 504, 6) }));
+    gs.appendChild(svgNode('text', { class: 'hv-align-mark', x: markX, y: 522,
+                                     'text-anchor': markA }, keyBadge(ks)));
+    // Card: the boss that carries the socket, then the socket bore itself.
+    gc.appendChild(svgNode('rect', { class: 'hv-align-boss', x: cx - 7, y: 440,
+                                     width: 14, height: 60, rx: 2 }));
+    gc.appendChild(svgNode('polygon', { class: 'hv-align-bore',
+                                        points: hvKeyPoints(cx, kc, 5.5, 444, 500, 7) }));
+    gc.appendChild(svgNode('text', { class: 'hv-align-mark on-card', x: markX, y: 433,
+                                     'text-anchor': markA }, keyBadge(kc)));
+  });
+
+  // One caption a side, both out in the bare board west of the power
+  // connector. Naming the party as well as the class is the whole point:
+  // there are two keys here and the tool is asking whether they agree. The
+  // captions cannot sit near the pins — the span between them is the
+  // high-speed field and belongs to the connector labels, and the board
+  // outboard of them is barely wider than the marks themselves.
+  gc.appendChild(svgNode('text', { class: 'hv-align-label on-card', x: 136,
+                                   y: 433 }, 'OAC KEY ' + keyShort(kc)));
+  gs.appendChild(svgNode('text', { class: 'hv-align-label', x: 120,
+                                   y: 543 }, 'SLOT KEY ' + keyShort(ks)));
 }
 
 // ─────────────────────────────────────────────────────────
@@ -2768,11 +3044,67 @@ async function startInsertion() {
   const finish = () => { simRunning = false; checkReady(); };
 
   // ── Phase 1: Mechanical seating, slot unpowered ────────
+  //
+  // Section 7.8 orders the interfaces deliberately. Quoted from the v1.0
+  // draft: "The alignment pin interfaces shall achieve initial engagement
+  // before either the OAC MQDB-04 connectors contact the manifold or the OAC
+  // power connector contacts the busbar receptacle."
+  //
+  // Two separate mating events are being ordered against the pins, not one.
+  // The MQDB-04 connectors are the blind-mate quick disconnects that carry
+  // coolant into the manifold on a direct-liquid-cooled card (Section 7.7.3,
+  // Table 6) — they are not a power interface and an air-cooled OAC has none.
+  // Power crosses independently, at the OAC power connector and the busbar.
+  // The pins reach initial engagement ahead of BOTH.
+  //
+  // As published in v0.9 Final (page 74) this sentence lacked the commas that
+  // separate the two clauses, so it read as though "MQDB-04 power connectors"
+  // mated with "busbar receptacles" — one interface, wrongly named. The
+  // workstream corrected the wording in the v1.0 draft on 2026-12-16. The
+  // ordering requirement itself never changed. Do not reintroduce the
+  // uncommaed reading.
+  //
+  // The keying question is therefore asked and answered part way in, before
+  // either mating event occurs, and that is the position the card is held at
+  // here.
   log('MECHANICAL SEATING — SLOT UNPOWERED', 'section');
   log('The OAC does not support hot insertion or hot removal. Seating occurs with the slot de-energized.', 'info');
   const card = document.getElementById('OAC-card');
   card.classList.add('inserting');
   await delay(700);
+
+  const ks = slotKey();
+  const kc = oacKey();
+  log('Alignment pins at initial engagement — the baseboard pins enter the OAC’s sockets before either the OAC’s MQDB-04 connectors contact the manifold or its power connector contacts the busbar.', 'info');
+  log('Two pins, flanking the high-speed field: one on assembly DATUM-D immediately west of CONN0, one 132.60 mm east of it immediately east of CONN6. Section 7.9.3 fixes those locations — they “shall not vary based on adapter function, connector population, or I/O configuration”, so they stay put whatever either document declares.', 'info');
+  log(`Slot keyed ${keyName(ks)}  |  OAC keyed ${keyName(kc)}.`, 'info');
+  log('The two classes are different parts, not different settings. Table 3, the Connector Callout Table, gives the 50V “A” keying alignment pins Amphenol 10203047-101LFC and 10203046-101LFC, and the 12V “E” keying pins 10203047-105LFC and 10203046-105LFC. Figure 44 shows the letter cast into the guide-module body.', 'info');
+  log('Neither file carries a keying field. The key is a property of the part: the slot’s follows the voltage the baseboard configuration declares, and the OAC’s follows power.primary.input_voltage in its CID.', 'info');
+  await delay(350);
+
+  if (!ks || !kc) {
+    log('Voltage class could not be determined on one or both sides, so the keying gate cannot be evaluated. Seating continues and the programmatic voltage check below is the only safeguard left.', 'warning');
+    await delay(300);
+  } else if (ks !== kc) {
+    log('MECHANICAL KEYING MISMATCH — THE OAC CANNOT BE INSERTED', 'section');
+    log(`The baseboard’s D-shaped alignment pins are clocked for the ${keyName(ks)}. This OAC’s mating sockets are clocked for the ${keyName(kc)}. The pin does not enter the socket.`, 'error');
+    log('Base Specification Section 7.9.3.2, Requirements 5 and 6, quoted: “A 12V adapter shall not fully engage with a 50V baseboard implementation” and “a 50V adapter shall not fully engage with a 12V baseboard implementation.”', 'error');
+    card.classList.remove('inserting');
+    await delay(650);
+    log('The OAC is withdrawn to the unseated position. No connection was made between the OAC power connector and the busbar, OAC_PRSNT[0:6]# was never grounded, and the slot was never energized.', 'error');
+    log('Nothing was read from the OAC — no presence, no MCTP endpoint, no PDR walk, no management file. The sequence ends here, ahead of every check it would otherwise run.', 'info');
+    showStatus('red',
+      'NOT INSERTED — Mechanical Keying Mismatch',
+      `Voltage-class keying prevented engagement. The slot is keyed ${keyName(ks)} and this OAC is keyed ${keyName(kc)}. The physical gate acted before any electrical contact, so no management transaction took place and no rail was energized. Configure the slot for the other voltage class, or present an OAC of the matching class.`,
+      [{ result: 'FAIL',
+         msg: `Mechanical keying mismatch — slot keyed ${keyName(ks)}, OAC keyed ${keyName(kc)}. The OAC cannot be seated.` }]);
+    return finish();
+  } else {
+    log(`Keying matches — both sides are the ${keyName(kc)}. The pins enter their sockets and seating continues.`, 'success');
+    log('Keying is only the physical half of the safeguard. Section 7.9.3 pairs it with a programmatic one: should keying ever fail, the Primary Input Voltage check below must still refuse to energize the slot.', 'info');
+    await delay(300);
+  }
+
   log('Connector edge approaching the OAC slot — seating...', 'info');
   card.classList.remove('inserting');
   card.classList.add('inserted');
@@ -3017,7 +3349,7 @@ async function startInsertion() {
   await delay(300);
 
   const volts = ((ad.power || {}).primary || {}).input_voltage || 'the CID-declared voltage';
-  log(`Energizing the primary power bus bar at ${volts}...`, 'info');
+  log(`Energizing the primary power busbar at ${volts}...`, 'info');
   await delay(450);
   log('Primary input voltage present and within range.', 'success');
   await delay(300);
@@ -3933,6 +4265,7 @@ updateSummary();
 pdrReset();
 hvRenderSlot();
 hvRenderCard();
+hvRenderAlign();
 </script>
 </body>
 </html>

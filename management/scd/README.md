@@ -145,9 +145,9 @@ The size asymmetry is the point. A CID carries per-lane pin maps and runs to ten
 
 ```
 python3 tools/validate-scd.py \
-    --cid  examples/OAC-CID-0.9-ExampleC-MultiConnector-NameReuse.json \
-    --scdd examples/OAC-SCDD-0.9-ExampleC-MultiConnector-NameReuse.json \
-    --scda examples/OAC-SCDA-0.9-ExampleC-Slot1-PartialSubdivision.json
+    --cid  examples/OAC-CID-0.9-TripleC-MultiConnector-NameReuse.json \
+    --scdd examples/OAC-SCDD-0.9-TripleC-MultiConnector-NameReuse.json \
+    --scda examples/OAC-SCDA-0.9-TripleC-Slot1-PartialSubdivision.json
 ```
 
 Exit status is `0` for accepted, and energizable where an Assignment was supplied, `1` for rejected, `2` for a tool or input error, and `3` for an Assignment that was not rejected but reports State Set 15 state 4 and therefore does not energize the slot. `tools/test-validate-scd.py` runs the shipped examples plus a suite of deliberate mutations; see [tools/README.md](tools/README.md).

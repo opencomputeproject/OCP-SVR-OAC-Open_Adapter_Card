@@ -141,7 +141,7 @@ A controller does **not** withhold power on the strength of this field. It is no
 
 To author a metadata file — that is, if you are building an OAC — start from `templates/OAC-METADATA-TEMPLATE.json` and read [templates/README.md](templates/README.md). Delete every `$comment` key before shipping and minify the result.
 
-To watch steps 1 through 6 run rather than read them, the [Insertion Emulator](../tools/interactive/oac-insertion-emulator/) takes a metadata document as the first of its three OAC files and will not open its CID slot until it has one. It draws the PDR repository of [`../pdr/`](../pdr/) alongside and lights each record as the walk reaches it, so step 1 — a `FileName` match, the only moment in the sequence where a string rather than an identifier does the finding — is visible as the single entry point it is. The identifiers it quotes in every `DfOpen` are read out of the document you load.
+To watch steps 1 through 6 run rather than read them, the [Insertion Emulator](../tools/interactive/oac-insertion-discovery-initialization-emulator/) takes a metadata document as the first of its three OAC files and will not open its CID slot until it has one. It draws the PDR repository of [`../pdr/`](../pdr/) alongside and lights each record as the walk reaches it, so step 1 — a `FileName` match, the only moment in the sequence where a string rather than an identifier does the finding — is visible as the single entry point it is. The identifiers it quotes in every `DfOpen` are read out of the document you load.
 
 ---
 

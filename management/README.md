@@ -30,7 +30,7 @@ PLDM field value annexes point there rather than repeating the records.
 
 A fifth directory, [`tools/`](tools/), holds no specification and no artifact at all. It is where
 tooling goes when it spans the artifacts rather than serving one of them — currently the
-[Insertion Emulator](tools/interactive/oac-insertion-emulator/), which reads the metadata file, the
+[Insertion Emulator](tools/interactive/oac-insertion-discovery-initialization-emulator/), which reads the metadata file, the
 CID and the Definition, composes an Assignment, and walks the PDR repository while it does so.
 Tooling that reads a single artifact stays with that artifact in `cid/tools/`, `scd/tools/` or
 `metadata/tools/`.
@@ -363,7 +363,7 @@ configuration. Each exists because removing it breaks that case.
 | A BMC or baseboard implementer | [metadata/specification/](metadata/specification/) first — it is what you read first at runtime — then [cid/specification/](cid/specification/) and [scd/specification/](scd/specification/) |
 | Looking for worked examples | [scd/examples/](scd/examples/) — matched CID + Definition + Assignment triples |
 | Authoring a CID interactively | [cid/tools/interactive/](cid/tools/interactive/) |
-| Watching the sequence above run instead of reading it | [tools/interactive/oac-insertion-emulator/](tools/interactive/oac-insertion-emulator/) |
+| Watching the sequence above run instead of reading it | [tools/interactive/oac-insertion-discovery-initialization-emulator/](tools/interactive/oac-insertion-discovery-initialization-emulator/) |
 | Validating what you wrote | [scd/tools/](scd/tools/) — `validate-scd.py` · [metadata/tools/](metadata/tools/) — `validate-metadata.py` |
 
 The SCD examples are the fastest way in. They are the only place the CID, Definition, and Assignment

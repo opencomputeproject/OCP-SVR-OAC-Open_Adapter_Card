@@ -12,9 +12,9 @@ Each example is a **matched triple**, because SCD is two documents. The CID is w
 
 | Role | File |
 |------|------|
-| CID | [OAC-CID-0.9-ExampleA-PCIeGen6-x16-Profile.json](OAC-CID-0.9-ExampleA-PCIeGen6-x16-Profile.json) |
-| Definition | [OAC-SCDD-0.9-ExampleA-Minimal-NoSubdivision.json](OAC-SCDD-0.9-ExampleA-Minimal-NoSubdivision.json) |
-| Assignment | [OAC-SCDA-0.9-ExampleA-Slot0-FullBudget.json](OAC-SCDA-0.9-ExampleA-Slot0-FullBudget.json) |
+| CID | [OAC-CID-0.9-TripleA-PCIeGen6-x16-Profile.json](OAC-CID-0.9-TripleA-PCIeGen6-x16-Profile.json) |
+| Definition | [OAC-SCDD-0.9-TripleA-Minimal-NoSubdivision.json](OAC-SCDD-0.9-TripleA-Minimal-NoSubdivision.json) |
+| Assignment | [OAC-SCDA-0.9-TripleA-Slot0-FullBudget.json](OAC-SCDA-0.9-TripleA-Slot0-FullBudget.json) |
 
 CONN0 is declared entirely by `connector_profile` reference, so its group name lives in the profile and is inherited by this connector. The CID declares only the two mandatory power fields, `opl_max_w` 2500 W and `opl_emg_w` 625 W — there is no `opl_set_min_w`, so there is no settable power band.
 
@@ -26,9 +26,9 @@ This triple is the one to study for what a Definition looks like when almost not
 
 | Role | File |
 |------|------|
-| CID | [OAC-CID-0.9-ExampleB-PCIeGen6-x16-Bifurcatable.json](OAC-CID-0.9-ExampleB-PCIeGen6-x16-Bifurcatable.json) |
-| Definition | [OAC-SCDD-0.9-ExampleB-Bifurcatable-VendorField.json](OAC-SCDD-0.9-ExampleB-Bifurcatable-VendorField.json) |
-| Assignment | [OAC-SCDA-0.9-ExampleB-Slot5-x8x8-Sparse.json](OAC-SCDA-0.9-ExampleB-Slot5-x8x8-Sparse.json) |
+| CID | [OAC-CID-0.9-TripleB-PCIeGen6-x16-Bifurcatable.json](OAC-CID-0.9-TripleB-PCIeGen6-x16-Bifurcatable.json) |
+| Definition | [OAC-SCDD-0.9-TripleB-Bifurcatable-VendorField.json](OAC-SCDD-0.9-TripleB-Bifurcatable-VendorField.json) |
+| Assignment | [OAC-SCDA-0.9-TripleB-Slot5-x8x8-Sparse.json](OAC-SCDA-0.9-TripleB-Slot5-x8x8-Sparse.json) |
 
 CONN0 is defined with explicit per-lane pin mapping: PCIe Gen6, x16 inbound, named `pcie_primary`. The subdivision menu lives in the Definition as `ocp.link_subdivision.conn0.pcie_primary`. The CID declares the full OPL set plus an `opl_set_min_w` of 625 W, which puts the configurable OPL-SET range at 625 W through `opl_max_w`, 2500 W.
 
@@ -44,9 +44,9 @@ The power fields demonstrate the cross-field relation. The OAC is rated to 2500 
 
 | Role | File |
 |------|------|
-| CID | [OAC-CID-0.9-ExampleC-MultiConnector-NameReuse.json](OAC-CID-0.9-ExampleC-MultiConnector-NameReuse.json) |
-| Definition | [OAC-SCDD-0.9-ExampleC-MultiConnector-NameReuse.json](OAC-SCDD-0.9-ExampleC-MultiConnector-NameReuse.json) |
-| Assignment | [OAC-SCDA-0.9-ExampleC-Slot1-PartialSubdivision.json](OAC-SCDA-0.9-ExampleC-Slot1-PartialSubdivision.json) |
+| CID | [OAC-CID-0.9-TripleC-MultiConnector-NameReuse.json](OAC-CID-0.9-TripleC-MultiConnector-NameReuse.json) |
+| Definition | [OAC-SCDD-0.9-TripleC-MultiConnector-NameReuse.json](OAC-SCDD-0.9-TripleC-MultiConnector-NameReuse.json) |
+| Assignment | [OAC-SCDA-0.9-TripleC-Slot1-PartialSubdivision.json](OAC-SCDA-0.9-TripleC-Slot1-PartialSubdivision.json) |
 
 **This is the conformance triple.** CONN0 carries two groups, `pcie_primary` (x8 inbound, subdividable) and `eth_sideband` (Ethernet 200G, not subdividable). CONN1 is declared by profile. CONN2 carries a group **also named `pcie_primary`** (x16 outbound, subdividable).
 
@@ -95,15 +95,15 @@ Validate any triple with the [validation tool](../tools/):
 
 ```
 python3 ../tools/validate-scd.py \
-    --cid  OAC-CID-0.9-ExampleC-MultiConnector-NameReuse.json \
-    --scdd OAC-SCDD-0.9-ExampleC-MultiConnector-NameReuse.json \
-    --scda OAC-SCDA-0.9-ExampleC-Slot1-PartialSubdivision.json
+    --cid  OAC-CID-0.9-TripleC-MultiConnector-NameReuse.json \
+    --scdd OAC-SCDD-0.9-TripleC-MultiConnector-NameReuse.json \
+    --scda OAC-SCDA-0.9-TripleC-Slot1-PartialSubdivision.json
 ```
 
 A Definition can be validated on its own, without a CID, for everything except binding resolution:
 
 ```
-python3 ../tools/validate-scd.py --scdd OAC-SCDD-0.9-ExampleB-Bifurcatable-VendorField.json
+python3 ../tools/validate-scd.py --scdd OAC-SCDD-0.9-TripleB-Bifurcatable-VendorField.json
 ```
 
 Triples A and C contain CIDs that reference connector profiles, and `--profiles ../../../cid/profiles` resolves them. Neither triple needs it: no `protocol_group` binding in either Definition targets a profile-declared connector, so the SCD path and the profile never meet. The validator reports an unresolvable profile only when a field actually binds into that connector, which is why these two validate clean without it.
@@ -112,7 +112,7 @@ To author new documents, start from the [templates](../templates/).
 
 To watch a Definition drive a live sequence instead of validating it in batch, configure a virtual
 baseboard in the
-[OAC Insertion, Discovery and Initialization Emulator](../../tools/interactive/oac-insertion-emulator/)
+[OAC Insertion, Discovery and Initialization Emulator](../../tools/interactive/oac-insertion-discovery-initialization-emulator/)
 and then load the OAC Metadata file, the CID and the SCDD. The metadata file comes first and is
 required — it is the only OAC management file a controller finds by name, and the `FileIdentifier`
 the CID and the Definition are opened with comes out of its role list — but there is only one legal
@@ -127,7 +127,7 @@ the quickest way to see the §7.7 Missing Configuration path. `ocp.slot_id` cann
 platform fact rather than a policy choice.
 
 The emulator's worked baseboard configurations in
-[`../../tools/interactive/oac-insertion-emulator/baseboards/`](../../tools/interactive/oac-insertion-emulator/baseboards/)
+[`../../tools/interactive/oac-insertion-discovery-initialization-emulator/baseboards/`](../../tools/interactive/oac-insertion-discovery-initialization-emulator/baseboards/)
 already carry the profile library each triple needs, and each one names the triples it is built
 for. Triples A and C contain CIDs that reference connector profiles, and a configuration whose
 library is empty will refuse them: unlike the batch validator, the emulator resolves profiles

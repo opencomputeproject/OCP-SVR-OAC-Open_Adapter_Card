@@ -30,7 +30,7 @@ The schema defaults to the sibling `../OAC-Metadata-v0.9.schema.json`, so `--sch
 | `--schema PATH` | Validate against a schema other than the sibling default |
 | `--resolve DIR` | Also check that every advertised `file_name` exists in `DIR` |
 
-`--resolve` is meant for a staged firmware image, where files sit under their `FileName` values. It is meaningless against this repository, where the artifacts carry repository names like `OAC-CID-0.9-ExampleA-Minimal.json` — point it at a repository directory and every role will report as missing.
+`--resolve` is meant for a staged firmware image, where files sit under their `FileName` values. It is meaningless against this repository, where the artifacts carry repository names like `OAC-CID-0.9-TripleA-PCIeGen6-x16-Profile.json` — point it at a repository directory and every role will report as missing.
 
 | Exit status | Meaning |
 |-------------|---------|

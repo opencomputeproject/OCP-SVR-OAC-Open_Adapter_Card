@@ -18,14 +18,14 @@ tools/
 | Author a new CID document from scratch | [OAC CID Editor](interactive/oac-cid-editor/) |
 | Import and inspect an existing CID file | [OAC CID Editor](interactive/oac-cid-editor/) |
 | Understand the upstream management controller's CID compliance check sequence | [OAC CID Compliance Logic](interactive/oac-cid-compliance-logic/) |
-| Watch a CID evaluated against a live slot, in sequence with the metadata file and the SCD | [OAC Insertion, Discovery and Initialization Emulator](../../tools/interactive/oac-insertion-emulator/) — **not in this folder** |
+| Watch a CID evaluated against a live slot, in sequence with the metadata file and the SCD | [OAC Insertion, Discovery and Initialization Emulator](../../tools/interactive/oac-insertion-discovery-initialization-emulator/) — **not in this folder** |
 
 Both tools here are self-contained single-file HTML pages with no server or build step required. Open them directly in any modern browser. Both are aligned to the CID v0.9 schema, including the optional `power.excursion` profile.
 
 ## The emulator is no longer here
 
 The Insertion Emulator lived in `interactive/` until 2026-12-15 and now lives in
-[`../../tools/interactive/oac-insertion-emulator/`](../../tools/interactive/oac-insertion-emulator/).
+[`../../tools/interactive/oac-insertion-discovery-initialization-emulator/`](../../tools/interactive/oac-insertion-discovery-initialization-emulator/).
 It reads an [OAC Metadata file](../../metadata/), a CID, and an [SCD Definition](../../scd/),
 composes an Assignment, and walks the [PDR repository](../../pdr/) while it does so. One of those
 four documents is the CID, which is why it sits above the artifact folders rather than inside this

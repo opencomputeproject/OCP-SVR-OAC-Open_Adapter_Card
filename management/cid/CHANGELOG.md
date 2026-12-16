@@ -4,6 +4,218 @@ All notable changes to the OAC Connector Interface Definition (CID) specificatio
 
 ---
 
+## [0.9] — 2026-12-16 — Emulator layout: the drawing's caption collapses, the verdict moves under the drawing
+
+**No specification change, no schema change, no behavioural change.** Two layout changes in
+[the emulator](../tools/interactive/oac-insertion-discovery-initialization-emulator/). Every check,
+every state transition and every composed Assignment is byte-for-byte what it was.
+
+### Changed — the scene caption is now a collapsed disclosure
+
+The paragraph under the hardware visualization ran to roughly 370 words and was always open,
+pushing the drawing it describes up the panel and everything below it down. It is now a
+`<details>` element titled **About this drawing**, closed by default, and the text inside is
+broken into three labelled parts — *Geometry*, *What the drawing reads from your documents*, and
+*Voltage-class keying*. **No sentence was cut or reworded**; only the grouping and the default
+visibility changed.
+
+A native disclosure was chosen over a hover tooltip on purpose. This text is meant to be read
+*alongside* the drawing, often for more than a moment, and hover text cannot be selected or copied,
+is unreachable on a touch screen, and disappears the instant the reader looks back at the thing it
+describes. A disclosure also keeps the content in the document, so it stays searchable with the
+browser's own find, printable, and reachable by a screen reader in reading order.
+
+### Changed — the status banner moved directly beneath the visualization
+
+The banner carrying a run's verdict — **O5 NORMAL OPERATION**, **BLOCKED**, **NOT INSERTED —
+Mechanical Keying Mismatch** — previously sat below the PDR repository panel, far enough down the
+centre column that a finished run could leave its own conclusion off-screen. It now renders
+immediately under the drawing. A run ends with the card either seated or withdrawn, and the banner
+is the sentence explaining which; reading it next to the thing that just moved is the point of it.
+Panel order in the centre column is now the visualization, the status banner, the PDR repository,
+the SCDA Acceptance State Sensor, the composed SCDA, and the issues list.
+
+`showStatus()` and `resetSim()` address the banner by id, so neither was touched.
+
+---
+
+## [0.9] — 2026-12-16 — Fixed: the emulator described the MQDB-04 as the power interface
+
+**No specification change, no schema change, no check changed its verdict.** This is a factual
+correction to descriptive text in [the emulator](../tools/interactive/oac-insertion-discovery-initialization-emulator/),
+its README, and one historical entry in this file. Reported by the workstream against the keying
+mismatch run.
+
+### Fixed — the MQDB-04 is a coolant interface, and the ordering requirement covers two mating events
+
+Two event log lines and three passages of surrounding prose described the OAC's power interface as
+the mating of an *MQDB-04 blade* with a *busbar receptacle*. That conflated two separate things.
+
+The **MQDB-04 connectors are the blind-mate quick disconnects that carry coolant into the manifold**
+on a direct-liquid-cooled card — Section 7.7.3, Table 6, *MQDB-04 Liquid Cooling Interface
+Requirements*. They are not a power interface, and an air-cooled OAC carries none at all while still
+taking power. **Power crosses independently, at the OAC power connector and the busbar.** Section
+7.8 orders the alignment pins ahead of *both* events, which is exactly what allows the voltage-class
+keying gate to act before any coolant or electrical connection is made:
+
+> The alignment pin interfaces shall achieve initial engagement before either the OAC MQDB-04
+> connectors contact the manifold or the OAC power connector contacts the busbar receptacle.
+
+The two log lines now read:
+
+| | |
+|---|---|
+| Initial engagement | *Alignment pins at initial engagement — the baseboard pins enter the OAC's sockets before either the OAC's MQDB-04 connectors contact the manifold or its power connector contacts the busbar.* |
+| Withdrawal after a keying mismatch | *The OAC is withdrawn to the unseated position. No connection was made between the OAC power connector and the busbar, OAC_PRSNT[0:6]# was never grounded, and the slot was never energized.* |
+
+The same correction was applied to the visualization's scene note, to the *Voltage-class mechanical
+keying* section of the emulator README, and to the 2026-11 keying entry further down this file.
+That last one is a change to a historical entry, made deliberately: a changelog is a record of what
+changed, not a licence to leave a false statement about the hardware standing in a published
+document.
+
+### Note — the source of the confusion, now corrected upstream
+
+The wording was not invented here. As published in **v0.9 Final**, page 74, Section 7.8 lacked the
+commas separating its two clauses:
+
+> The alignment pin interfaces shall reach first engagement prior to contact between the MQDB-04
+> power connectors and the busbar receptacles.
+
+Read as a single noun phrase, that makes "MQDB-04 power connectors" mate with "busbar receptacles"
+— one interface under the wrong name. Section 7.9.3 carried the same ambiguity. **The workstream
+corrected both sentences in the v1.0 draft on 2026-12-16**, and 7.9.3 now reads *"before any contact
+occurs between the MQDB-04 or power interfaces."* The ordering requirement itself never changed;
+only its punctuation did. Anyone working from v0.9 Final will still meet the ambiguous form, so the
+emulator README flags it where the keying gate is described.
+
+### Fixed — a section citation on the keying requirement
+
+The mismatch log attributed *"A 12V adapter shall not fully engage with a 50V baseboard
+implementation"* to Section 7.9.3.1. Those two sentences are **Requirements 5 and 6 of Section
+7.9.3.2**; 7.9.3.1 is *Mechanical Keying*, which states the softer *"shall only mate with"* form.
+The citation now reads 7.9.3.2. The initial-engagement ordering, separately, was cited as 7.9.3.1
+in the emulator source and is **Section 7.8** — also corrected.
+
+---
+
+## [0.9] — 2026-12-16 — Emulator UI: run controls moved to the top, two headings disambiguated
+
+**No specification change, no schema change, no behavioural change.** Three presentation changes in [the emulator](../tools/interactive/oac-insertion-discovery-initialization-emulator/). Every check, every state transition and every composed Assignment is byte-for-byte what it was.
+
+### Changed — the Simulation panel moved to the top of the left column
+
+**Seat OAC and Start Sequence**, **Reset Simulation** and **Export Event Log** were the fourth of five sections in the left column, below Platform Policy. They are now the first, and pinned — the section is `position: sticky` so it stays in view as the column scrolls.
+
+The reason is that Platform Policy grows. It renders one row per field the loaded SCD Definition declares, so a Definition with a long field list pushed the Start button below the fold — and the file that did the pushing was the last one loaded before the reader wanted to press it. Run controls should not move because of what was loaded into the panels above them.
+
+The two secondary buttons now share a row rather than stacking full-width, which is the layout the Virtual Baseboard section already used for **Load Config** / **Export Config**. The primary button keeps full width.
+
+The Start button is still disabled until a slot is configured and all three OAC files are loaded, and that gating is unchanged — it is keyed to the element, not to its position. A disabled Start button at the top of the page is doing the same job the gate notes do further down: it says the prerequisites are not met.
+
+### Changed — `OAC JSON` is now `OAC Files`
+
+The heading on the section holding the three loaders. What they load are the OAC's **management files** — the Metadata file, the CID and the SCD Definition — each of which the specification names as a file and reaches through a File Descriptor PDR and a `DfOpen`. That they happen to be JSON is an encoding detail and the least interesting thing about them; the PDR walk the panel below narrates is a walk over files.
+
+### Changed — the `OAC` heading in Loaded Schemas is now `OAC CID`
+
+That summary block sat between **OAC Metadata** and **OAC SCDD** under the single word `OAC`, which named the card rather than the document and read as though the other two were somehow not the OAC's. It now names the artifact it is summarising. The internal role key is unchanged — it is still `OAC`, threaded through `loadSchema()` and the whole run — so this is a label change and nothing reaches it but the reader.
+
+---
+
+## [0.9] — 2026-12-16 — Examples renamed: rail, connector class and OPL-MAX now appear in the filename
+
+**No specification change and no document content change.** Every example in [`examples/v0.9/`](examples/v0.9/) carries the same `oac_cid` object it carried before. The schema, the field set and the twelve validation rules of Table 9.3-1 are untouched. What changed is the five filenames, the `metadata.description` strings that referred to the files by letter, and the prose in the READMEs and in this file that did the same.
+
+### Renamed — the five v0.9 CID examples
+
+| Old name | New name |
+|---|---|
+| `OAC-CID-0.9-2500W-PCIe-x16-(Example_using_connector_profile).json` | [`OAC-CID-0.9-50V-125A-2500W-ProfileRef.json`](examples/v0.9/OAC-CID-0.9-50V-125A-2500W-ProfileRef.json) |
+| `OAC-CID-0.9-SW-2500W-16L_PCIe-96L_Ethernet(Example_mixed_definition).json` | [`OAC-CID-0.9-50V-100A-2500W-MixedDefinition.json`](examples/v0.9/OAC-CID-0.9-50V-100A-2500W-MixedDefinition.json) |
+| `OAC-CID-0.9-ExampleA-Excursion-4800W.json` | [`OAC-CID-0.9-50V-125A-4800W-Excursion-Conservative.json`](examples/v0.9/OAC-CID-0.9-50V-125A-4800W-Excursion-Conservative.json) |
+| `OAC-CID-0.9-ExampleB-Excursion-600W.json` | [`OAC-CID-0.9-12V-100A-600W-Excursion-AtCeiling.json`](examples/v0.9/OAC-CID-0.9-12V-100A-600W-Excursion-AtCeiling.json) |
+| `OAC-CID-0.9-ExampleC-Excursion-3000W.json` | [`OAC-CID-0.9-50V-100A-3000W-Excursion-PulseCurrent.json`](examples/v0.9/OAC-CID-0.9-50V-100A-3000W-Excursion-PulseCurrent.json) |
+
+The convention is now uniform: `OAC-CID-<schema>-<rail>-<connector class>-<OPL-MAX>-<what it demonstrates>.json`.
+
+**The rail is first because it is the one fact with a mechanical consequence.** `power.primary.input_voltage` fixes the voltage-class key — "A" for 50V, "E" for 12V, per Table 3 of the Base Specification — and a card keyed for one class does not seat in a slot cut for the other. Four of these five documents are `+50V` and one is `+12V`, and until today a reader could not tell which was which without opening the file. The entry below added a tool that refuses to seat on exactly that mismatch; the demonstration needs the `+12V` card, and the card was the hardest one in the folder to find.
+
+The old names had each been formed to a different rule. Two carried a form factor abbreviation and a parenthesised sentence, which had to be percent-encoded in every Markdown link that reached them. Three carried a bare letter. None carried a voltage.
+
+**Form factor was considered and deliberately excluded.** It is not a CID field — it appears only in free-text `description` strings, and three of the five documents never state it at all — so putting it in a filename would have asserted something the document does not declare. It stays in the table in the examples README, where it reads as the editorial note it is.
+
+### Renamed — the SCD example triples, to end a collision
+
+The three matched CID, Definition and Assignment sets in [`../scd/examples/`](../scd/examples/) were also named `Example A`, `Example B` and `Example C`. Two unrelated A/B/C series meant "the Example B CID" named a `+50V` bifurcatable card or a `+12V` 600 W card depending on which folder the reader had in mind, and the baseboard README referenced both within three lines of each other. Those nine files are now `Triple A`, `Triple B` and `Triple C` — the term that folder's own README headings already used — and this folder now uses no letters at all. The SCD changelog carries the full mapping.
+
+### Changed — descriptions and prose
+
+Three `metadata.description` strings named themselves by letter (`"Excursion Example A: …"`) and now name themselves by position (`"Excursion example, conservative declaration: …"`). One of them additionally described its own power envelope by comparison to "Example A" and "Example B" and now describes it by comparison to "the conservative declaration" and "the one at the ceiling". No other value in any example changed.
+
+Fifty-seven filename references across nine READMEs and the two changelogs were repointed, including the percent-encoded `%28`/`%29` link forms. The examples README gained a **Naming Convention** section stating the pattern and the reasoning, replacing a note that had existed only to explain the parentheses. Two template READMEs cited `OAC-CID-0.9-ExampleA-Minimal.json` as a hypothetical filename; since that no longer matches any convention in the repository, the illustration was reworded.
+
+---
+
+## [0.9] — 2026-12-16 — Tooling only: voltage-class mechanical keying, corrected HSIO placement, and a folder name that matches the tool
+
+**No specification change.** The CID document, its schema, its field set, and its validation rules are untouched, and so is the `oac_baseboard_config` format. No shipped example was regenerated. This entry records a rename, one new behaviour in one interactive tool, and a correction to that tool's mechanical drawing.
+
+### Renamed — the folder now matches the filename and the display name
+
+| Old path | New path |
+|---|---|
+| `management/tools/interactive/oac-insertion-emulator/` | [`management/tools/interactive/oac-insertion-discovery-initialization-emulator/`](../tools/interactive/oac-insertion-discovery-initialization-emulator/) |
+
+The HTML file has been `OAC-Insertion-Discovery-Initialization-Emulator.html` and the tool has displayed that title since the rename recorded two entries below; only the folder had been left behind, across two separate moves. All three now agree. The rename was taken with `git mv`, so the history follows the files.
+
+**Why *Insertion* stays in the name.** It was the weakest word in the title — the tool spent its whole run on discovery and initialization and treated seating as an animation. The keying work below changed that on the same day: insertion is now a gate that can fail, a wrongly keyed OAC never seats at all, and refusing to seat is the first thing the tool can demonstrate.
+
+Inbound links were repointed in eleven READMEs and in two places in this file. Narrative paths in earlier entries were deliberately left as written, under the rule recorded at the foot of the entry below.
+
+### Added — voltage-class mechanical keying, and a run that can end before O0
+
+Base Specification v1.0-Draft Section 7.9.3.1 defines keying through D-shaped alignment pins and mating sockets, where the angular orientation of the pin's flat differentiates adapter voltage class. It names two arrangements — **12V OAC Configuration** and **50V OAC Configuration** — and then refers the reader onward for the parts themselves: *"Alignment pin and socket part numbers are specified in OAC Compatible Connector Part Numbers and Placement."*
+
+That is **Table 3, the Connector Callout Table**, and it names the same two things by letter:
+
+| Table 3 row | Keying | Amphenol header | Amphenol receptacle |
+|---|---|---|---|
+| Alignment Pins – 50V | **"A" Keying** | 10203047-101LFC | 10203046-101LFC |
+| Alignment Pins – 12V | **"E" Keying** | 10203047-105LFC | 10203046-105LFC |
+
+**50V is the "A" key and 12V is the "E" key**, they are distinct part numbers rather than two settings of one part, and Figure 44 shows the letter cast into the guide-module body — which is how an integrator tells them apart on a bench. Both namings are the specification's own and the tool now carries both, reading for example *50V OAC Configuration ("A" Keying)*. Internally it still works in `12V` and `50V`: the voltage is the fact, the letter is the marking.
+
+The drawing now shows two alignment pins standing on the baseboard flanking the high-speed field — one on assembly DATUM-D immediately west of CONN0, one 132.60 mm east of it immediately east of CONN6 — with the mating sockets on the card and the letter marked outboard of each. They are taller than the power connector because Section 7.8 requires the alignment pin interfaces to achieve initial engagement before either the OAC's MQDB-04 connectors contact the manifold or its power connector contacts the busbar, and that ordering is what makes the gate meaningful. (This sentence was corrected in place on 2026-12-16 — see the entry at the top of this file.) In side elevation the ground flat reads as a chamfer on one top corner, and a square pin marked with a dash means no voltage class has been established yet.
+
+**Those two positions are constants, and must stay constants.** Everything else in this drawing is data-driven — the receptacles are the ones the baseboard configuration wires, the card's connectors the ones the CID declares — but Section 7.9.3 states that the pin locations *"are fixed and shall be implemented at the specified coordinates on all compliant adapters and chassis designs"*, that they *"shall not vary based on adapter function, connector population, or I/O configuration"*, and that *"alignment pin positions shall not be relocated to improve proximity to, or alignment with, a reduced connector population."* A document declaring only CONN0 still draws its east pin at full width with bare board between, and that gap is deliberate.
+
+Pressing **Seat OAC and Start Sequence** now holds the card at the position where the pins have entered and neither the MQDB-04 connectors nor the power connector has made contact, and compares the two keys there. On a mismatch the pins, the sockets and both labels turn red, the card animates back to the unseated position, the banner reads **NOT INSERTED — Mechanical Keying Mismatch**, and the run ends. `OAC_PRSNT[0:6]#` is never grounded, no rail is energized, no MCTP endpoint appears, the PDR walk never begins, and none of the twelve CID checks run. The event log is ten lines long, and the brevity is the point.
+
+### Fixed — the high-speed connector positions were off by one dimension
+
+Placing the alignment pins required reading Figure 17, *HSIO Connector Placement – Detail A*, closely enough to put them on the right side of CONN0, and that read found an error in the connector pitch the drawing had been using since the visualization was rebuilt.
+
+Detail A dimensions from assembly DATUM-D and its caption states *"Dimensions are to PIN_1 of HSIO connectors."* The printed values are 0.00, 24.40, 41.70, 59.00, 76.30, 93.60, 110.90, 128.20 and 132.60. The tool had been treating 0.00 as CONN0's PIN_1 and dropping 132.60, which shifted every connector one dimension west and made the field one position short at its east end. In fact **0.00 is the west alignment pin**, PIN_1 is each connector's **east-most** contact column, the seven connector dimensions are 24.40 through 128.20, and **132.60 is the east alignment pin**.
+
+Contact pitch is 2.0 mm, so CONN0 at four pair by eleven columns runs back to 4.40 mm and each four-pair-by-eight position runs back 14.0 mm from its own PIN_1. The housings were resized to match: CONN0 is now 20.0 mm wide and CONN1 through CONN6 are 14.0 mm, against 23.0 mm and 16.3 mm before. The spacing between adjacent contact fields comes out at 3.3 mm rather than the 1.4 mm the old figures implied, so neighbouring housings now show daylight between them instead of very nearly touching.
+
+The connector *ordering, naming and data-driven population are unchanged* — only the coordinates and widths moved. No document, schema or example was affected; this was always a drawing constant.
+
+### Not added — a keying field, in either document
+
+**Neither the CID nor `oac_baseboard_config` gained a keying field, and the configuration dialog gained no keying control.** The key is derived on both sides: the slot's from `slot.voltage`, the card's from `power.primary.input_voltage`.
+
+This was a deliberate reversal of the obvious design. A settable baseboard key would let a configuration describe a slot that cannot be built — a connector cut for one voltage class with its alignment pins clocked for the other — and nothing in the format could catch it. Deriving instead means the two can never disagree, which is correct for a part and is the reason no existing configuration needs editing.
+
+The consequence worth stating plainly: because both keys come from the same two declarations the voltage check reads, a keying mismatch always fires ahead of CID check 1 and check 1 is never reached on that path. **This does not make check 1 redundant,** and the tool says so in the log and in its README. Section 7.9.3 pairs the mechanical safeguard with a programmatic one precisely for the case where keying has failed, and an implementation that skipped the voltage check because the connector "cannot physically mate" would be conformant only until it was not.
+
+### Changed — documentation
+
+[`oac-insertion-discovery-initialization-emulator/README.md`](../tools/interactive/oac-insertion-discovery-initialization-emulator/) gained a *Voltage-class mechanical keying* section, a **NOT INSERTED** row in the terminal outcomes table, and a note under the configuration format explaining why no field was added. That section carries the Table 3 part numbers, the fixed-coordinate rule from Section 7.9.3, and Table 3 note 7 on the pins serving alignment and keying both. [`baseboards/README.md`](../tools/interactive/oac-insertion-discovery-initialization-emulator/baseboards/) records the second consequence `slot.voltage` now carries, notes that all three examples are therefore "A" keyed, states that setting `connectors` never moves a pin, and adds the mismatch pairing to its table: all three example baseboards are `+50V` slots, so any of them loaded against the published `+12V` card `OAC-CID-0.9-12V-100A-600W-Excursion-AtCeiling.json` demonstrates the refusal using files already in this repository.
+
+---
+
 ## [0.9] — 2026-12-15 — Tooling only: the Insertion Emulator leaves the CID folder
 
 **No specification change.** The CID document, its schema, its field set, and its validation rules are untouched. No file inside the tool changed either — this entry records a relocation and the link and README work it required.
@@ -12,7 +224,9 @@ All notable changes to the OAC Connector Interface Definition (CID) specificatio
 
 | Old path | New path |
 |---|---|
-| `management/cid/tools/interactive/oac-insertion-emulator/` | [`management/tools/interactive/oac-insertion-emulator/`](../tools/interactive/oac-insertion-emulator/) |
+| `management/cid/tools/interactive/oac-insertion-emulator/` | `management/tools/interactive/oac-insertion-emulator/` |
+
+Both paths in that table are historical. The folder was renamed again the following day — see the entry above — and its current location is [`management/tools/interactive/oac-insertion-discovery-initialization-emulator/`](../tools/interactive/oac-insertion-discovery-initialization-emulator/).
 
 The `baseboards/` subfolder and its three example configurations moved with it. The tool's HTML file is byte-identical and carries no relative links of any kind, so nothing inside it needed changing; every path correction was in surrounding Markdown.
 
@@ -120,7 +334,7 @@ through *N*−1 in **both** directions form a contiguous required block whose pi
 compared against the slot, and every lane above the floor is a negotiated performance lane that is
 not gated here. A group declaring no floor has no required lanes and is reported as such.
 
-The effect is that check 9 now does work. The Example B pairing, which previously verified nothing,
+The effect is that check 9 now does work. The Triple B pairing, which previously verified nothing,
 verifies sixteen lane objects against the baseboard pin map; a pin assignment altered inside the
 required block fails, and the same alteration above the floor does not. The Compliance Logic
 diagram's field label for this check read `lanes[required=true]`, encoding the same stale model, and
@@ -202,9 +416,9 @@ The three shipped examples were regenerated against the new key. A configuration
 ### Added — three example baseboard configurations
 
 `tools/interactive/oac-insertion-emulator/baseboards/` — now
-[`../tools/interactive/oac-insertion-emulator/baseboards/`](../tools/interactive/oac-insertion-emulator/baseboards/) — holds a three-connector 2500 W / 100 A slot with the full profile library, a high-power 5000 W / 125 A slot that declares its own transient envelope and recognises a vendor PEN namespace, and a 2500 W / 125 A slot whose controller holds **no profile library at all**.
+[`../tools/interactive/oac-insertion-discovery-initialization-emulator/baseboards/`](../tools/interactive/oac-insertion-discovery-initialization-emulator/baseboards/) — holds a three-connector 2500 W / 100 A slot with the full profile library, a high-power 5000 W / 125 A slot that declares its own transient envelope and recognises a vendor PEN namespace, and a 2500 W / 125 A slot whose controller holds **no profile library at all**.
 
-The third is the instructive one. It accepts the Example B CID, which declares its connector explicitly, and refuses the Example A CID, whose profile reference it cannot resolve — the sequence stops at check 6, the Definition is never retrieved, and the acceptance sensor stays at state 3. An empty library is a legitimate platform, not a broken file.
+The third is the instructive one. It accepts the Triple B CID, which declares its connector explicitly, and refuses the Triple A CID, whose profile reference it cannot resolve — the sequence stops at check 6, the Definition is never retrieved, and the acceptance sensor stays at state 3. An empty library is a legitimate platform, not a broken file.
 
 Each example states the CID and Definition pairings it is built for and the outcome to expect. Their README documents the format, its validation rules, and what the dialog refuses to commit.
 
@@ -242,15 +456,15 @@ The on-screen log now inserts at the top. It is read while the sequence is still
 
 ### Changed — the connector-profile example CID declares `power.excursion`
 
-[`examples/v0.9/OAC-CID-0.9-2500W-PCIe-x16-(Example_using_connector_profile).json`](examples/v0.9/) now declares a six-point excursion profile on the recommended interval grid of Table 7.3.2-2. It was the only remaining example CID with no declaration, which made it the one file that produced the "uncharacterized, not zero" warning on every emulator run — unhelpful in the document most often loaded first.
+[`examples/v0.9/OAC-CID-0.9-50V-125A-2500W-ProfileRef.json`](examples/v0.9/) now declares a six-point excursion profile on the recommended interval grid of Table 7.3.2-2. It was the only remaining example CID with no declaration, which made it the one file that produced the "uncharacterized, not zero" warning on every emulator run — unhelpful in the document most often loaded first.
 
-The declared peak of 2.00 at 10 µs implies exactly 100 A at the +50V input, which is the BK125 connector's derated continuous rating. That is deliberate: it keeps this example clear of the open question about pulse-current ratings that Excursion Example C exists to raise. Every point sits inside the piecewise Section 10.1.4 envelope.
+The declared peak of 2.00 at 10 µs implies exactly 100 A at the +50V input, which is the BK125 connector's derated continuous rating. That is deliberate: it keeps this example clear of the open question about pulse-current ratings that the pulse-current excursion example exists to raise. Every point sits inside the piecewise Section 10.1.4 envelope.
 
 The two `metadata` defects recorded in that directory's README — the absent `schema_version` and `oac_spec_revision`, and the description reading "645W OPL-EMG" against a declared 625 — were deliberately left alone by *that* change, so that neither would be obscured by it. They are corrected separately below.
 
 ### Fixed — the two original example CIDs declare their required metadata
 
-[`examples/v0.9/OAC-CID-0.9-2500W-PCIe-x16-(Example_using_connector_profile).json`](examples/v0.9/) and [`examples/v0.9/OAC-CID-0.9-SW-2500W-16L_PCIe-96L_Ethernet(Example_mixed_definition).json`](examples/v0.9/) carried a `metadata` object holding nothing but a `description`. Table 7.2-1 marks **`schema_version` and `oac_spec_revision` as Required**, and these were the only two CIDs in the repository missing either. Both now declare `"0.9"` for each.
+[`examples/v0.9/OAC-CID-0.9-50V-125A-2500W-ProfileRef.json`](examples/v0.9/) and [`examples/v0.9/OAC-CID-0.9-50V-100A-2500W-MixedDefinition.json`](examples/v0.9/) carried a `metadata` object holding nothing but a `description`. Table 7.2-1 marks **`schema_version` and `oac_spec_revision` as Required**, and these were the only two CIDs in the repository missing either. Both now declare `"0.9"` for each.
 
 The omission was not cosmetic. `oac_spec_revision` is what CID check 12 compares a card against, so an example shipped as a reference was the one file that could not exercise the last check in the sequence — and a reader copying it as a starting point inherited a non-conformant document.
 
@@ -268,7 +482,7 @@ The emulator encoded a v0.9-era sequence that went from "the CID checks passed" 
 
 - The insertion animation is reframed as **mechanical seating into an unpowered slot**. The OAC does not support hot insertion or hot removal, and the O-state sequence begins when the platform applies +12V_AUX. The log also records that gating +12V_AUX on the presence signal is optional under §10.2.7.1.1, because reading the presence edge as a hot-plug trigger is the common misreading of that phase.
 
-- The primary power ordering is now drawn explicitly: the bus bar is energized at the CID-declared voltage and **confirmed present and in range before** `OAC_PWR_EN` is asserted, and the accepted configuration latches on the O3 to O4 transition as an OAC-side action.
+- The primary power ordering is now drawn explicitly: the busbar is energized at the CID-declared voltage and **confirmed present and in range before** `OAC_PWR_EN` is asserted, and the accepted configuration latches on the O3 to O4 transition as an OAC-side action.
 
 ### Fixed — two defects in the CID high-speed lane checks
 

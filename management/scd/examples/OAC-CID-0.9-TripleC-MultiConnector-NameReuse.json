@@ -3,7 +3,7 @@
     "metadata": {
       "schema_version": "0.9",
       "oac_spec_revision": "0.9",
-      "description": "Example C CID (v0.9): Single Wide, +50V, 2500W OPL-MAX, 625W OPL-EMG, configurable OPL-SET 625-2500W. CONN0 carries pcie_primary (PCIe Gen6 x8 inbound, subdividable) and eth_sideband (Ethernet 200G x8 outbound, not subdividable). CONN1 uses a ratified Ethernet profile. CONN2 carries a second group also named pcie_primary (PCIe Gen6 x16 outbound, subdividable) -- deliberate cross-connector name reuse, which is conformant because group names are unique within a connector, not across the document."
+      "description": "Triple C CID (v0.9): Single Wide, +50V, 2500W OPL-MAX, 625W OPL-EMG, configurable OPL-SET 625-2500W. CONN0 carries pcie_primary (PCIe Gen6 x8 inbound, subdividable) and eth_sideband (Ethernet 200G x8 outbound, not subdividable). CONN1 uses a ratified Ethernet profile. CONN2 carries a second group also named pcie_primary (PCIe Gen6 x16 outbound, subdividable) -- deliberate cross-connector name reuse, which is conformant because group names are unique within a connector, not across the document."
     },
     "power": {
       "primary": {

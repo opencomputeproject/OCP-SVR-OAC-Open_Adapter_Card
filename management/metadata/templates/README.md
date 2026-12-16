@@ -50,7 +50,7 @@ The validator can check names against a directory with `--resolve`:
 python3 ../tools/validate-metadata.py OAC-METADATA-TEMPLATE.json --resolve /path/to/staged/image
 ```
 
-That is useful against a staged firmware image, where the files sit under their `FileName` values. It is meaningless against this repository, where the artifacts carry repository names like `OAC-CID-0.9-ExampleA-Minimal.json`.
+That is useful against a staged firmware image, where the files sit under their `FileName` values. It is meaningless against this repository, where the artifacts carry repository names like `OAC-CID-0.9-TripleA-PCIeGen6-x16-Profile.json`.
 
 What the tool cannot check from here is the part most worth checking: that each `file_identifier` you declared corresponds to a File Descriptor PDR that actually exists on the card. Specification Section 8.2 requires a controller to verify this as it resolves each role, and treats a dangling identifier as a malformed metadata document rather than a missing file. Verify it on the card.
 

@@ -241,11 +241,11 @@ In [`examples/v0.9/`](examples/v0.9/):
 
 | File | Power | Description |
 |------|-------|-------------|
-| `OAC-CID-0.9-2500W-PCIe-x16-(Example_using_connector_profile).json` | +50V, 125A, 2500 W OPL-MAX | Double-wide offset. CONN0 declared entirely by profile reference — the shortest conformant CID |
-| `OAC-CID-0.9-SW-2500W-16L_PCIe-96L_Ethernet(Example_mixed_definition).json` | +50V, 100A, 2500 W OPL-MAX | Single-wide. CONN0 with an explicit pin map, plus six Ethernet connectors by profile reference. Shows the two approaches mixed in one document |
-| `OAC-CID-0.9-ExampleA-Excursion-4800W.json` | +50V, 125A, 4800 W OPL-MAX | Declares a transient profile materially better than the Section 10.1.4 ceiling — the case `power.excursion` was added for |
-| `OAC-CID-0.9-ExampleB-Excursion-600W.json` | +12V, 100A, 600 W OPL-MAX | Declares the full 3× short-interval allowance. The case the validation rules have to keep legal |
-| `OAC-CID-0.9-ExampleC-Excursion-3000W.json` | +50V, 100A, 3000 W OPL-MAX | Two connectors, 2.80× at 10 µs. The implied current exceeds the BK100 derated continuous rating, which is reported and not judged |
+| `OAC-CID-0.9-50V-125A-2500W-ProfileRef.json` | +50V, 125A, 2500 W OPL-MAX | Double-wide offset. CONN0 declared entirely by profile reference — the shortest conformant CID |
+| `OAC-CID-0.9-50V-100A-2500W-MixedDefinition.json` | +50V, 100A, 2500 W OPL-MAX | Single-wide. CONN0 with an explicit pin map, plus six Ethernet connectors by profile reference. Shows the two approaches mixed in one document |
+| `OAC-CID-0.9-50V-125A-4800W-Excursion-Conservative.json` | +50V, 125A, 4800 W OPL-MAX | Declares a transient profile materially better than the Section 10.1.4 ceiling — the case `power.excursion` was added for |
+| `OAC-CID-0.9-12V-100A-600W-Excursion-AtCeiling.json` | +12V, 100A, 600 W OPL-MAX | Declares the full 3× short-interval allowance. The case the validation rules have to keep legal |
+| `OAC-CID-0.9-50V-100A-3000W-Excursion-PulseCurrent.json` | +50V, 100A, 3000 W OPL-MAX | Two connectors, 2.80× at 10 µs. The implied current exceeds the BK100 derated continuous rating, which is reported and not judged |
 
 For worked end-to-end examples that pair a CID with its SCD Definition and Assignment, see
 [`../scd/examples/`](../scd/examples/) — three matched triples, which is the only place all three
@@ -267,7 +267,7 @@ A third tool evaluates CIDs but is not a CID tool:
 
 | Tool | Purpose |
 |------|---------|
-| [OAC Insertion, Discovery and Initialization Emulator](../tools/interactive/oac-insertion-emulator/) | Animated seating simulation; configure a virtual baseboard slot, load an [OAC Metadata file](../metadata/), a CID and an [SCD Definition](../scd/), then watch the [PDR](../pdr/) walk, the CID checks, the configuration exchange, and the O-state sequence run. The composed Assignment is exportable. Sequencing tracks Base Spec v1.0-Draft |
+| [OAC Insertion, Discovery and Initialization Emulator](../tools/interactive/oac-insertion-discovery-initialization-emulator/) | Animated seating simulation; configure a virtual baseboard slot, load an [OAC Metadata file](../metadata/), a CID and an [SCD Definition](../scd/), then watch the [PDR](../pdr/) walk, the CID checks, the configuration exchange, and the O-state sequence run. The composed Assignment is exportable. Sequencing tracks Base Spec v1.0-Draft |
 
 It was in `tools/interactive/` until 2026-12-15 and moved to
 [`../tools/interactive/`](../tools/interactive/) because four documents cross its loaders and only

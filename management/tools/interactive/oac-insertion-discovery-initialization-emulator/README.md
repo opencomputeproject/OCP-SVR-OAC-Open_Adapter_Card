@@ -38,10 +38,22 @@ The CID Editor and the Compliance Logic diagram did **not** move. Both are CID-o
 CIDs, the other draws the twelve CID compatibility checks — and both remain in
 [`../../../cid/tools/interactive/`](../../../cid/tools/interactive/).
 
-Two paths are therefore stale: the old folder `oac-cid-insertion-emulator/` with its old filename,
-and the subsequent `management/cid/tools/interactive/oac-insertion-emulator/`. Neither exists.
-The current path is `management/tools/interactive/oac-insertion-emulator/`, and "Insertion
-Emulator" remains the short form used in surrounding documents.
+The folder was renamed once more on 2026-12-16, to match the HTML filename and the title the tool
+displays. Folder, file and display name had drifted apart across two earlier changes and now agree.
+Keeping *Insertion* in the name became the clearly right call on the same day, because mechanical
+keying arrived and made insertion a gate that can fail — a wrongly keyed OAC never seats at all,
+and that is now the first thing the tool can show you.
+
+Three paths are therefore stale and none of them exists:
+
+| Stale path | Retired |
+|---|---|
+| `management/cid/tools/interactive/oac-cid-insertion-emulator/` | 2026-12-15, renamed |
+| `management/cid/tools/interactive/oac-insertion-emulator/` | 2026-12-15, moved |
+| `management/tools/interactive/oac-insertion-emulator/` | 2026-12-16, renamed |
+
+The current path is `management/tools/interactive/oac-insertion-discovery-initialization-emulator/`,
+and "Insertion Emulator" remains the short form used in surrounding documents.
 
 ---
 
@@ -84,6 +96,15 @@ energization gate, and the two should not be read together.
    Event Log header keeps the whole run as a `.txt` file or on the clipboard; **Export Config**
    writes the baseboard back out.
 9. **Reset Simulation** clears the run. The configuration and the loaded files are kept.
+
+The numbered order above is the order the work is done in, which is not the order the panels appear
+in. **Simulation sits at the top of the left column**, above the Virtual Baseboard and the file
+loaders it depends on, and stays pinned there as the column scrolls. The three controls are what a
+reader comes back to between runs, and the panels below them grow: Platform Policy adds a row per
+field the loaded Definition declares, so with a large SCDD the Start button would otherwise be
+pushed out of view by the very file that was loaded in order to press it. The button being disabled
+at the top of the page is not a dead control — it is the statement that the slot is not configured
+yet.
 
 All four inputs are required. There is no branch in which the sequence proceeds on the CID alone
 and still reaches `OAC_PWR_EN`, so the Start button stays disabled until all four are present. The
@@ -241,6 +262,14 @@ The OAC does not support hot insertion or hot removal. The animation is **mechan
 an unpowered slot**, not a hot-plug event. Nothing in the O-state sequence happens until the
 platform applies +12V_AUX.
 
+Two things sit beneath the drawing. **About this drawing** is a collapsed disclosure holding the
+full account of the geometry, of which parts are read from your documents, and of the voltage-class
+key; it is closed by default, so the drawing keeps the panel, and it opens in place when you click
+it. A disclosure is used rather than a hover tooltip deliberately — this text is meant to be read
+*alongside* the drawing, sometimes for a while, and hover text cannot be selected, cannot be copied,
+is unreachable on a touch screen, and vanishes the moment you look back at the thing it describes.
+Directly below it is the **status banner**, which is where a run's verdict appears.
+
 The drawing is a side elevation whose geometry is taken from the Base Specification mechanical
 figures rather than invented. Reading west to east: the **bulkhead bracket** stands at the west
 edge carrying the three status LEDs and its two mounting tabs; the **power connector** sits on the
@@ -276,6 +305,103 @@ thing known.
 The drawing is hand-authored inline SVG — no raster images, no external files, and no content
 copied out of the specification document. It scales with the panel, so the card, the bracket and
 the receptacles hold their positions relative to the board edges at any width.
+
+### Voltage-class mechanical keying
+
+Two **D-shaped alignment pins** stand on the baseboard flanking the high-speed field, and the card
+carries the two mating sockets. The west pin sits on assembly DATUM-D, immediately west of CONN0;
+the east pin is 132.60 mm east of it, immediately east of CONN6. They are drawn taller than the
+power connector for a reason §7.8 states directly: *"The alignment pin interfaces shall achieve
+initial engagement before either the OAC MQDB-04 connectors contact the manifold or the OAC power
+connector contacts the busbar receptacle."* Everything below follows from that ordering.
+
+Note that **two** mating events are being ordered against the pins, not one. The MQDB-04 connectors
+are the blind-mate quick disconnects that carry coolant into the manifold on a direct-liquid-cooled
+card (§7.7.3, Table 6) — they are not a power interface, and an air-cooled OAC carries none at all.
+Power crosses separately, at the OAC power connector and the busbar. The pins reach initial
+engagement ahead of **both**, which is what lets the keying gate act before any coolant or
+electrical connection is made.
+
+> **If you are reading v0.9 Final,** page 74 carries this sentence without the commas that separate
+> its two clauses, so it reads as though *"MQDB-04 power connectors"* mated with *"busbar
+> receptacles"* — one interface, under the wrong name. §7.9.3 had the same ambiguity. The
+> workstream corrected both in the **v1.0 draft on 2026-12-16**; the requirement itself is
+> unchanged. This tool follows the corrected wording.
+
+**Those two positions never move.** The connectors beside them are data-driven in this drawing —
+the receptacles are the ones the baseboard wires, the card's are the ones the CID declares — but
+the pins are deliberately not, because §7.9.3 forbids it: the pin locations *"are fixed and shall
+be implemented at the specified coordinates on all compliant adapters and chassis designs"*, they
+*"shall not vary based on adapter function, connector population, or I/O configuration"*, and
+*"alignment pin positions shall not be relocated to improve proximity to, or alignment with, a
+reduced connector population."* Load a document that declares only CONN0 and the east pin still
+stands out at full width, with bare board between. That gap is the point.
+
+Each pin is a cylinder with a flat ground on one side, and §7.9.3.1 makes the angular orientation
+of that flat — its clocking — the thing that differentiates voltage class. In this side elevation
+the flat reads as a chamfer on one top corner, west for 12V and east for 50V. A **square pin marked
+with a dash means no voltage class is known yet**; an orientation has not been established and
+drawing one would be a claim.
+
+**The specification names these two things twice, and the tool uses both names.** §7.9.3.1 names
+the *configurations* — **12V OAC Configuration** and **50V OAC Configuration** — and then sends you
+onward: *"Alignment pin and socket part numbers are specified in OAC Compatible Connector Part
+Numbers and Placement."* That is Table 3, the Connector Callout Table, which names the *parts*, and
+that is where the letters live:
+
+| Table 3 row | Keying | Amphenol header | Amphenol receptacle |
+|---|---|---|---|
+| Alignment Pins – 50V | **"A" Keying** | 10203047-101LFC | 10203046-101LFC |
+| Alignment Pins – 12V | **"E" Keying** | 10203047-105LFC | 10203046-105LFC |
+
+So **50V is the "A" key and 12V is the "E" key**, and they are different part numbers rather than
+different settings of one part. Figure 44 shows the letter cast into the guide-module body, which
+is how the two are told apart on a bench, so the drawing puts that letter outboard of each pin and
+the panels and log read, for example, *50V OAC Configuration ("A" Keying)*. Internally the tool
+still works in `12V` and `50V`, because the voltage is the fact and the letter is the marking.
+
+Table 3 note 7 is worth reading alongside this, quoted as printed: *"OAC alignment pins server
+\[sic] two purposes. (1) To aid in the alignment and proper seating of the multiple OAC interfaces
+within a chassis. (2) To designate that a card is either 50V or 12V compatible."* Alignment first,
+keying second — the same part doing both jobs is why the keying gate happens to be the first thing
+that can fail.
+
+**Neither document carries a keying field, and neither should.** The key is a property of a part,
+and both sides already publish the fact it encodes: the baseboard configuration declares its slot
+voltage, and the CID declares `power.primary.input_voltage`. So the emulator derives the key on
+both sides rather than asking you to state it. There is one fact here, read twice — which is also
+why a keying mismatch and a CHECK 1 voltage mismatch can never disagree in this tool.
+
+Press **Seat OAC and Start Sequence** and the card descends to the position where the pins have
+entered but neither the MQDB-04 connectors nor the power connector has made contact, and the keys
+are compared there:
+
+| Slot key against OAC key | What happens |
+|---|---|
+| Both the same class — `50V`/`50V` or `12V`/`12V` | The pins enter their sockets, seating continues, and the run proceeds to O0 → O1. |
+| Opposite classes — `50V`/`12V` or `12V`/`50V` | The pin does not enter the socket. The card is **withdrawn to the unseated position** and the run ends immediately. |
+| Either side undetermined | The gate cannot be evaluated. Seating continues with a warning, and the programmatic voltage check is the only safeguard left. |
+
+On a mismatch the drawing turns the pins, the sockets and both labels red, the card animates back
+to unseated, and the banner reads **NOT INSERTED — Mechanical Keying Mismatch**. Nothing else
+happens: `OAC_PRSNT[0:6]#` is never grounded, no rail is energized, no MCTP endpoint appears, the
+PDR walk never starts, and none of the twelve CID checks run. The log is ten lines long. That
+brevity is the lesson — the physical gate acts ahead of every management transaction the rest of
+this tool exists to show.
+
+**Why the programmatic check still matters.** Because both keys are derived from voltage here, a
+mismatch always fires before CHECK 1 and CHECK 1 is never reached. Do not read that as CHECK 1
+being redundant. §7.9.3 deliberately pairs the mechanical safeguard with a programmatic one: *"If
+mechanical keying mechanisms fail and the evaluation of the OAC Connector Interface Definition
+determines that the slot cannot support the adapter's primary power requirements, the slot shall
+not be energized."* Keying is what should stop a wrong card; CHECK 1 is what stops it when keying
+has been defeated, damaged, or adapted around. An implementation that skipped the voltage check
+because "the connector cannot physically mate" would be conformant right up until the day it was
+not.
+
+To see the mismatch path with the files already in this repository, configure any of the three
+example baseboards — all three are `+50V` slots — and load
+`OAC-CID-0.9-12V-100A-600W-Excursion-AtCeiling.json`, which is a `+12V` card.
 
 ### Management initialization, O0 to O3
 
@@ -316,7 +442,7 @@ files you load.
 
 ### The PDR repository panel
 
-The panel above the status banner is the OAC's PDR repository as the
+The panel below the status banner is the OAC's PDR repository as the
 [OAC PDR Reference](../../../pdr/) lays it out: fifteen records — two Entity Association PDRs,
 then a File Descriptor PDR and its sensors for each of the four management files. It is drawn in
 full and dimmed before the run starts, because the repository is a property of the card rather than
@@ -365,7 +491,7 @@ enforces.
 ### Primary power enable, O3 to O5
 
 The ordering here is drawn deliberately, because the natural wrong guess is to assert `OAC_PWR_EN`
-first. The baseboard confirms both gates, **energizes the primary bus bar at the CID-declared
+first. The baseboard confirms both gates, **energizes the primary busbar at the CID-declared
 voltage, confirms it present and in range, and only then** asserts `OAC_PWR_EN`. The OAC brings up
 primary VRs and answers `OAC_PWR_GD`, which *is* O4. The accepted configuration **latches on the O3
 to O4 transition**, and the latch is an OAC-side action. `OAC_PLT_RST#` deasserts, primary-domain
@@ -493,6 +619,7 @@ and check 9 has nothing to verify for that group.
 
 | Outcome | Meaning |
 |---------|---------|
+| **NOT INSERTED** | Voltage-class mechanical keying prevented engagement. The card returns to unseated and the run ends before O0. No sensor state is reported, because no management transaction took place |
 | Terminated at step 1 | CID-based compatibility validation failed. Sensor state 3 |
 | Terminated at step 2 | The SCD Definition is non-conformant against the CID. Sensor state 3 |
 | Terminated at step 6 | The acceptance gate was not satisfied — sensor state 2, 3, or 4. `OAC_PWR_EN` remains deasserted |
@@ -520,9 +647,9 @@ cross-checked against the independent validator:
 
 ```
 python3 tools/validate-scd.py \
-  --scdd examples/OAC-SCDD-0.9-ExampleB-Bifurcatable-VendorField.json \
+  --scdd examples/OAC-SCDD-0.9-TripleB-Bifurcatable-VendorField.json \
   --scda <exported-file>.json \
-  --cid  examples/OAC-CID-0.9-ExampleB-PCIeGen6-x16-Bifurcatable.json \
+  --cid  examples/OAC-CID-0.9-TripleB-PCIeGen6-x16-Bifurcatable.json \
   --profiles ../cid/profiles
 ```
 
@@ -540,6 +667,15 @@ validation rules the dialog enforces, and three worked examples are documented i
 `link_role` is not part of the v0.9 CID schema — it was removed because link topology has no
 bearing on the power decision — so a CID that still carries it is simply ignored, under the
 unrecognized-key rule of specification Section 7.1.
+
+**The format gained no keying field, and the dialog has no keying control.** The slot's
+voltage-class key is derived from `slot.voltage`, exactly as the card's is derived from the CID,
+for the reason given under [voltage-class mechanical
+keying](#voltage-class-mechanical-keying): a key is a property of the part and the voltage it
+encodes is already declared. A separate settable field would let a configuration describe a slot
+that cannot exist — one whose connector is cut for 50V and whose alignment pins are clocked for
+12V. Existing configurations therefore need no change, and the three shipped examples were not
+regenerated.
 
 ---
 
@@ -563,9 +699,9 @@ agree, and that is the only reason they are consecutive. Editing them to anythin
 the three stay distinct, changes nothing about the run except the numbers the panel and the log
 quote — which is the point worth seeing.
 
-The best starting point is baseboard Example 2 with the Example B pair
-(`OAC-CID-0.9-ExampleB-PCIeGen6-x16-Bifurcatable.json` and
-`OAC-SCDD-0.9-ExampleB-Bifurcatable-VendorField.json`): six fields, a bifurcation enumeration, and
+The best starting point is baseboard Example 2 with the Triple B pair
+(`OAC-CID-0.9-TripleB-PCIeGen6-x16-Bifurcatable.json` and
+`OAC-SCDD-0.9-TripleB-Bifurcatable-VendorField.json`): six fields, a bifurcation enumeration, and
 a vendor field in a namespace that configuration recognises. Switch to baseboard Example 3 and the
 same pair runs with the vendor field skipped instead, because that controller has never heard of
 the PEN. Baseboard Example 3 against CID A is the quickest way to see an unresolvable profile

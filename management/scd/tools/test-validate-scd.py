@@ -59,7 +59,7 @@ def load(path):
 def triple(letter):
     """Return the (cid, scdd, scda) documents for one example letter."""
     out = []
-    for prefix in ("OAC-CID-0.9-Example", "OAC-SCDD-0.9-Example", "OAC-SCDA-0.9-Example"):
+    for prefix in ("OAC-CID-0.9-Triple", "OAC-SCDD-0.9-Triple", "OAC-SCDA-0.9-Triple"):
         matches = [fn for fn in sorted(os.listdir(EX))
                    if fn.startswith(prefix + letter)]
         if len(matches) != 1:

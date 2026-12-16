@@ -23,7 +23,7 @@ out to everything else it needs.
 | [interactive/](interactive/) | Self-contained browser tools — open the HTML directly, no server or build step |
 
 Currently one tool lives here: the
-[OAC Insertion, Discovery and Initialization Emulator](interactive/oac-insertion-emulator/), which
+[OAC Insertion, Discovery and Initialization Emulator](interactive/oac-insertion-discovery-initialization-emulator/), which
 animates seating an OAC into a slot and running the full initialization sequence from mechanical
 seating through to Operational State O5. It reads all four management documents — metadata, CID,
 Definition, and the Assignment it composes itself — and walks the PDR repository while it does it.

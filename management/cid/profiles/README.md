@@ -2,12 +2,23 @@
 
 This directory contains OAC Connector Interface Definition (CID) connector profiles. A connector profile defines standard `high_speed_lanes`, `clocking`, and `discrete_signals` assignments for a given connector position and protocol configuration, allowing a CID to reference the profile by identifier rather than repeating the full pin-level declarations for every OAC that uses the same pinout.
 
-**No profile in this directory is OCP-ratified.** The files fall into two groups, and the distinction between them is normative:
+---
 
-- **[Profiles Under Review](#profiles-under-review)** — proposed to the OCP OAC workstream for ratification. These are the candidates intended to become OCP-ratified profiles. Their pin assignments may still change during review, and nothing here constitutes ratification until the workstream says so.
-- **[Illustrative Examples](#illustrative-examples)** — published only to demonstrate the profile file format and the naming convention. They are not under review and are not proposed for ratification.
+## Profile Categories
+
+Every file in this directory belongs to exactly one of three categories. The category is a statement about a profile's **standing with the OCP OAC workstream**, not about the quality or completeness of the file, and the distinction is normative — it determines whether a CID may reference the profile at all.
+
+| Category | Definition | Maintained by | Referenceable from a CID? |
+|----------|------------|---------------|---------------------------|
+| **[Example](#example)** | Illustrative examples, published to highlight capabilities and optionality for the connector profiles. They demonstrate the profile document format, the naming convention, and configurations such as bifurcated protocol groups. | Contributed; not version-controlled as a standard | No |
+| **[Under Review](#under-review)** | Profiles submitted to the workstream by members and currently being assessed by the OCP OAC workstream. These are the candidates intended to become ratified. Pin assignments may still change during assessment. | Submitting member, under workstream assessment | No — not until ratified |
+| **[OAC OCP Ratified](#oac-ocp-ratified)** | Profiles under strict version control and maintained by the OCP OAC workstream. A ratified profile's pin assignments are fixed for the life of its `-v<n>` revision; a change requires a new revision. | OCP OAC workstream | Yes |
+
+**No profile in this directory is OCP-ratified today.** The [OAC OCP Ratified](#oac-ocp-ratified) section below is empty.
 
 The use of `connector_profile` in a CID is **mutually exclusive** with explicit signal definitions. When a connector object declares `connector_profile`, the `high_speed_lanes`, `clocking`, and `discrete_signals` sections shall not be present in that connector object. Only OCP-ratified profiles may be referenced — so until the workstream ratifies a profile, a CID shall declare `high_speed_lanes`, `clocking`, and `discrete_signals` explicitly. Where the specification and the files under [`examples/v0.9/`](../examples/v0.9/) reference a profile identifier, they do so on the assumption that the profile under review is ratified as proposed; those references are illustrative and are not a claim of ratification.
+
+A profile moves between categories in one direction only: a submission the workstream takes up moves from Under Review to OAC OCP Ratified, or is withdrawn. Example files are not in that queue and do not advance. See [Proposing New Profiles](#proposing-new-profiles) for how a file enters a category.
 
 ---
 
@@ -21,7 +32,7 @@ OAC-PROF-<CONN0|CONN1..CONN6|CONN|CABLE>-<proto1>-x<lanes1>-<dir1>[-<proto2>-x<l
 
 | Token | Values | Description |
 |-------|--------|-------------|
-| `CONN0` \| `CONN1`..`CONN6` \| `CONN` \| `CABLE` | `CONN0`, `CONN1` through `CONN6`, `CONN`, or `CABLE` | The connector position or positions the profile is ratified against. `CONN0` = CONN0 only (9 assignable columns); `CONN1` through `CONN6` = that one position (8 assignable columns); `CONN` = more than one of CONN1 through CONN6, including all six; `CABLE` = the CABLE position. Derived from the profile's `applicable_conns` field, with which it shall agree |
+| `CONN0` \| `CONN1`..`CONN6` \| `CONN` \| `CABLE` | `CONN0`, `CONN1` through `CONN6`, `CONN`, or `CABLE` | The connector position or positions the profile is ratified against — or, for a profile not yet ratified, proposed against. `CONN0` = CONN0 only (9 assignable columns); `CONN1` through `CONN6` = that one position (8 assignable columns); `CONN` = more than one of CONN1 through CONN6, including all six; `CABLE` = the CABLE position. Derived from the profile's `applicable_conns` field, with which it shall agree |
 | `<proto>` | e.g. `PCIeGen6`, `Eth200G` | Protocol abbreviation per Table 8.3-1 of the specification |
 | `x<lanes>` | e.g. `x16`, `x4` | Total high-speed lane count for this protocol segment |
 | `<dir>` | `IN` or `OUT` | Signal direction: `IN` = INBOUND (host→OAC), `OUT` = OUTBOUND (OAC→host) |
@@ -32,20 +43,11 @@ The `profile_id` field inside the JSON file shall always use the base identifier
 
 ---
 
-## Profiles Under Review
+## Example
 
-The two profiles below have been proposed to the OCP OAC workstream and are under review for ratification. They are the only profiles in this directory intended to become OCP-ratified. Review comments belong on the pull request or issue tracking each one.
+> **Category: Example.** Illustrative examples that highlight capabilities and optionality for the connector profiles. Not submitted to the workstream, not under assessment, and not referenceable from a CID.
 
-| Profile ID | Connector | Protocol | Lanes | Direction | Files |
-|------------|-----------|----------|-------|-----------|-------|
-| `OAC-PROF-CONN0-PCIeGen6-x16-IN-v1` | CONN0 | PCIe Gen6 | x16 | INBOUND | [expanded](OAC-PROF-CONN0-PCIeGen6-x16-IN-v1.json) · [minified](OAC-PROF-CONN0-PCIeGen6-x16-IN-v1-minified.json) |
-| `OAC-PROF-CONN-Eth200G-x16-OUT-v1` | CONN1–6 | Ethernet 200G | x16 | OUTBOUND | [expanded](OAC-PROF-CONN-Eth200G-x16-OUT-v1.json) · [minified](OAC-PROF-CONN-Eth200G-x16-OUT-v1-minified.json) |
-
----
-
-## Illustrative Examples
-
-The files below are published to show how the profile document format and the naming convention handle bifurcated protocol groups. They are **examples only**. They are not under review, they are not proposed for ratification, and they shall not be referenced by a CID's `connector_profile` field. An OAC with one of these configurations declares its signals explicitly in the CID.
+The files below are published to show how the profile document format and the naming convention handle bifurcated protocol groups — one connector carrying several independent protocol groups, each with its own lane count and direction. They are **examples only**. They are not under review, they are not proposed for ratification, and they shall not be referenced by a CID's `connector_profile` field. An OAC with one of these configurations declares its signals explicitly in the CID.
 
 | File ID | Connector | Protocol | Lanes | Direction | Files |
 |---------|-----------|----------|-------|-----------|-------|
@@ -56,11 +58,40 @@ These files carry well-formed `OAC-PROF-` identifiers because the naming convent
 
 ---
 
+## Under Review
+
+> **Category: Under Review.** Submitted to the OCP OAC workstream by members and currently being assessed. Intended to become ratified, but not referenceable from a CID until that happens.
+
+The two profiles below have been submitted to the OCP OAC workstream and are under assessment for ratification. They are the only profiles in this directory intended to become OCP-ratified. Their pin assignments may still change during assessment. Review comments belong on the pull request or issue tracking each one.
+
+| Profile ID | Connector | Protocol | Lanes | Direction | Files |
+|------------|-----------|----------|-------|-----------|-------|
+| `OAC-PROF-CONN0-PCIeGen6-x16-IN-v1` | CONN0 | PCIe Gen6 | x16 | INBOUND | [expanded](OAC-PROF-CONN0-PCIeGen6-x16-IN-v1.json) · [minified](OAC-PROF-CONN0-PCIeGen6-x16-IN-v1-minified.json) |
+| `OAC-PROF-CONN-Eth200G-x16-OUT-v1` | CONN1–6 | Ethernet 200G | x16 | OUTBOUND | [expanded](OAC-PROF-CONN-Eth200G-x16-OUT-v1.json) · [minified](OAC-PROF-CONN-Eth200G-x16-OUT-v1-minified.json) |
+
+---
+
+## OAC OCP Ratified
+
+> **Category: OAC OCP Ratified.** Under strict version control and maintained by the OCP OAC workstream. These are the only profiles a CID may reference from `connector_profile`.
+
+**There are no OCP-ratified connector profiles at this time. This section is intentionally empty.**
+
+Ratification is an act of the OCP OAC workstream, taken separately from merging a file into this repository. Once a profile is ratified, the workstream maintains it under strict version control: the pin assignments carried by a given `-v<n>` revision are fixed, and any change to `high_speed_lanes`, `clocking`, or `discrete_signals` requires a new revision with an incremented `-v<n>` rather than an edit in place. This is what makes a ratified identifier safe for an upstream management controller to resolve from built-in knowledge, and it is why only this category may be referenced from a CID's `connector_profile` field.
+
+The profiles listed under [Under Review](#under-review) are the expected first entries here. This section and the table below are populated as the workstream ratifies them.
+
+| Profile ID | Connector | Protocol | Lanes | Direction | Ratified | Files |
+|------------|-----------|----------|-------|-----------|----------|-------|
+| _None._ | | | | | | |
+
+---
+
 ## Controller Support Requirement
 
 An upstream management controller that claims conformance with the OAC CID Specification shall have built-in knowledge of the OCP-ratified profiles that the baseboard supports, published at or before the declared `schema_version`. No runtime fetch is required. A controller that encounters a `connector_profile` it does not recognize shall handle the reference robustly and shall not energize the slot on the strength of an unresolved profile. See [OAC-CID-Specification-v0.9.md](../specification/OAC-CID-Specification-v0.9.md) Section 8.3.
 
-Because no profile in this directory is ratified, a controller has nothing it is obliged to recognize today. The profiles under review are the expected first entries in that set; the illustrative examples are not, and a controller shall treat their identifiers as unrecognized.
+Because the [OAC OCP Ratified](#oac-ocp-ratified) category is empty, a controller has nothing it is obliged to recognize today. The [Under Review](#under-review) profiles are the expected first entries in that set; the [Example](#example) files are not, and a controller shall treat the identifiers of both categories as unrecognized until ratification moves a profile into the ratified set.
 
 If an OAC's connector configuration does not match any available OCP-ratified profile, the OAC shall define its `high_speed_lanes`, `clocking`, and `discrete_signals` explicitly in the CID — `connector_profile` shall not be used in that case.
 
@@ -82,18 +113,21 @@ If an OAC's connector configuration does not match any available OCP-ratified pr
 }
 ```
 
-`applicable_conns` declares the connector position or positions the profile was ratified against. It is a non-empty array drawn from `"CONN0"` (9 assignable columns, col 1–9), `"CONN1"` through `"CONN6"` (8 assignable columns each, col 1–8), the shorthand `"CONN1-6"` (exactly equivalent to naming all six of those positions, and not to be combined with any individual one of them), and `"CABLE"`, with each token appearing at most once.
+`applicable_conns` declares the connector position or positions the profile was ratified against — or, for a profile in the [Example](#example) or [Under Review](#under-review) category, the positions it was drawn against. It is a non-empty array drawn from `"CONN0"` (9 assignable columns, col 1–9), `"CONN1"` through `"CONN6"` (8 assignable columns each, col 1–8), the shorthand `"CONN1-6"` (exactly equivalent to naming all six of those positions, and not to be combined with any individual one of them), and `"CABLE"`, with each token appearing at most once.
 
 All tokens in one array shall be drawn from a single geometry class — CONN0, the CONN1 through CONN6 set, or CABLE. The three classes differ in assignable column count, so an array that mixes them leaves the column count of the profile undefined and shall be treated as unrecognized.
 
 The connector segment of `profile_id` is derived from this field and shall agree with it. `["CONN0"]` gives `CONN0`; a single-token array naming one of CONN1 through CONN6 gives that position, so `["CONN6"]` gives `CONN6`; any array naming more than one of CONN1 through CONN6, including `["CONN1-6"]`, gives `CONN`; and `["CABLE"]` gives `CABLE`.
 
-CONN1 through CONN6 share a pin field and would each accept any profile drawn for that field, so naming one position is not an electrical claim. It records where the profile was ratified for use, which is a property of the baseboard the profile was drawn up against rather than of the connector. A profile that is genuinely position-agnostic says so with `["CONN1-6"]`. A profile is not required to define all three signal sections.
+CONN1 through CONN6 share a pin field and would each accept any profile drawn for that field, so naming one position is not an electrical claim. It records where the profile is ratified — or, before ratification, proposed — for use, which is a property of the baseboard the profile was drawn up against rather than of the connector. A profile that is genuinely position-agnostic says so with `["CONN1-6"]`. A profile is not required to define all three signal sections.
 
 ---
 
 ## Proposing New Profiles
 
-To propose a new profile for OCP ratification, open a pull request against this repository with the proposed profile JSON file and a description of the OAC configuration it targets. A submission the workstream takes up is listed under [Profiles Under Review](#profiles-under-review) for the duration of the review. This README is updated when the workstream ratifies a profile, and only then does the profile become referenceable from a CID.
+To propose a new profile for OCP ratification, open a pull request against this repository with the proposed profile JSON file and a description of the OAC configuration it targets. State the category you are proposing the file for, because that determines how it is handled:
 
-If the intent is to illustrate the document format rather than to standardize a pinout, say so in the pull request so the file is filed under [Illustrative Examples](#illustrative-examples) instead and is not taken into the review queue.
+- **[Under Review](#under-review)** — you are asking the workstream to assess the pinout for ratification. A submission the workstream takes up is listed in that section for the duration of the assessment. When the workstream ratifies it, the file moves to [OAC OCP Ratified](#oac-ocp-ratified) and this README is updated; only then does the profile become referenceable from a CID.
+- **[Example](#example)** — you are illustrating the document format, the naming convention, or an optional capability rather than standardizing a pinout. Say so in the pull request so the file is filed as an example and is not taken into the assessment queue.
+
+Nothing is submitted directly to [OAC OCP Ratified](#oac-ocp-ratified). Entries arrive there only by workstream ratification of a profile that has been through [Under Review](#under-review).

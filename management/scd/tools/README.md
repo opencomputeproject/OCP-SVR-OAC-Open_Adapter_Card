@@ -31,16 +31,16 @@ A Definition can be checked on its own, which is what an OAC vendor wants during
 
 ```
 python3 validate-scd.py \
-    --scdd ../examples/OAC-SCDD-0.9-ExampleB-Bifurcatable-VendorField.json
+    --scdd ../examples/OAC-SCDD-0.9-TripleB-Bifurcatable-VendorField.json
 ```
 
 A full triple resolves every binding as well:
 
 ```
 python3 validate-scd.py \
-    --cid  ../examples/OAC-CID-0.9-ExampleC-MultiConnector-NameReuse.json \
-    --scdd ../examples/OAC-SCDD-0.9-ExampleC-MultiConnector-NameReuse.json \
-    --scda ../examples/OAC-SCDA-0.9-ExampleC-Slot1-PartialSubdivision.json
+    --cid  ../examples/OAC-CID-0.9-TripleC-MultiConnector-NameReuse.json \
+    --scdd ../examples/OAC-SCDD-0.9-TripleC-MultiConnector-NameReuse.json \
+    --scda ../examples/OAC-SCDA-0.9-TripleC-Slot1-PartialSubdivision.json
 ```
 
 An unresolvable `connector_profile` reference is reported only when some field actually binds into that connector. A CID may legitimately reference profiles this invocation was not given, and complaining about one nothing depends on is noise. When a binding does reach into a profile-declared connector, supply `--profiles`; a profile can be the sole source of a connector's protocol groups and therefore of the names those bindings resolve against.
@@ -50,7 +50,7 @@ Exit status: `0` accepted, and energizable where an Assignment was supplied, `1`
 **Acceptance is not energization, and the tool reports both.** Where `--scda` is supplied, the last line of a successful run is the SCDA Acceptance State the OAC's sensor would carry per Section 11.4. An Assignment that omits a field in effect that the Definition marks `required` is not rejected — an absent key is not a validation failure, and making one of it would break the atomicity of Section 11.3 — but it is not a valid configuration either: it reports state 4, Missing Configuration, and Section 11.1 step 6 forbids the upstream management controller to assert `OAC_PWR_EN` on that reading. Exit `3` is that case: the document is conformant and the slot still does not come up.
 
 ```
-ACCEPTED  0x00  OAC-SCDA-0.9-ExampleC-Slot1-PartialSubdivision.json
+ACCEPTED  0x00  OAC-SCDA-0.9-TripleC-Slot1-PartialSubdivision.json
   SCDA Acceptance State: 1 (Valid Configuration) -- OAC_PWR_EN may be asserted
 ```
 
@@ -82,7 +82,7 @@ Two caveats on the codes.
 
 ## The Case Worth Calling Out
 
-Protocol group names are unique within a connector, not across the document. Example C declares a group named `pcie_primary` on both CONN0 and CONN2, which is conformant. Under per-connector scoping the expected implementation error is **over**-enforcement, so the self-test carries an explicit case asserting that cross-connector reuse is *not* flagged — it exists to fail loudly if anyone reintroduces a document-wide uniqueness check. The matching negative case, the same name twice on one connector, must still be rejected.
+Protocol group names are unique within a connector, not across the document. Triple C declares a group named `pcie_primary` on both CONN0 and CONN2, which is conformant. Under per-connector scoping the expected implementation error is **over**-enforcement, so the self-test carries an explicit case asserting that cross-connector reuse is *not* flagged — it exists to fail loudly if anyone reintroduces a document-wide uniqueness check. The matching negative case, the same name twice on one connector, must still be rejected.
 
 ## Self-Test
 

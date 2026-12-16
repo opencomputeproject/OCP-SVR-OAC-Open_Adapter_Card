@@ -8,6 +8,36 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-16 — Examples renamed: the triples are now Triple A, B and C
+
+**No specification change and no document content change.** The SCD specification, the Definition and Assignment schemas, the composition rules of Annex B and the validator are all untouched. Nine example files were renamed and the one-line `description` in each was updated to match. No assigned value, no field identifier, and no structural element of any example changed.
+
+### Renamed — `Example` becomes `Triple`
+
+| Old name | New name |
+|---|---|
+| `OAC-CID-0.9-ExampleA-PCIeGen6-x16-Profile.json` | [`OAC-CID-0.9-TripleA-PCIeGen6-x16-Profile.json`](examples/OAC-CID-0.9-TripleA-PCIeGen6-x16-Profile.json) |
+| `OAC-CID-0.9-ExampleB-PCIeGen6-x16-Bifurcatable.json` | [`OAC-CID-0.9-TripleB-PCIeGen6-x16-Bifurcatable.json`](examples/OAC-CID-0.9-TripleB-PCIeGen6-x16-Bifurcatable.json) |
+| `OAC-CID-0.9-ExampleC-MultiConnector-NameReuse.json` | [`OAC-CID-0.9-TripleC-MultiConnector-NameReuse.json`](examples/OAC-CID-0.9-TripleC-MultiConnector-NameReuse.json) |
+| `OAC-SCDD-0.9-ExampleA-Minimal-NoSubdivision.json` | [`OAC-SCDD-0.9-TripleA-Minimal-NoSubdivision.json`](examples/OAC-SCDD-0.9-TripleA-Minimal-NoSubdivision.json) |
+| `OAC-SCDD-0.9-ExampleB-Bifurcatable-VendorField.json` | [`OAC-SCDD-0.9-TripleB-Bifurcatable-VendorField.json`](examples/OAC-SCDD-0.9-TripleB-Bifurcatable-VendorField.json) |
+| `OAC-SCDD-0.9-ExampleC-MultiConnector-NameReuse.json` | [`OAC-SCDD-0.9-TripleC-MultiConnector-NameReuse.json`](examples/OAC-SCDD-0.9-TripleC-MultiConnector-NameReuse.json) |
+| `OAC-SCDA-0.9-ExampleA-Slot0-FullBudget.json` | [`OAC-SCDA-0.9-TripleA-Slot0-FullBudget.json`](examples/OAC-SCDA-0.9-TripleA-Slot0-FullBudget.json) |
+| `OAC-SCDA-0.9-ExampleB-Slot5-x8x8-Sparse.json` | [`OAC-SCDA-0.9-TripleB-Slot5-x8x8-Sparse.json`](examples/OAC-SCDA-0.9-TripleB-Slot5-x8x8-Sparse.json) |
+| `OAC-SCDA-0.9-ExampleC-Slot1-PartialSubdivision.json` | [`OAC-SCDA-0.9-TripleC-Slot1-PartialSubdivision.json`](examples/OAC-SCDA-0.9-TripleC-Slot1-PartialSubdivision.json) |
+
+**Why.** A second, unrelated `Example A/B/C` series existed in [`../cid/examples/v0.9/`](../cid/examples/v0.9/), so the phrase "the Example B CID" named two different cards at two different voltages depending on which folder the reader had in mind. The emulator's baseboard README referenced both series within three lines of each other, and the ambiguity was reported from use: a reader looking for a `+12V` 600 W card did not recognise it under the name `ExampleB`, because `ExampleB` already meant the `+50V` bifurcatable card here.
+
+**Triple** is not a new word. This folder's README has used `### Triple A — the smallest legal pair` as its section headings since the sets were written, and the CID examples README already pointed at *"Triple A in `../../../scd/examples/`"*. The filenames now say what the prose already said. The CID folder took the other half of the fix and dropped letters entirely; its changelog carries that mapping.
+
+The Definition and Assignment files were renamed alongside the CIDs rather than keeping their old letters. A folder in which `OAC-CID-0.9-TripleA-*` is matched by `OAC-SCDD-0.9-ExampleA-*` would be worse than either convention applied consistently, and the whole point of these nine files is that they come in matched threes.
+
+### Changed — descriptions
+
+Each of the nine `description` strings opened with `"Example A "`, `"Example B "` or `"Example C "` and now opens with `"Triple A "`, `"Triple B "` or `"Triple C "`. That is one substitution per file and the only in-file edit made. Prose references in this changelog, in [`examples/README.md`](examples/README.md), in [`tools/README.md`](tools/README.md) and in the emulator's baseboard README were repointed the same way.
+
+---
+
 ## [0.9] — 2026-12-03 — Workstream review revision 9
 
 In-place revision of the v0.9 document. The version identifier is unchanged. Editorial in full: no requirement is added, withdrawn, or qualified, no field identifier is renumbered, and no document structure changes. An implementation conformant to revision 8 is conformant to this revision with no action.
@@ -119,7 +149,7 @@ The workstream withdrew the section on two grounds. The first is that no mechani
 ### Changed — the templates and one example
 
 - **The authoring `$comment` strings carried the codes too, and are swept on the same terms.** `templates/OAC-SCDA-TEMPLATE.json` dropped four citations — an unknown key, an assigned sentinel, a JSON `null`, and a contradictory power pair — and the sentence saying the withdrawn revision-check code was "retired to Reserved," which means nothing with no table behind it. `templates/OAC-SCDD-TEMPLATE.json` dropped the power-pair citation from the `ocp.initial_power_max_w` descriptor. Every obligation those comments stated survives; only the code is gone. The documents themselves are unchanged and still validate.
-- **`examples/OAC-SCDA-0.9-ExampleB-Slot5-x8x8-Sparse.json`'s `description`** said a set point above the budget "would be refused with code `0x10`." It now says it would be refused. No assigned value changes.
+- **`examples/OAC-SCDA-0.9-TripleB-Slot5-x8x8-Sparse.json`'s `description`** said a set point above the budget "would be refused with code `0x10`." It now says it would be refused. No assigned value changes.
 - **Five READMEs drop the same citations from their prose** — `management/README.md`, `management/scd/README.md`, and the `specification/`, `templates/`, and `examples/` READMEs. All five cited the cross-field power code, and each now says instead that the violation is a cross-field failure under Section 11.3.1 and that the whole Assignment is rejected. Three carried a second citation: `management/scd/README.md` said there is "no rejection code for an absent key" and now says an absent key is not a validation failure, `templates/README.md` drops the `null` code, and `specification/README.md`'s Section 11 summary replaces "the rejection code table" with "rejection reporting as a vendor matter."
 
 ### Added — Section 11.3.4, Reporting of a Rejection
@@ -263,7 +293,7 @@ Revision 4 made `required` advisory: the under-configured case was reported and 
 
 - **`management/scd/README.md` gains exit code 3.** Its exit-status line had listed only 0, 1, and 2 since the code was introduced, so a reader concluded a state 4 Assignment exits 0 — the precise inference this revision exists to prevent. Pre-existing defect, found during this pass.
 
-- **Supporting material follows.** The same reframing is applied to the PDR Reference Sections 9.5 and 13, `management/README.md`, the root `README.md`, the SCD, specification, templates, examples, and tools READMEs, both JSON templates, Example C's Assignment comment, and the validator's docstring. The validator's exit codes and its `ACCEPTED 0x00` verdict line are unchanged: that line reports the Section 11.5 rejection-code vocabulary, and the acceptance state is printed beneath it on its own line. All 52 self-test cases pass; two case labels were reworded with no change to what they assert.
+- **Supporting material follows.** The same reframing is applied to the PDR Reference Sections 9.5 and 13, `management/README.md`, the root `README.md`, the SCD, specification, templates, examples, and tools READMEs, both JSON templates, Triple C's Assignment comment, and the validator's docstring. The validator's exit codes and its `ACCEPTED 0x00` verdict line are unchanged: that line reports the Section 11.5 rejection-code vocabulary, and the acceptance state is printed beneath it on its own line. All 52 self-test cases pass; two case labels were reworded with no change to what they assert.
 
 ### Changed — the SCD Definition is no longer FRU data
 
@@ -279,7 +309,7 @@ Revision 4 made `required` advisory: the under-configured case was reported and 
 
 ### Changed — examples and tooling
 
-- **Examples B and C are re-cut.** Under the new rule both would have failed to energize, which made them the wrong thing to ship. In both, the vendor field `pen.32473.boot_source` is reclassified from `required` to `optional`, with the reason recorded in its `description` — it is the worked example of the new Section 7.7 vendor guidance. Example C's Assignment additionally supplies `ocp.initial_power_max_w` and `ocp.link_subdivision.conn2.pcie_primary`, the latter restating the field's declared default, which is how a controller satisfies a `required` field it is content with.
+- **Triples B and C are re-cut.** Under the new rule both would have failed to energize, which made them the wrong thing to ship. In both, the vendor field `pen.32473.boot_source` is reclassified from `required` to `optional`, with the reason recorded in its `description` — it is the worked example of the new Section 7.7 vendor guidance. Triple C's Assignment additionally supplies `ocp.initial_power_max_w` and `ocp.link_subdivision.conn2.pcie_primary`, the latter restating the field's declared default, which is how a controller satisfies a `required` field it is content with.
 
 - **The examples coverage matrix loses the row "Sparse Assignment omitting a `required` field"** and gains three in its place: a sparse Assignment omitting only `optional` fields, a `required` field satisfied by restating its declared default, and a vendor field classified `optional` so a generic controller can energize. The omitted-`required` case is no longer something a reference example should demonstrate approvingly.
 
@@ -413,7 +443,7 @@ In-place revision of the v0.9 document, applying the twenty-four review items ra
 ### Artifacts
 
 - **Templates.** `OAC-SCDD-TEMPLATE.json` carries the two new power descriptors, the corrected budget default, the closed metadata key set, and the three-type vendor stub; `OAC-SCDA-TEMPLATE.json` assigns both new fields and instructs the author to reconcile them before transfer rather than relying on a clamp.
-- **Examples.** All six SCD examples are revised. Example B's Assignment now exercises the cross-field power relation; Example A's description explains why a Definition with no settable power band declares neither new field.
+- **Examples.** All six SCD examples are revised. Triple B's Assignment now exercises the cross-field power relation; Triple A's description explains why a Definition with no settable power band declares neither new field.
 - **Validator.** `tools/validate-scd.py` drops the `string` branch and the retired-identifier list, checks `ocp.` identifiers against a positive Section 10 registry, sweeps both metadata objects against their closed key sets, enforces both cross-field power relations over effective rather than assigned values, and measures both documents minified against the 64 KB limit. The `definition_revision` comparison is removed, with a comment recording that its absence is deliberate.
 - **Self-test.** `tools/test-validate-scd.py` grows from 33 cases to 42. Two of them assert that something is *not* reported — cross-connector group-name reuse, and a differing `definition_revision` echo — so that a removed check cannot be quietly reintroduced.
 - **READMEs.** All five SCD READMEs are updated for the size limits, the power model, the response-class wording, the optional revision, and the retired keys and type.
