@@ -4,6 +4,286 @@ All notable changes to the OAC Connector Interface Definition (CID) specificatio
 
 ---
 
+## [0.9] — 2026-12-15 — Tooling only: the Insertion Emulator leaves the CID folder
+
+**No specification change.** The CID document, its schema, its field set, and its validation rules are untouched. No file inside the tool changed either — this entry records a relocation and the link and README work it required.
+
+### Moved — out of `cid/tools/`, up to `management/tools/`
+
+| Old path | New path |
+|---|---|
+| `management/cid/tools/interactive/oac-insertion-emulator/` | [`management/tools/interactive/oac-insertion-emulator/`](../tools/interactive/oac-insertion-emulator/) |
+
+The `baseboards/` subfolder and its three example configurations moved with it. The tool's HTML file is byte-identical and carries no relative links of any kind, so nothing inside it needed changing; every path correction was in surrounding Markdown.
+
+**Why.** The entry below this one added a required OAC Metadata loader and a fifteen-record PDR repository panel. After it, the tool reads an [OAC Metadata file](../metadata/), a CID, and an [SCD Definition](../scd/), composes an SCD Assignment, and walks the records of the [OAC PDR Reference](../pdr/). Exactly one of those four documents is the CID. Filing the tool under the CID artifact had become a claim about its scope that the tool no longer supported, and the symptom was visible in the links: its README reached four directory levels back out to `metadata/`, `pdr/` and `scd/examples/`, and those three folders reached four levels back in. It now sits one level above the artifact folders and reaches each of them at the same depth.
+
+**What did not move.** The [CID Editor](tools/interactive/oac-cid-editor/) and the [Compliance Logic](tools/interactive/oac-cid-compliance-logic/) diagram remain in `cid/tools/interactive/`. Both read and write one artifact — one authors CIDs, the other draws the twelve CID compatibility checks — so the folder is still the right home for them, and `cid/tools/` is still a CID tools folder rather than a general one.
+
+**The rule this establishes,** now recorded in [`management/README.md`](../README.md): a tool lives with the artifact whose rules it enforces, and `management/tools/` is for the ones that enforce no single artifact's. The test is *whose rules*, not *how many files*. `validate-scd.py` accepts a `--cid` argument and resolves connector profiles, so by file count it looks cross-artifact; every check it performs is an SCD conformance check, the CID is an input the Definition is measured against, and it stays in `scd/tools/`.
+
+### Changed — the READMEs on both sides of the move
+
+Two new READMEs were written, at [`management/tools/`](../tools/) and [`management/tools/interactive/`](../tools/interactive/). The second carries the emulator's full description, its baseboard configuration format section, and its two-version alignment table, all lifted from `cid/tools/interactive/README.md`.
+
+That file and [`cid/tools/README.md`](tools/) were rewritten to describe two tools rather than three, each keeping a short pointer to where the emulator went and why, since a link that simply disappears teaches nothing. The same pointer was added to [`cid/README.md`](README.md), whose directory tree and tooling table both listed the emulator. Inbound links were repointed in [`cid/examples/v0.9/README.md`](examples/v0.9/), [`metadata/README.md`](../metadata/), [`pdr/README.md`](../pdr/) and [`scd/examples/README.md`](../scd/examples/), and the new directory was added to the repository root README and to `management/README.md`.
+
+**Paths quoted in changelog entries below this one are historical and were deliberately left alone.** They record where the tool was at the time of each change, which is what a changelog is for; they are not links to follow.
+
+---
+
+## [0.9] — 2026-12-15 — Tooling only: the Insertion Emulator discovers its files instead of being handed them
+
+**No specification change.** The CID document, its schema, its field set, and its validation rules are untouched. This entry records changes to one interactive tool and the two READMEs that describe it.
+
+### Added — a required OAC Metadata loader, ahead of the CID
+
+The emulator opened the CID slot as soon as a baseboard had been configured. That modelled a controller that already knew the CID's `FileIdentifier`, which is the one thing it cannot know: the identifier comes out of the metadata file's role list, and Base Specification v1.0-Draft §10.2.7.1.5 prohibits locating the CID by a predefined file name instead.
+
+There is now a fourth slot, **Load OAC Metadata (`oac_metadata`)**, sitting between the baseboard configuration and the two file loaders. It is required — the Start button stays disabled without it — and the CID and SCDD slots stay shut behind it, each saying why if clicked early. The published example [`management/metadata/examples/OAC-METADATA-0.9-ExampleA-Minimal.json`](../metadata/examples/) loads into it unmodified.
+
+The document is read rather than counted. It is validated at the slot against Metadata Specification Section 7.4 — root key, the three mandatory roles, the fixed file names, and identifiers that are present, `uint16` and distinct — because a document whose `cid` and `scdd` share an identifier is an authoring error rather than a card that failed, and narrating it as a run outcome would teach the wrong lesson. A role the tool does not recognize is passed over and counted in the slot line, which is what Section 5.2 asks of a controller: absent is malformed, unrecognized is not. The three identifiers it carries are then the values every `DfOpen` in the log quotes and the values the File Descriptor records in the new PDR panel show, so loading a metadata file with different identifiers renumbers the whole run.
+
+### Added — the fifteen-record PDR repository, walked rather than tabulated
+
+File retrieval was three log lines that named a `FileIdentifier` and moved on. The upstream management controller's actual problem at step 0 — it holds no identifier and one string — was invisible.
+
+A new **OAC PDR Repository** panel holds the fifteen records of [`management/pdr/OAC-PDR-Reference-v0.9.md`](../pdr/): two Entity Association PDRs, then a File Descriptor PDR, a File Size Monitoring Sensor and a Device File State Sensor for each of the four management files, plus the SCDA Acceptance State Sensor. The panel is drawn in full and dimmed before the run, because the repository is a property of the card and not of the run; rows light as the walk reaches them and the current row is highlighted.
+
+The walk the event log now narrates has one entry point, and it is a `FileName` match against a `PDRType` 30 record. Every step after it follows an identifier the step before produced, and a sensor is bound to its file by `EntityInstanceNumber`. **Nothing reads a record handle to decide what a record is.** PDR Reference Sections 3 and 4 state that handles are neither normative nor required to be contiguous or ordered, and that a controller shall not infer a record's content from its handle nor assume any ordering of the repository; the note under the panel says so, and an emulator that quietly keyed on handles would contradict its own caption. The handles shown are the Reference's worked example and their contiguity is a readability convenience.
+
+Two values in the panel are not the Reference's to fix, and both come from live data. Each `FileIdentifier` is read out of the loaded metadata document. Each size sensor reads the real byte count of the document in hand — including the Assignment's, computed from the bytes the emulator composes between `DfOpen` and `DfClose`, which is the one file whose size the controller determines rather than discovers. Where no document has been loaded the panel falls back to the Reference's example size and marks it; implementation-chosen values keep the Reference's `*`.
+
+The step narration gained the distinctions the panel makes visible: the three fixed-length files whose `FileMaximumSize` is an exact transferred size against the Assignment's genuine upper bound with `FatalHigh` set equal to it; `SuperiorDirectoryFileIdentifier` of `0xFFFF` on all four, so neither association is a file directory; and the Assignment as the only management file whose record advertises write capability.
+
+Step 0 is now described in the README as **partly functional** rather than as narration. The transfers are still narration — this is an offline tool and there is no OAC to query — but the metadata file is genuinely loaded, parsed and resolved.
+
+---
+
+## [0.9] — 2026-12-15 — Tooling only: Insertion Emulator realigned to Base Specification v1.0-Draft, and the baseboard becomes a configuration
+
+**No specification change.** The CID document, its schema, its field set, and its validation rules are untouched. This entry records changes to two interactive tools, three example documents, a new folder of tool input examples, and the READMEs that describe them. The example changes are confined to `metadata` and to one declared `power.excursion` array; no field was added to or removed from the CID itself.
+
+### Added — the event log can be kept from the log panel, and copied as well as exported
+
+The log has always been exportable, but the only control sat in the Simulation panel on the opposite
+side of the window from the log itself. That is a reasonable place for a run control and a poor
+place for a control that acts on the log, and the result was a tool whose export was hard to find
+by looking at the thing it exports.
+
+The Event Log panel header now carries **Copy** and **Export**. The Simulation panel keeps its
+**Export Event Log** button, so nothing moved out from under anyone used to it.
+
+**Copy** is new. It puts the log on the clipboard as the same text the `.txt` export writes —
+header block, then one line per event as `[seconds]  [TYPE]  message`, chronological oldest first,
+with the order stated — which is the shorter path when the log is going into a ticket or a message
+rather than a file. Both destinations are rendered by one function, so a pasted log and a saved log
+cannot disagree about what the run said.
+
+The tool is normally opened straight from the filesystem, and a `file://` page is not a secure
+context, so `navigator.clipboard` is usually absent rather than merely failing. The control falls
+back to a hidden selection and, if the browser refuses that too, reports **Press Ctrl+C** rather
+than claiming a copy that did not happen.
+
+Both header controls are disabled until there is a log to keep. The Simulation panel's button is
+left enabled and keeps its "no events to export" message, because it sits among the run controls,
+where an empty log is a thing a reader may genuinely not have noticed yet.
+
+### Fixed — an absent `minimum_lanes` is a conformant declaration, not a warning
+
+The emulator reported `OAC minimum_lanes not declared` as a **WARN** on check 8, which pushed every
+otherwise-clean card that omits the field to a **DEGRADED** verdict. The field is Optional, and
+Specification Section 7.4.3 states what its absence means: *"When absent, the OAC shall operate with
+any lane count the host negotiates, down to the protocol minimum."* That is a complete statement of
+the card's tolerance, not a gap in the document. There is no vendor floor to test and therefore
+nothing in that check that could withhold `OAC_PWR_EN`, so the outcome is now a **PASS** that says
+so in those terms.
+
+The same group was logged as `CONN0.(unnamed)`. The single-object `high_speed_lanes` form carries no
+`name` by design — names exist to disambiguate groups *within an array* — so the placeholder
+reported a second field as missing that the schema never asked for. A group is now labelled with the
+bare connector id when the connector declares exactly one, and `connector.name` only when it
+declares an array.
+
+### Fixed — check 9 derives its required lanes instead of reading a field that does not exist
+
+Check 9 selected the lanes it would verify with a filter on `lane.required === true`. Lane objects
+carry **no** `required` property. Section 7.4.3 is explicit on this point — *"No explicit `required`
+field is present on individual lane objects; the upstream management controller shall derive each
+lane's required status from `minimum_lanes`"* — and no CID, connector profile, or template in this
+repository has ever contained one. The filter therefore matched nothing on every conformant
+document, and the check reported "no lanes marked required" and verified no pin at all. It read as
+a passing check and was dead code.
+
+Required status is now derived as the specification describes: when `minimum_lanes` is *N*, lanes 0
+through *N*−1 in **both** directions form a contiguous required block whose pin assignments are
+compared against the slot, and every lane above the floor is a negotiated performance lane that is
+not gated here. A group declaring no floor has no required lanes and is reported as such.
+
+The effect is that check 9 now does work. The Example B pairing, which previously verified nothing,
+verifies sixteen lane objects against the baseboard pin map; a pin assignment altered inside the
+required block fails, and the same alteration above the floor does not. The Compliance Logic
+diagram's field label for this check read `lanes[required=true]`, encoding the same stale model, and
+now reads `lanes[0 … minimum_lanes-1]`, both directions. The `required` field on **clocking** and
+**discrete signal** objects is real, is part of the schema, and was not touched.
+
+### Renamed — the tool is no longer named for the CID alone
+
+The *CID Insertion Emulator* is now the **OAC Insertion, Discovery and Initialization Emulator**. The old name described what the tool did before the v1.0-Draft rework. It now evaluates the CID, the SCD Definition, the composed Assignment, and the SCDA Acceptance State Sensor reading before it will model `OAC_PWR_EN`, and the CID is one of four things checked rather than the whole of it.
+
+The folder and filename moved with the name:
+
+| Was | Is |
+|-----|-----|
+| `tools/interactive/oac-cid-insertion-emulator/` | `tools/interactive/oac-insertion-emulator/` |
+| `OAC-CID-Insertion-Emulator.html` | `OAC-Insertion-Discovery-Initialization-Emulator.html` |
+
+Links to the old path are stale and will not resolve. Every reference inside this repository was updated in the same pass; the archived copies under the project reference folders were deliberately left alone, since they document earlier versions of the tool. "Insertion Emulator" remains the short form in surrounding prose.
+
+### Changed — the hardware visualization is redrawn to the Base Specification mechanical geometry
+
+The seating animation previously used a generic card-in-a-slot graphic built from styled HTML
+blocks. Its proportions were invented, and in one respect it was materially wrong: it drew a
+**single monolithic signal connector**. The Base Specification defines a seven-position high-speed
+field, and a tool whose entire subject is per-connector CID evaluation should not be showing one
+connector where the form factor has seven.
+
+The scene is now hand-authored inline SVG laid out from the mechanical figures. The board is the
+stepped 400 mm by 178 mm outline, with the MQD cutout removing the lower east corner — the right
+edge steps in to 336 mm below a height of 125 mm. The bulkhead bracket and
+its mounting tabs stand at the west edge and carry the three status LEDs. The power connector sits
+on the busbar centerline at 122 mm and is drawn as two blades in one housing — +12V or +50V west,
+GND east, key at the bottom centre. The high-speed field is drawn as seven bays, **CONN0 through
+CONN6 ordered west to east** at the published placement pitch relative to the assembly datum, with
+**CONN0 at four pair by eleven columns and CONN1 through CONN6 at four pair by eight**. The MQD
+manifold fills the cutout, its west face on the cutout wall at 336 mm and its top under the
+cutout ceiling, spanning 96 mm to 122 mm in height, fed by a pair of hoses off the cold plate,
+with its two quick disconnects hanging from its underside into the void the cutout leaves.
+
+**Both connector fields are drawn from the documents in hand.** The receptacles are the positions
+the committed baseboard configuration wires; the card's connectors are the positions the loaded
+CID declares. Each keeps its true pitch, so an omitted position leaves its gap rather than closing
+up, and a position declared with `populated: false` is drawn as an empty housing — giving it
+contacts would claim signals the document does not declare.
+
+That makes the mismatch cases legible before a single check has run: a card connector over bare
+baseboard is a connector the slot does not wire, and a receptacle with no connector above it is
+slot capacity the card does not use. Before a slot is configured and a CID is loaded, both fields
+show all seven positions, which is a statement about the form factor rather than about any card.
+
+No image was extracted from or copied out of the specification document, and no raster or external
+file was added — the drawing is vector markup inside the single HTML file, so the tool's "no
+external dependencies, no network access" property is unchanged. A side effect of the move to a
+scaling `viewBox` is that the scene no longer breaks below 520 px wide, where the old fixed-pixel
+blocks drifted relative to the board edges.
+
+### Changed — the baseboard is configured, not loaded as a second CID
+
+The emulator previously asked for a baseboard capability file in `oac_cid` form. That worked arithmetically and misled conceptually: a CID is a Capability and Identification Document **an OAC publishes about itself**, and a baseboard publishes no such thing. Reusing the schema taught readers that a slot and a card are the same kind of object.
+
+A **virtual baseboard configuration** replaces it. The slot is now defined through a dialog in the tool and stored in its own `oac_baseboard_config` format, carrying platform identity, the slot's power envelope and optional transient capability, its connector wiring, and the controller's capability — the connector profile library and the identifier namespaces its firmware recognises. It can be exported and reloaded.
+
+The compatibility engine was not rewritten. The configuration is **projected** into a CID-comparable capability view by a single function, and every compatibility check, profile resolution, and `cid_binding` resolution reads that projection and never sees the configuration format. The two shapes meet in exactly one place.
+
+There is no backward compatibility path and none is needed: no baseboard capability file was ever published in this repository. The format is a tool input, not a specification artifact, and carries no OCP standing.
+
+**Configuring the slot is now a prerequisite.** The CID and SCD Definition loaders stay shut until it is done, and say why when clicked. This is not sequencing theatre — the CID is evaluated *against* the slot and the Assignment is composed *from* platform values the slot supplies, so neither operation has an input before the configuration exists. A management controller knows its own platform long before a card arrives.
+
+Reconfiguring after a run clears the screen. Results produced against a slot that no longer exists would otherwise read as current.
+
+### Changed — the slot's rail is `voltage`, not `input_voltage`
+
+The configuration dialog's Slot Power Delivery section labelled the rail **Input Voltage**, and the exported document carried it as `oac_baseboard_config.slot.input_voltage`. Both were inherited from the CID, and both named the field from the wrong end of the connector: the slot *supplies* that rail. The label is now **Voltage** and the key is now `slot.voltage`.
+
+The CID is unchanged. `power.primary.input_voltage` keeps its name, because for an OAC the rail genuinely is an input, and renaming it would make the document wrong in the opposite direction. The two vocabularies meet where they already met — at the single function that projects the configuration into its CID-comparable capability view — so no compatibility check, profile resolution, or Assignment composition was touched.
+
+The three shipped examples were regenerated against the new key. A configuration exported before this change will not load silently: the dialog's validation now recognises a stray `input_voltage` and says that the slot voltage moved to `voltage` and the value needs reselecting, rather than letting the missing rail surface later as a CID voltage-mismatch failure that blames the card.
+
+### Added — three example baseboard configurations
+
+`tools/interactive/oac-insertion-emulator/baseboards/` — now
+[`../tools/interactive/oac-insertion-emulator/baseboards/`](../tools/interactive/oac-insertion-emulator/baseboards/) — holds a three-connector 2500 W / 100 A slot with the full profile library, a high-power 5000 W / 125 A slot that declares its own transient envelope and recognises a vendor PEN namespace, and a 2500 W / 125 A slot whose controller holds **no profile library at all**.
+
+The third is the instructive one. It accepts the Example B CID, which declares its connector explicitly, and refuses the Example A CID, whose profile reference it cannot resolve — the sequence stops at check 6, the Definition is never retrieved, and the acceptance sensor stays at state 3. An empty library is a legitimate platform, not a broken file.
+
+Each example states the CID and Definition pairings it is built for and the outcome to expect. Their README documents the format, its validation rules, and what the dialog refuses to commit.
+
+### Added — the composed Assignment is exposed and exportable
+
+The Assignment the controller composes is now shown as a complete `oac_scda` document and can be exported. Previously it existed only as internal state, which made the configuration phase the one part of the sequence a reader had to take on trust.
+
+Its contents follow the configuration. A slot configured as slot 7 produces `"ocp.slot_id": 7`; a controller whose recognised namespaces omit a vendor PEN skips that vendor's fields under SCD Specification Annex B step 3d.
+
+The document is written **before** validation runs, so an Assignment the OAC goes on to reject is still exportable. That is deliberate: a rejected Assignment is the one most worth examining, and the SCD Specification defines no rejection vocabulary that would explain it. The exported file is accepted by [`validate-scd.py`](../scd/tools/), so an emulator run can be cross-checked against the independent validator — the two should agree on the acceptance state, and a disagreement is worth reporting.
+
+### Changed — Platform Policy rows backed by the configuration are locked
+
+`ocp.slot_id` and `ocp.max_power_w` are platform facts, not policy choices. Both rows are now pre-filled from the baseboard configuration, locked, and marked with their provenance instead of an omit checkbox; the marker says which side supplied the power figure when the slot offers more than the OAC declares. Allowing an operator to contradict the configuration just committed would only produce an Assignment no real controller would compose.
+
+The initial power set points stay editable on purpose. They are a decision about how to bring a particular card up, not a property of the slot.
+
+Whether a row starts omitted now follows the configuration's recognised namespace list rather than a hardcoded rule about the `pen.` prefix. Configure a controller that knows a vendor's PEN and its fields are answered; leave it out and they are skipped.
+
+### Added — a controller profile library, and connector profile resolution as CID check 6
+
+The emulator previously had no notion of which connector profiles a platform recognises, which meant a CID declaring `connector_profile` was carried past the pin-level checks with nothing to compare. The emulator now holds the profiles this controller's firmware recognises — originally as a fourth loader, and, as of the baseboard configuration change recorded below, as part of the baseboard configuration itself — and a new **check 6, Connector Profile Resolution**, runs before the per-connector checks and expands resolved references into pin-level form. The remaining checks renumber from 6–11 to 7–12.
+
+Its outcomes mirror the [Compliance Logic](tools/interactive/oac-cid-compliance-logic/) diagram exactly: an unrecognised `OAC-PROF-` identifier fails, a missing `VENDOR-` profile FRU File fails, a populated connector declaring neither a profile nor an explicit `high_speed_lanes` fails, and a connector declaring **both** fails, since Specification Section 8.2 makes them mutually exclusive — a profile is not a set of defaults to be partially overridden.
+
+The check had to be inserted before the pin-level checks rather than appended, because those checks compare sections a profile-declared connector does not carry until the reference is expanded. Resolution also feeds the SCD phase: a protocol group declared inside a profile is a legitimate `cid_binding` target, so a Definition binding into a profile-declared connector now resolves when the controller holds the profile and fails to resolve when it does not — the same behaviour `validate-scd.py` gets from `--profiles`.
+
+An empty profile library is a supported and useful configuration. It is the shortest demonstration that an unresolvable profile reference leaves a controller with no pinout to validate and no basis for a power decision.
+
+`applicable_conns` is matched against the connector id with the range form understood: `CONN1-6` covers `CONN1` through `CONN6`, and the bare `CONN` token covers any connector. Treating `CONN1-6` as a literal string is the easy mistake, and it produces a warning on every multi-connector profile in [`profiles/`](profiles/).
+
+### Changed — the event log reads newest first
+
+The on-screen log now inserts at the top. It is read while the sequence is still playing, so the line that just arrived is the one worth having under the eye, and the timestamps carry the true order regardless. The exported `.txt` was deliberately **not** reversed: a log read afterwards as a document wants to run forward in time. Both the panel header and the export header state which order they are in, because an unlabelled reversed log is read wrong.
+
+### Changed — the connector-profile example CID declares `power.excursion`
+
+[`examples/v0.9/OAC-CID-0.9-2500W-PCIe-x16-(Example_using_connector_profile).json`](examples/v0.9/) now declares a six-point excursion profile on the recommended interval grid of Table 7.3.2-2. It was the only remaining example CID with no declaration, which made it the one file that produced the "uncharacterized, not zero" warning on every emulator run — unhelpful in the document most often loaded first.
+
+The declared peak of 2.00 at 10 µs implies exactly 100 A at the +50V input, which is the BK125 connector's derated continuous rating. That is deliberate: it keeps this example clear of the open question about pulse-current ratings that Excursion Example C exists to raise. Every point sits inside the piecewise Section 10.1.4 envelope.
+
+The two `metadata` defects recorded in that directory's README — the absent `schema_version` and `oac_spec_revision`, and the description reading "645W OPL-EMG" against a declared 625 — were deliberately left alone by *that* change, so that neither would be obscured by it. They are corrected separately below.
+
+### Fixed — the two original example CIDs declare their required metadata
+
+[`examples/v0.9/OAC-CID-0.9-2500W-PCIe-x16-(Example_using_connector_profile).json`](examples/v0.9/) and [`examples/v0.9/OAC-CID-0.9-SW-2500W-16L_PCIe-96L_Ethernet(Example_mixed_definition).json`](examples/v0.9/) carried a `metadata` object holding nothing but a `description`. Table 7.2-1 marks **`schema_version` and `oac_spec_revision` as Required**, and these were the only two CIDs in the repository missing either. Both now declare `"0.9"` for each.
+
+The omission was not cosmetic. `oac_spec_revision` is what CID check 12 compares a card against, so an example shipped as a reference was the one file that could not exercise the last check in the sequence — and a reader copying it as a starting point inherited a non-conformant document.
+
+The same two descriptions also read "645W OPL-EMG" against a declared `opl_emg_w` of `625`. The free text now states 625. The declared value is unchanged and always governed; only the prose was wrong.
+
+Nothing structural moved — no connector declaration, pin map, profile reference, or power envelope in either file was touched. The three excursion examples were already conformant and are unmodified. With these closed, every example in `examples/v0.9/` declares the metadata the specification requires, and the directory README's Known Issues section is now empty.
+
+### Changed — the Insertion Emulator now models both power-enable gates
+
+The emulator encoded a v0.9-era sequence that went from "the CID checks passed" directly to asserting `OAC_PWR_EN`. Base Specification v1.0-Draft §10.2.6.2 requires **two** gates — successful CID-based compatibility validation *and* SCDA acceptance reported by the SCDA Acceptance State Sensor — with an entire mandatory configuration phase between them. The old narration taught the wrong model, and the wrong model is the one that produces a card sitting dark in a slot whose CID checks all passed.
+
+- The sequence is rebuilt around the six numbered operations of v1.0-Draft §10.2.7.1, with Metadata discovery, interoperability determination, configuration, delivery and validation, and the acceptance gate each shown as a distinct labelled step. The order is normative and the diagram set in [`base_specification_artifacts/sequencing_uml/`](../../base_specification_artifacts/sequencing_uml/) now carries matching `_v1.0-Draft` figures.
+
+- **The SCD phase is functional, not narrated.** The tool takes a further input file, an [SCD Definition](../scd/), checks its Definition conformance against the CID, resolves its binding objects, composes an Assignment per SCD Specification Annex B, runs the Section 11.3.1 validation checks in order, and lights the resulting state on an SCDA Acceptance State Sensor card. A Platform Policy panel lets the operator supply or omit each field, so the Section 7.7 Missing Configuration path — a required field left unsupplied is **not** a rejection — can be reached deliberately rather than described.
+
+- The insertion animation is reframed as **mechanical seating into an unpowered slot**. The OAC does not support hot insertion or hot removal, and the O-state sequence begins when the platform applies +12V_AUX. The log also records that gating +12V_AUX on the presence signal is optional under §10.2.7.1.1, because reading the presence edge as a hot-plug trigger is the common misreading of that phase.
+
+- The primary power ordering is now drawn explicitly: the bus bar is energized at the CID-declared voltage and **confirmed present and in range before** `OAC_PWR_EN` is asserted, and the accepted configuration latches on the O3 to O4 transition as an OAC-side action.
+
+### Fixed — two defects in the CID high-speed lane checks
+
+Both were pre-existing and both produced findings that were not real. These are the checks numbered **8 and 9** after the renumbering above; they were 7 and 8 when the defects were found.
+
+- **The lane-parameter check compared `link_role`**, a field removed from the v0.9 schema because link topology has no bearing on the power decision. Every run therefore emitted a spurious warning that the field was undeclared. The comparison is removed.
+
+- **The lane-parameter and lane-pin checks read `high_speed_lanes` as a single object.** The field is polymorphic — a single object, an array of objects, or absent — and the baseboard capability format documented in the tools README uses the array form. Against an array every field read as undefined, producing spurious warnings about undeclared protocol, direction, and lane counts, and silently skipping every group after the first on a multi-group connector. Both checks now normalize the three shapes and pair OAC groups to baseboard groups **by name**, never by array position; an array index carries no meaning, and group names are unique within a connector, so the connector-and-name pair is the key. Findings are reported per group.
+
+### Note on draft status
+
+The sequencing the tool animates tracks an unratified working draft. The tool carries a badge saying so and the READMEs state it in every place the tool is described. The artifact schemas it reads remain v0.9. These two versions are independent and must not be conflated.
+
+---
+
 ## [0.9] — 2026-12-01 — Workstream review revision 4
 
 In-place revision of the v0.9 document. **Not breaking, and the CID itself does not change at all.** No schema key, no field, no constraint, no rejection behaviour, no tooling. The CID remains a FRU Data File classified `FRUDataFile` and retrieved per PLDM for FRU Data (DSP0257), and a CID conformant to revision 3 is conformant to this one.

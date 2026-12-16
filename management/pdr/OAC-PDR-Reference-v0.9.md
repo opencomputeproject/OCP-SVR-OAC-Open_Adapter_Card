@@ -127,7 +127,7 @@ The physical association PDR may be merged with an existing card container PDR �
 
 ### 5.1 Entity Association PDR — OAC Files
 
-Asserts that the OAC contains the metadata file, the CID, the Definition, and the Assignment.
+Asserts that the OAC contains the metadata file, the CID, the Definition, and the Assignment. This entity association PDR may also contain physical elements such as an Accelerator, NIC, or memory as shown in DSP2061 v1.0.1 section 5.4.2. Alternatively, the OAC Files and physical elements may be in two separate entity association PDRs that are linked together as defined in DSP0248 v1.4.0 section 13.3.
 
 | Field | Value | Description |
 |-------|-------|-------------|
@@ -164,7 +164,7 @@ The contained entities are listed below in retrieval order, which is the order o
 |-------|-------|-------------|
 | `RecordHandle` | 1601* | |
 | `PDRType` | 15 | Entity Association PDR |
-| `ContainerID` | 101* | A second container, distinct from the physical one of Section 5.1. It identifies the association this record establishes; it is not a container any entity is placed into, which is why every `ContainedEntityContainerID` below is still 100. |
+| `ContainerID` | 101* | A second container, distinct from the physical one of Section 5.1. Only ever contains the four OAC files. |
 | `AssociationType` | 1 | Logical Containment |
 | `ContainerEntityType` | 68 | Add-In Card, per DSP0249 — the OAC, the same container entity as Section 5.1 |
 | `ContainerEntityInstanceNumber` | 1† | Section 5.1, `ContainerEntityInstanceNumber` |

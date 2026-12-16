@@ -1164,8 +1164,10 @@
         const result = [];
         for (let i = 0; i < newLanes; i++) {
           const found = existing.find(l => l.lane_index === i);
-          // required = true for lanes 0..(minimum_lanes-1), false for the rest
-          const isRequired = i < minLanes;
+          // Lane objects carry no `required` field -- Section 7.4.3 has the
+          // controller derive it from minimum_lanes. The table below shades
+          // lanes 0..(minimum_lanes-1) for the editor's benefit only; nothing
+          // is written into the document.
           result.push(found ? { lane_index: found.lane_index, direction: found.direction, pin_positive: found.pin_positive||'', pin_negative: found.pin_negative||'' } : { lane_index: i, direction: dir, pin_positive: '', pin_negative: '' });
         }
         return result;

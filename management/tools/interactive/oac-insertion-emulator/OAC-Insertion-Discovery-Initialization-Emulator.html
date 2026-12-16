@@ -1,0 +1,3938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OAC Insertion, Discovery and Initialization Emulator</title>
+<style>
+/* ── OCP Brand Design Tokens ───────────────────────────────── */
+:root {
+  --ocp-white:   #FFFFFF;
+  --ocp-bg:      #f7f7f7;
+  --ocp-navy:    #1f2020;
+  --ocp-blue:    #8dc63f;
+  --ocp-mid:     #f7f7f7;
+  --ocp-border:  #dfdfe0;
+  --ocp-text:    #303031;
+  --ocp-muted:   #5f6062;
+  --green:       #72a230;
+  --green-bg:    #eef7df;
+  --yellow:      #b98c2e;
+  --yellow-bg:   #fdf6e3;
+  --red:         #de3b3b;
+  --red-bg:      #fef0f0;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: var(--ocp-bg);
+  color: var(--ocp-text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Header ─────────────────────────────────────────────── */
+header {
+  background: var(--ocp-navy);
+  border-bottom: 3px solid var(--ocp-blue);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.ocp-logo {
+  width: 38px; height: 38px;
+  background: var(--ocp-blue);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 13px; color: #fff; flex-shrink: 0;
+  letter-spacing: 0.04em;
+}
+header h1 { font-size: 1.1rem; font-weight: 700; color: #fff; }
+header p  { font-size: 0.73rem; color: rgba(255,255,255,0.6); margin-top: 2px; }
+
+/* ── Layout ─────────────────────────────────────────────── */
+.main { display: flex; flex: 1; overflow: hidden; min-height: 0; }
+
+/* ── Left panel ─────────────────────────────────────────── */
+.left-panel {
+  width: 320px; flex-shrink: 0;
+  background: var(--ocp-mid);
+  border-right: 1px solid var(--ocp-border);
+  display: flex; flex-direction: column;
+  overflow-y: auto;
+}
+.panel-section {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ocp-border);
+}
+.panel-section h3 {
+  font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 0.09em; color: var(--ocp-blue);
+  margin-bottom: 10px; font-weight: 700;
+}
+
+.schema-slot {
+  background: var(--ocp-white);
+  border: 1.5px dashed var(--ocp-border);
+  border-radius: 7px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  position: relative;
+}
+.schema-slot:hover { border-color: var(--ocp-blue); box-shadow: 0 0 0 3px rgba(0,114,206,0.1); }
+.schema-slot.loaded {
+  border-style: solid; border-color: var(--green);
+  background: var(--green-bg);
+  box-shadow: none;
+}
+.schema-slot label {
+  font-size: 0.68rem; color: var(--ocp-muted);
+  display: block; margin-bottom: 4px; cursor: pointer;
+  font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+}
+.schema-slot .slot-name {
+  font-size: 0.82rem; font-weight: 700; color: var(--ocp-text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.schema-slot .slot-meta {
+  font-size: 0.68rem; color: var(--ocp-muted); margin-top: 3px;
+}
+.schema-slot input[type=file] { display: none; }
+
+.btn {
+  display: block; width: 100%;
+  padding: 10px 16px;
+  border: none; border-radius: 6px;
+  font-size: 0.85rem; font-weight: 700;
+  cursor: pointer; transition: opacity 0.15s, transform 0.1s, box-shadow 0.15s;
+  letter-spacing: 0.03em;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary {
+  background: var(--ocp-blue); color: #fff;
+  box-shadow: 0 2px 6px rgba(0,114,206,0.3);
+}
+.btn-primary:hover:not(:disabled) { box-shadow: 0 3px 10px rgba(0,114,206,0.45); }
+.btn-primary:disabled {
+  opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none;
+}
+.btn-secondary {
+  background: var(--ocp-white); color: var(--ocp-text);
+  border: 1px solid var(--ocp-border);
+  margin-top: 8px;
+}
+.btn-secondary:hover { background: var(--ocp-mid); }
+.btn-export {
+  background: var(--ocp-navy); color: #fff;
+  margin-top: 8px;
+  box-shadow: 0 2px 6px rgba(0,43,73,0.25);
+}
+.btn-export:hover { box-shadow: 0 3px 10px rgba(0,43,73,0.4); }
+
+/* ── Center panel ───────────────────────────────────────── */
+.center-panel {
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  padding: 22px 20px 28px;
+  gap: 18px;
+  background: var(--ocp-bg);
+}
+
+/* ── Scene wrapper ──────────────────────────────────────── */
+.scene-wrap {
+  width: 100%; max-width: 620px;
+  background: var(--ocp-white);
+  border: 1px solid var(--ocp-border);
+  border-radius: 10px;
+  padding: 18px 20px 20px;
+  box-shadow: 0 2px 8px rgba(0,43,73,0.07);
+}
+.scene-title {
+  font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 0.09em; color: var(--ocp-blue);
+  margin-bottom: 14px; font-weight: 700;
+}
+
+.scene {
+  width: 100%; max-width: 560px;
+  margin: 0 auto;
+}
+.hv { display: block; width: 100%; height: auto; }
+.scene-note {
+  margin-top: 10px;
+  font-size: 0.68rem; line-height: 1.5; color: var(--ocp-muted);
+}
+
+/* ── Chassis context (static) ───────────────────────────── */
+.hv-chassis rect { fill: #f1f4f6; stroke: #dde3e7; stroke-width: 1; }
+.hv-chassis line { stroke: #dde3e7; stroke-width: 2; }
+
+/* ── Baseboard (static) ─────────────────────────────────── */
+.hv-bb-pcb     { fill: url(#hv-bb); stroke: #163a1c; stroke-width: 1; }
+.hv-bb-top     { fill: #4a8a52; opacity: 0.55; }
+.hv-sock       { fill: url(#hv-sock); stroke: #5a6166; stroke-width: 1; }
+.hv-sock-lip   { fill: #6b7278; }
+.hv-sock-mouth { fill: #0b0d0e; }
+.hv-slot-label { fill: #9ab79e; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; }
+
+/* ── OAC card ───────────────────────────────────────────── */
+.OAC-card {
+  transform: translateY(-78px);
+  transition: transform 0.7s cubic-bezier(0.4, 0.0, 0.2, 1);
+  will-change: transform;
+}
+.OAC-card.inserting { transform: translateY(-34px); transition-duration: 0.65s; }
+.OAC-card.inserted  {
+  transform: translateY(0);
+  transition: transform 0.35s cubic-bezier(0.0, 0.0, 0.2, 1);
+}
+
+.hv-pcb      { fill: url(#hv-pcb); stroke: #1d5527; stroke-width: 1.5; }
+.hv-rail     { fill: url(#hv-rail); stroke: #8aa08d; stroke-width: 1; }
+.hv-cold     { fill: url(#hv-cold); stroke: #6d3c2b; stroke-width: 1; }
+.hv-fin      { fill: #c08b6c; stroke: #7d4632; stroke-width: 1; }
+.hv-screw    { fill: #5a3425; }
+.hv-manifold     { fill: #a7adb3; stroke: #7e858c; stroke-width: 1; }
+.hv-manifold-top { fill: #c6ccd2; }
+.hv-hose-ret { fill: #3c4a5a; stroke: #27303a; stroke-width: 1; }
+.hv-hose-sup { fill: #5a3f3f; stroke: #3b2727; stroke-width: 1; }
+.hv-qd-blue  { fill: #1d3fd0; stroke: #122a8c; stroke-width: 1; }
+.hv-qd-red   { fill: #d02020; stroke: #8c1414; stroke-width: 1; }
+.hv-bracket  { fill: url(#hv-metal); stroke: #7b838a; stroke-width: 1; }
+.hv-tab      { fill: #b7bec5; stroke: #868e95; stroke-width: 1; }
+.hv-tab-hole { fill: #7f878e; }
+.hv-silk     { fill: #cfe6d4; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
+
+.hv-pwr-body  { fill: #aeb5bc; stroke: #868e95; stroke-width: 1; }
+.hv-pwr-shell { fill: #9aa2aa; stroke: #767e85; stroke-width: 1; }
+.hv-blade-pwr { fill: #b87333; stroke: #8a5324; stroke-width: 1; }
+.hv-blade-gnd { fill: #4a4f55; stroke: #2e3237; stroke-width: 1; }
+.hv-key       { fill: #d8c33a; stroke: #a8962a; stroke-width: 1; }
+
+.hv-hs-shell { fill: #949ca4; stroke: #727a81; stroke-width: 1; }
+.hv-bay      { fill: url(#hv-conn); stroke: #7f878e; stroke-width: 1; }
+.hv-pin      { stroke: #c9a227; stroke-width: 1.6; }
+
+/* A connector position the document declares but does not populate. The
+   housing is drawn and left empty; giving it contacts would claim signals
+   the document does not declare. */
+.hv-pos.unpop .hv-hs-shell { fill: #8d949b; }
+.hv-pos.unpop .hv-bay      { fill: #6f777e; }
+.hv-pos.unpop .hv-sock     { fill: #30353a; }
+.hv-pos.unpop .hv-sock-lip { fill: #565c62; }
+.hv-pos.unpop .hv-silk     { fill: #9ab09e; }
+
+.led { fill: #3a3f44; stroke: #22262a; stroke-width: 1;
+       transition: fill 0.4s, filter 0.4s; }
+.led.green  { fill: #22cc55; filter: drop-shadow(0 0 5px #22cc55); }
+.led.yellow { fill: #ffaa00; filter: drop-shadow(0 0 5px #ffaa00); }
+.led.red    { fill: #ff3333; filter: drop-shadow(0 0 5px #ff3333); }
+
+/* ── Status banner ──────────────────────────────────────── */
+.status-banner {
+  width: 100%; max-width: 620px;
+  border-radius: 8px;
+  padding: 14px 18px;
+  border: 1px solid transparent;
+  display: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+}
+.status-banner.show { display: block; }
+.status-banner.green  { background: var(--green-bg);  border-color: var(--green);  }
+.status-banner.yellow { background: var(--yellow-bg); border-color: var(--yellow); }
+.status-banner.red    { background: var(--red-bg);    border-color: var(--red);    }
+.status-banner .sb-title {
+  font-size: 0.9rem; font-weight: 700; margin-bottom: 6px;
+  display: flex; align-items: center; gap: 8px;
+  color: var(--ocp-text);
+}
+.status-banner .sb-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+.status-banner.green  .sb-dot { background: var(--green); }
+.status-banner.yellow .sb-dot { background: var(--yellow); }
+.status-banner.red    .sb-dot { background: var(--red); }
+.status-banner .sb-msg { font-size: 0.79rem; color: var(--ocp-muted); line-height: 1.55; }
+
+/* ── Issues list ─────────────────────────────────────────── */
+.issues-list {
+  width: 100%; max-width: 620px;
+  display: none;
+}
+.issues-list.show { display: block; }
+.issues-list h4 {
+  font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 0.09em; color: var(--ocp-blue);
+  margin-bottom: 8px; font-weight: 700;
+}
+.issue-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 12px;
+  border-radius: 5px;
+  margin-bottom: 5px;
+  font-size: 0.77rem; line-height: 1.5;
+  animation: fadeIn 0.2s ease;
+}
+.issue-item.fail {
+  background: var(--red-bg);
+  border: 1px solid rgba(192,57,43,0.35);
+  color: #9b2222;
+}
+.issue-item.warn {
+  background: var(--yellow-bg);
+  border: 1px solid rgba(176,96,0,0.35);
+  color: #7a4200;
+}
+.issue-icon { flex-shrink: 0; font-size: 0.9rem; margin-top: 1px; }
+
+/* ── PDR repository ─────────────────────────────────────── */
+/* The fifteen records of the OAC PDR Reference, shown in the order that
+   document presents them. Rows start dimmed and light up as the walk reaches
+   them, so the panel reads as a repository being traversed rather than as a
+   table that was already filled in. */
+.pdr-card {
+  width: 100%; max-width: 620px;
+  background: var(--ocp-white);
+  border: 1px solid var(--ocp-border);
+  border-radius: 7px;
+  padding: 14px 16px;
+}
+.pdr-head {
+  display: flex; align-items: baseline; gap: 10px;
+  margin-bottom: 4px;
+}
+.pdr-head h4 {
+  font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 0.09em; color: var(--ocp-blue);
+  font-weight: 700;
+}
+.pdr-head .pdr-count {
+  font-size: 0.68rem; color: var(--ocp-muted); margin-left: auto;
+}
+.pdr-hint { font-size: 0.7rem; color: var(--ocp-muted); line-height: 1.55; margin-bottom: 10px; }
+.pdr-body { max-height: 300px; overflow-y: auto; }
+.pdr-body::-webkit-scrollbar { width: 5px; }
+.pdr-body::-webkit-scrollbar-track { background: transparent; }
+.pdr-body::-webkit-scrollbar-thumb { background: var(--ocp-border); border-radius: 3px; }
+
+.pdr-row {
+  display: grid;
+  grid-template-columns: 44px 68px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 5px 4px;
+  border-bottom: 1px solid #f0f0f1;
+  font-size: 0.72rem; line-height: 1.5;
+  opacity: 0.3;
+  transition: opacity 0.2s, background 0.2s;
+}
+.pdr-row:last-child { border-bottom: none; }
+.pdr-row.seen { opacity: 1; }
+.pdr-row.active { background: var(--green-bg); }
+/* The one record found by matching a string. Everything else is reached by
+   following an identifier the previous step produced. */
+.pdr-row.entry { background: #fffaf0; }
+.pdr-handle {
+  font-family: "Consolas", "SF Mono", monospace;
+  color: var(--ocp-muted);
+  font-size: 0.7rem;
+  text-align: right;
+}
+.pdr-type {
+  font-size: 0.6rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  padding: 1px 0; text-align: center;
+  border-radius: 3px;
+  background: #f1f2f3; color: var(--ocp-muted);
+}
+.pdr-type.fd  { background: #e8f0fb; color: #2f5d9e; }
+.pdr-type.ns  { background: #eef7df; color: var(--green); }
+.pdr-type.ss  { background: #f6eefb; color: #6a3f93; }
+.pdr-type.ea  { background: #fdf6e3; color: var(--yellow); }
+.pdr-what b { color: var(--ocp-text); }
+.pdr-what { color: var(--ocp-text); }
+.pdr-detail {
+  color: var(--ocp-muted);
+  font-size: 0.68rem;
+  font-family: "Consolas", "SF Mono", monospace;
+}
+.pdr-foot {
+  margin-top: 10px; padding-top: 9px;
+  border-top: 1px solid var(--ocp-border);
+  font-size: 0.68rem; color: var(--ocp-muted); line-height: 1.6;
+}
+
+/* ── Schema summary ─────────────────────────────────────── */
+#schema-summary {
+  font-size: 0.72rem;
+  color: var(--ocp-muted);
+  line-height: 1.7;
+}
+#schema-summary b { color: var(--ocp-text); }
+
+/* ── Right panel: event log ─────────────────────────────── */
+.right-panel {
+  width: 340px; flex-shrink: 0;
+  background: var(--ocp-navy);
+  border-left: 1px solid rgba(255,255,255,0.08);
+  display: flex; flex-direction: column;
+}
+.log-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 0.09em; color: rgba(255,255,255,0.55);
+  display: flex; align-items: center; justify-content: space-between;
+  font-weight: 700; flex-shrink: 0;
+  /* The panel is a fixed 340px and the row carries five items. Wrapping is the
+     expected outcome, not a failure case: the controls drop to their own line,
+     still right-aligned, instead of squeezing the count out of the header. */
+  flex-wrap: wrap; row-gap: 7px;
+}
+.log-acts { display: flex; align-items: center; margin-left: auto; }
+.log-header span { font-size: 0.68rem; color: rgba(255,255,255,0.35); text-transform: none; letter-spacing: 0; font-weight: 400; }
+#event-log {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 0;
+  font-size: 0.7rem;
+  font-family: "Cascadia Code", "Consolas", "Lucida Console", monospace;
+}
+#event-log::-webkit-scrollbar { width: 5px; }
+#event-log::-webkit-scrollbar-track { background: transparent; }
+#event-log::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+
+.log-entry {
+  padding: 4px 14px;
+  border-left: 3px solid transparent;
+  line-height: 1.5;
+  color: rgba(255,255,255,0.75);
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from { opacity:0; transform:translateX(4px); } to { opacity:1; transform:none; } }
+
+.log-entry.info    { border-color: var(--ocp-blue); }
+.log-entry.success { border-color: #22cc55; color: #7debb4; }
+.log-entry.warning { border-color: #ffaa00; color: #ffd06b; }
+.log-entry.error   { border-color: #ff4444; color: #ff9999; }
+.log-entry.section {
+  border-color: var(--ocp-blue);
+  color: #66b8ff;
+  font-weight: 700;
+  margin-top: 3px;
+  background: rgba(0,114,206,0.08);
+}
+.log-ts { color: rgba(255,255,255,0.3); margin-right: 6px; }
+
+/* ── Platform policy editor ─────────────────────────────── */
+#policy-section { display: none; }
+#policy-section.show { display: block; }
+.policy-hint {
+  font-size: 0.68rem; color: var(--ocp-muted);
+  line-height: 1.5; margin-bottom: 10px;
+}
+.policy-row {
+  background: var(--ocp-white);
+  border: 1px solid var(--ocp-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+.policy-row .pr-id {
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 0.66rem; color: var(--ocp-text);
+  word-break: break-all; font-weight: 600;
+}
+.policy-row .pr-meta {
+  font-size: 0.63rem; color: var(--ocp-muted); margin: 2px 0 5px;
+}
+.policy-row .pr-meta .req  { color: var(--red);  font-weight: 700; }
+.policy-row .pr-meta .opt  { color: var(--ocp-muted); font-weight: 700; }
+.policy-row input[type=text],
+.policy-row select {
+  width: 100%;
+  font-size: 0.72rem;
+  font-family: inherit;
+  padding: 4px 6px;
+  border: 1px solid var(--ocp-border);
+  border-radius: 4px;
+  background: var(--ocp-white);
+  color: var(--ocp-text);
+}
+.policy-row input:disabled, .policy-row select:disabled {
+  background: #ececec; color: #9a9a9a;
+}
+.policy-row .pr-omit {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 0.65rem; color: var(--ocp-muted); margin-top: 5px;
+  cursor: pointer;
+}
+.policy-row .pr-omit input { cursor: pointer; }
+
+/* ── Controller profile library rows ────────────────────── */
+.profile-row {
+  background: var(--ocp-white);
+  border: 1px solid var(--ocp-border);
+  border-left: 3px solid var(--ocp-blue);
+  border-radius: 5px;
+  padding: 6px 9px;
+  margin-bottom: 5px;
+}
+.profile-row .pf-id {
+  display: block;
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 0.64rem; color: var(--ocp-text);
+  word-break: break-all; font-weight: 600;
+}
+.profile-row .pf-meta {
+  display: block;
+  font-size: 0.62rem; color: var(--ocp-muted); margin-top: 2px;
+}
+.policy-hint code {
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 0.95em; background: rgba(0,43,73,0.06);
+  padding: 0 3px; border-radius: 3px;
+}
+
+/* The log runs newest-first on screen, which is not what a reader assumes.
+   The label says so without needing to be read twice. */
+.log-order {
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 3px;
+  padding: 1px 5px;
+  margin-left: 8px;
+  margin-right: auto;
+  cursor: help;
+}
+
+/* The Simulation panel keeps its Export Event Log button, but that panel is
+   on the opposite side of the window from the log itself. A reader who has
+   just watched a sequence and wants to keep the record is looking at the log,
+   so the controls are repeated here, where the thing they act on is. */
+.log-act {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.22);
+  color: rgba(255,255,255,0.62);
+  border-radius: 3px;
+  padding: 2px 7px;
+  margin-left: 6px;
+  font-family: inherit;
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.log-act:hover:not(:disabled) {
+  background: rgba(255,255,255,0.12);
+  color: var(--ocp-white);
+  border-color: rgba(255,255,255,0.42);
+}
+.log-act:disabled { opacity: 0.28; cursor: default; }
+/* Confirmation for a copy, which otherwise produces no visible result at all. */
+.log-act.ok {
+  color: var(--ocp-blue);
+  border-color: var(--ocp-blue);
+  background: rgba(141,198,63,0.12);
+}
+
+/* ── SCDA Acceptance State Sensor readout ───────────────── */
+.sensor-card {
+  width: 100%; max-width: 620px;
+  background: var(--ocp-white);
+  border: 1px solid var(--ocp-border);
+  border-radius: 10px;
+  padding: 14px 18px 16px;
+  box-shadow: 0 2px 8px rgba(0,43,73,0.07);
+  display: none;
+}
+.sensor-card.show { display: block; }
+.sensor-card h4 {
+  font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 0.09em; color: var(--ocp-blue);
+  margin-bottom: 10px; font-weight: 700;
+}
+.sensor-states { display: flex; gap: 6px; flex-wrap: wrap; }
+.sensor-state {
+  flex: 1 1 128px;
+  border: 1px solid var(--ocp-border);
+  border-radius: 6px;
+  padding: 7px 9px;
+  opacity: 0.45;
+  transition: opacity 0.3s, border-color 0.3s, background 0.3s;
+}
+.sensor-state .ss-num {
+  font-size: 0.62rem; color: var(--ocp-muted);
+  letter-spacing: 0.06em; font-weight: 700;
+}
+.sensor-state .ss-name {
+  font-size: 0.75rem; font-weight: 700; color: var(--ocp-text); margin-top: 1px;
+}
+.sensor-state.active { opacity: 1; }
+.sensor-state.active.good { border-color: var(--green);  background: var(--green-bg);  }
+.sensor-state.active.bad  { border-color: var(--red);    background: var(--red-bg);    }
+.sensor-state.active.wait { border-color: var(--yellow); background: var(--yellow-bg); }
+.sensor-note {
+  font-size: 0.72rem; color: var(--ocp-muted);
+  line-height: 1.55; margin-top: 10px;
+}
+.sensor-note b { color: var(--ocp-text); }
+
+/* ── Draft banner ───────────────────────────────────────── */
+.draft-badge {
+  margin-left: auto;
+  font-size: 0.62rem; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: #ffd06b;
+  border: 1px solid rgba(255,208,107,0.5);
+  border-radius: 4px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+/* ── Baseboard configuration summary (left panel) ───────── */
+/* The slot is a configured thing now, not a loaded file, so the panel shows
+   what it is rather than which file it came from. */
+.bb-summary {
+  background: var(--ocp-white);
+  border: 1.5px dashed var(--ocp-border);
+  border-radius: 7px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.bb-summary.configured { border-style: solid; border-color: var(--green); background: var(--green-bg); }
+.bb-summary .bb-title { font-size: 0.82rem; font-weight: 700; color: var(--ocp-text); }
+.bb-summary .bb-line {
+  font-size: 0.68rem; color: var(--ocp-muted); margin-top: 3px;
+  display: flex; justify-content: space-between; gap: 8px;
+}
+.bb-summary .bb-line b { color: var(--ocp-text); font-weight: 600; }
+
+/* A loader that is switched off needs to say why, or the reader assumes the
+   tool is broken. */
+.schema-slot.blocked {
+  opacity: 0.5; cursor: not-allowed;
+  border-style: dashed; border-color: var(--ocp-border);
+  background: var(--ocp-white); box-shadow: none;
+}
+.schema-slot.blocked:hover { border-color: var(--ocp-border); box-shadow: none; }
+.gate-note {
+  font-size: 0.66rem; color: var(--yellow);
+  background: var(--yellow-bg);
+  border: 1px solid rgba(185,140,46,0.3);
+  border-radius: 5px;
+  padding: 6px 8px; margin-bottom: 8px; line-height: 1.45;
+}
+
+.btn-row { display: flex; gap: 6px; }
+.btn-row .btn { margin-top: 8px; font-size: 0.72rem; padding: 7px 8px; }
+
+/* ── Configuration dialog ───────────────────────────────── */
+.modal-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(31,32,32,0.55);
+  display: none; align-items: center; justify-content: center;
+  z-index: 100; padding: 24px;
+}
+.modal-backdrop.show { display: flex; }
+.modal {
+  background: var(--ocp-bg);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+  width: 100%; max-width: 860px; max-height: 100%;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.modal-head {
+  background: var(--ocp-navy); color: #fff;
+  padding: 13px 20px; flex-shrink: 0;
+  display: flex; align-items: baseline; gap: 12px;
+}
+.modal-head h2 { font-size: 0.98rem; font-weight: 700; }
+.modal-head p  { font-size: 0.7rem; color: rgba(255,255,255,0.6); }
+.modal-head .mh-close {
+  margin-left: auto; cursor: pointer; font-size: 1.1rem;
+  color: rgba(255,255,255,0.7); background: none; border: none; line-height: 1;
+}
+.modal-head .mh-close:hover { color: #fff; }
+.modal-body { padding: 16px 20px 20px; overflow-y: auto; flex: 1; }
+.modal-foot {
+  padding: 12px 20px; flex-shrink: 0;
+  border-top: 1px solid var(--ocp-border);
+  background: var(--ocp-white);
+  display: flex; gap: 8px; align-items: center;
+}
+.modal-foot .btn { width: auto; margin: 0; padding: 9px 18px; }
+.modal-foot .mf-spacer { margin-left: auto; }
+
+.cfg-group-title {
+  font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.09em;
+  color: var(--ocp-blue); font-weight: 700;
+  margin: 18px 0 8px; padding-bottom: 5px;
+  border-bottom: 1px solid var(--ocp-border);
+}
+.cfg-group-title:first-child { margin-top: 0; }
+.cfg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.cfg-field label {
+  display: block; font-size: 0.64rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--ocp-muted); margin-bottom: 3px;
+}
+.cfg-field input, .cfg-field select {
+  width: 100%; font-family: inherit; font-size: 0.78rem;
+  padding: 6px 8px; border: 1px solid var(--ocp-border);
+  border-radius: 5px; background: var(--ocp-white); color: var(--ocp-text);
+}
+.cfg-field .cfg-help { font-size: 0.63rem; color: var(--ocp-muted); margin-top: 3px; line-height: 1.4; }
+.cfg-note { font-size: 0.7rem; color: var(--ocp-muted); line-height: 1.55; margin-bottom: 10px; }
+.cfg-note code {
+  font-family: "Cascadia Code", "Consolas", monospace; font-size: 0.95em;
+  background: rgba(0,43,73,0.06); padding: 0 3px; border-radius: 3px;
+}
+
+.cfg-conn {
+  background: var(--ocp-white);
+  border: 1px solid var(--ocp-border);
+  border-left: 3px solid var(--ocp-blue);
+  border-radius: 6px; padding: 10px 12px; margin-bottom: 8px;
+}
+.cfg-conn-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.cfg-conn-head .cc-name { font-size: 0.8rem; font-weight: 700; }
+.cfg-conn-head .cc-del {
+  margin-left: auto; cursor: pointer; border: 1px solid var(--ocp-border);
+  background: var(--ocp-white); color: var(--red);
+  border-radius: 4px; font-size: 0.66rem; padding: 3px 8px; font-weight: 700;
+}
+.cfg-conn-head .cc-del:hover { background: var(--red-bg); border-color: var(--red); }
+.cfg-sub {
+  border: 1px dashed var(--ocp-border); border-radius: 5px;
+  padding: 8px 10px; margin-top: 8px;
+}
+.cfg-sub-head {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+  font-size: 0.64rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--ocp-muted);
+}
+.cfg-sub-head button {
+  margin-left: auto; cursor: pointer; border: 1px solid var(--ocp-border);
+  background: var(--ocp-white); border-radius: 4px;
+  font-size: 0.64rem; padding: 3px 8px; font-weight: 700; color: var(--ocp-text);
+}
+.cfg-sub-head button:hover { background: var(--ocp-mid); }
+.cfg-inline { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--ocp-text); }
+.cfg-inline input[type=checkbox] { cursor: pointer; }
+
+.cfg-errors {
+  background: var(--red-bg); border: 1px solid var(--red);
+  border-radius: 6px; padding: 9px 12px; margin-bottom: 12px;
+  font-size: 0.72rem; color: var(--red); line-height: 1.6; display: none;
+}
+.cfg-errors.show { display: block; }
+.cfg-errors b { display: block; margin-bottom: 3px; }
+
+/* A policy row the configuration already answered. Shown, not hidden — the
+   reader needs to see that slot_id came from somewhere deliberate. */
+.policy-row.from-config { border-left: 3px solid var(--green); }
+.pr-src {
+  font-size: 0.61rem; color: var(--green); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px;
+}
+
+/* ── Generated SCDA card ────────────────────────────────── */
+.scda-card {
+  width: 100%; max-width: 620px;
+  background: var(--ocp-white);
+  border: 1px solid var(--ocp-border);
+  border-radius: 10px;
+  padding: 14px 18px 16px;
+  box-shadow: 0 2px 8px rgba(0,43,73,0.07);
+  display: none;
+}
+.scda-card.show { display: block; }
+.scda-card h4 {
+  font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.09em;
+  color: var(--ocp-blue); margin-bottom: 8px; font-weight: 700;
+}
+.scda-card .scda-hint { font-size: 0.7rem; color: var(--ocp-muted); line-height: 1.55; margin-bottom: 10px; }
+.scda-pre {
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 0.68rem; line-height: 1.5;
+  background: var(--ocp-navy); color: #e8e8e8;
+  border-radius: 7px; padding: 12px 14px;
+  overflow-x: auto; max-height: 280px; overflow-y: auto;
+  white-space: pre;
+}
+.scda-card .btn { width: auto; margin-top: 10px; padding: 8px 16px; font-size: 0.75rem; }
+
+/* ── Responsive ─────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .main { flex-direction: column; overflow-y: auto; }
+  .left-panel, .right-panel { width: 100%; }
+  .right-panel { min-height: 300px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="ocp-logo">OCP</div>
+  <div>
+    <h1>OAC Insertion, Discovery and Initialization Emulator</h1>
+    <p>CID v0.9 + SCD v0.9 — profile resolution, interoperability, slot configuration, and O-state sequencing</p>
+  </div>
+  <div class="draft-badge" title="The O-state sequencing modelled here tracks OAC Base Specification v1.0-Draft, which is not an approved OCP specification.">Sequencing tracks Base Spec v1.0-Draft</div>
+</header>
+
+<div class="main">
+
+  <!-- ── Left: controls ──────────────────────────────────── -->
+  <div class="left-panel">
+
+    <div class="panel-section">
+      <h3>Virtual Baseboard</h3>
+      <div class="policy-hint">
+        The slot an OAC is being seated into. Configure it before loading anything from the OAC
+        &mdash; a management controller knows its own platform long before a card arrives.
+      </div>
+      <div class="bb-summary" id="bb-summary">
+        <div class="bb-title" id="bb-title">Not configured</div>
+        <div class="bb-line"><span>Click Configure to define the slot</span></div>
+      </div>
+      <button class="btn btn-primary" onclick="openConfig()">Configure Baseboard&hellip;</button>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="document.getElementById('cfg-file').click()">Load Config</button>
+        <button class="btn btn-secondary" id="bb-export" onclick="exportConfig()" disabled>Export Config</button>
+      </div>
+      <input type="file" id="cfg-file" accept=".json" style="display:none" onchange="importConfig(this)"/>
+    </div>
+
+    <div class="panel-section">
+      <h3>OAC JSON</h3>
+      <div class="gate-note" id="gate-note">
+        Configure the virtual baseboard first. Until the slot is defined there is nothing for a CID
+        to be evaluated against, and no platform values from which to compose an Assignment.
+      </div>
+      <div class="schema-slot blocked" id="md-slot" onclick="pickOacFile('md-file')">
+        <label>Load OAC Metadata (oac_metadata)</label>
+        <div class="slot-name" id="md-name">Click to load&hellip;</div>
+        <div class="slot-meta" id="md-meta">No file loaded</div>
+        <input type="file" id="md-file" accept=".json" onchange="loadSchema('meta', this)"/>
+      </div>
+      <div class="gate-note" id="meta-gate-note">
+        The metadata file is read first. It is the only OAC management file found by name, and the
+        <code>FileIdentifier</code> values for the CID and the Definition come out of it &mdash; so
+        until it is loaded there is nothing for the two slots below to be opened with.
+      </div>
+      <div class="schema-slot blocked" id="ad-slot" onclick="pickOacFile('ad-file')">
+        <label>Load OAC CID (oac_cid)</label>
+        <div class="slot-name" id="ad-name">Click to load&hellip;</div>
+        <div class="slot-meta" id="ad-meta">No file loaded</div>
+        <input type="file" id="ad-file" accept=".json" onchange="loadSchema('OAC', this)"/>
+      </div>
+      <div class="schema-slot blocked" id="sd-slot" onclick="pickOacFile('sd-file')">
+        <label>Load OAC SCDD (oac_scdd)</label>
+        <div class="slot-name" id="sd-name">Click to load&hellip;</div>
+        <div class="slot-meta" id="sd-meta">No file loaded</div>
+        <input type="file" id="sd-file" accept=".json" onchange="loadSchema('scdd', this)"/>
+      </div>
+    </div>
+
+    <div class="panel-section" id="policy-section">
+      <h3>Platform Policy</h3>
+      <div class="policy-hint">
+        What this upstream management controller knows how to supply. Each row is a field the SCDD
+        declares. Omit a row to model a controller that does not recognise the field identifier &mdash;
+        SCD Specification Annex B step 3d.
+      </div>
+      <div id="policy-rows"></div>
+    </div>
+
+    <div class="panel-section">
+      <h3>Simulation</h3>
+      <button class="btn btn-primary" id="insert-btn" onclick="startInsertion()" disabled>
+        Seat OAC and Start Sequence
+      </button>
+      <button class="btn btn-secondary" onclick="resetSim()">Reset Simulation</button>
+      <button class="btn btn-export" onclick="exportLog()">Export Event Log</button>
+    </div>
+
+    <div class="panel-section" style="flex:1;">
+      <h3>Loaded Schemas</h3>
+      <div id="schema-summary">No schemas loaded.</div>
+    </div>
+
+  </div>
+
+  <!-- ── Center: visualization ───────────────────────────── -->
+  <div class="center-panel">
+
+    <div class="scene-wrap">
+      <div class="scene-title">Hardware Visualization &mdash; Seating into an Unpowered Slot</div>
+      <div class="scene">
+        <svg class="hv" viewBox="0 0 1000 600" role="img" aria-labelledby="hv-t hv-d" xmlns="http://www.w3.org/2000/svg">
+          <title id="hv-t">OAC seating into a baseboard slot</title>
+          <desc id="hv-d">Side elevation of an Open Adapter Card descending into an unpowered slot. The bulkhead bracket is west, the power connector is on the 122 mm busbar centerline, and the high-speed positions CONN0 through CONN6 run west to east at the published pitch. The receptacles drawn are those the baseboard configuration wires; the connectors drawn are those the loaded CID declares.</desc>
+          <defs>
+            <linearGradient id="hv-pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8c4a"/><stop offset="1" stop-color="#2a6b36"/></linearGradient>
+            <linearGradient id="hv-cold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b0745a"/><stop offset="0.55" stop-color="#95543d"/><stop offset="1" stop-color="#7a4330"/></linearGradient>
+            <linearGradient id="hv-fin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0805f"/><stop offset="1" stop-color="#8a4c36"/></linearGradient>
+            <linearGradient id="hv-rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdd8cd"/><stop offset="1" stop-color="#9eb0a0"/></linearGradient>
+            <linearGradient id="hv-metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa2a9"/><stop offset="0.45" stop-color="#ccd2d8"/><stop offset="1" stop-color="#8e969d"/></linearGradient>
+            <linearGradient id="hv-conn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6ccd3"/><stop offset="1" stop-color="#9aa2aa"/></linearGradient>
+            <linearGradient id="hv-bb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6b38"/><stop offset="1" stop-color="#1b4322"/></linearGradient>
+            <linearGradient id="hv-sock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#43484d"/><stop offset="1" stop-color="#17191b"/></linearGradient>
+          </defs>
+          <g class="hv-chassis">
+            <rect x="40" y="86" width="22" height="490" rx="2"/>
+            <rect x="934" y="86" width="22" height="490" rx="2"/>
+            <line x1="34" y1="576" x2="962" y2="576"/>
+          </g>
+          <g class="hv-baseboard">
+            <rect class="hv-bb-pcb" x="16" y="504" width="968" height="52" rx="3"/>
+            <rect class="hv-bb-top" x="16" y="504" width="968" height="4"/>
+            <rect class="hv-sock" x="288.0" y="480" width="92.0" height="24" rx="2"/>
+            <rect class="hv-sock-mouth" x="294.0" y="486" width="80.0" height="18" rx="1"/>
+            <rect class="hv-sock-lip" x="288.0" y="480" width="92.0" height="5" rx="1"/>
+            <!-- High-speed receptacles. Drawn from the committed baseboard
+                 configuration by hvRenderSlot(); the markup carries none. -->
+            <g id="hv-slot-conns"></g>
+            <text class="hv-slot-label" x="444.0" y="527">OAC SLOT</text>
+          </g>
+          <g class="OAC-card" id="OAC-card">
+            <polygon class="hv-pcb" points="90.0,470.0 762.0,470.0 762.0,220.0 890.0,220.0 890.0,178.0 862.0,150.0 816.0,150.0 816.0,114.0 154.0,114.0 154.0,150.0 106.0,150.0 106.0,166.0 90.0,166.0"/>
+            <rect class="hv-rail" x="154.0" y="96.0" width="662.0" height="20" rx="2"/>
+            <rect class="hv-cold" x="174.0" y="158.0" width="536.0" height="256.0" rx="5"/>
+            <rect class="hv-fin" x="188.0" y="192.0" width="508.0" height="14" rx="7"/>
+            <rect class="hv-fin" x="188.0" y="218.0" width="508.0" height="14" rx="7"/>
+            <rect class="hv-fin" x="188.0" y="244.0" width="508.0" height="14" rx="7"/>
+            <rect class="hv-fin" x="188.0" y="270.0" width="508.0" height="14" rx="7"/>
+            <rect class="hv-fin" x="188.0" y="296.0" width="508.0" height="14" rx="7"/>
+            <rect class="hv-fin" x="188.0" y="322.0" width="508.0" height="14" rx="7"/>
+            <circle class="hv-screw" cx="214.0" cy="174.0" r="4"/>
+            <circle class="hv-screw" cx="214.0" cy="398.0" r="4"/>
+            <circle class="hv-screw" cx="390.0" cy="174.0" r="4"/>
+            <circle class="hv-screw" cx="390.0" cy="398.0" r="4"/>
+            <circle class="hv-screw" cx="566.0" cy="174.0" r="4"/>
+            <circle class="hv-screw" cx="566.0" cy="398.0" r="4"/>
+            <circle class="hv-screw" cx="682.0" cy="174.0" r="4"/>
+            <circle class="hv-screw" cx="682.0" cy="398.0" r="4"/>
+            <rect class="hv-hose-ret" x="700.0" y="236.0" width="64.0" height="11" rx="5"/>
+            <rect class="hv-hose-sup" x="700.0" y="260.0" width="64.0" height="11" rx="5"/>
+            <rect class="hv-manifold" x="762.0" y="226.0" width="128.0" height="52.0" rx="3"/>
+            <rect class="hv-manifold-top" x="762.0" y="226.0" width="128.0" height="5" rx="2"/>
+            <rect class="hv-qd-blue" x="791.0" y="278.0" width="23.0" height="35.0" rx="2"/>
+            <rect class="hv-qd-red"  x="858.0" y="278.0" width="21.0" height="35.0" rx="2"/>
+            <rect class="hv-bracket" x="66" y="104" width="22" height="388" rx="2"/>
+            <rect class="hv-tab" x="88" y="177" width="36" height="26" rx="2"/>
+            <circle class="hv-tab-hole" cx="106" cy="190" r="5"/>
+            <rect class="hv-tab" x="88" y="433" width="36" height="26" rx="2"/>
+            <circle class="hv-tab-hole" cx="106" cy="446" r="5"/>
+            <circle class="led" id="led0" cx="77" cy="266" r="6"/>
+            <circle class="led" id="led1" cx="77" cy="290" r="6"/>
+            <circle class="led" id="led2" cx="77" cy="314" r="6"/>
+            <rect class="hv-pwr-body" x="294.0" y="426.0" width="80.0" height="44.0" rx="2"/>
+            <rect class="hv-pwr-shell" x="290.0" y="470.0" width="88.0" height="34" rx="2"/>
+            <rect class="hv-blade-pwr" x="302.0" y="434.0" width="28" height="64.0" rx="1"/>
+            <rect class="hv-blade-gnd" x="342.0" y="434.0" width="28" height="64.0" rx="1"/>
+            <polygon class="hv-key" points="328.0,484.0 340.0,484.0 336.0,504.0 332.0,504.0"/>
+            <text class="hv-silk" x="334.0" y="418.0" text-anchor="middle">PWR</text>
+            <!-- The OAC's own connectors. Drawn from the loaded CID by
+                 hvRenderCard(); the markup carries none. -->
+            <g id="hv-card-conns"></g>
+          </g>
+        </svg>
+      </div>
+      <div class="scene-note">Side elevation. Geometry follows the OAC Base Specification mechanical figures: the bulkhead bracket is west, the power connector sits on the busbar centerline, and the high-speed positions are ordered CONN0 through CONN6 west to east at the published placement pitch &mdash; CONN0 at four pair by eleven columns, CONN1 through CONN6 at four pair by eight. <strong>The receptacles are the ones the baseboard configuration wires; the card’s connectors are the ones the loaded CID declares.</strong> Positions keep their true pitch, so an omitted one leaves a gap, and a position declared but not populated is drawn as an empty housing. Until a slot is configured and a CID is loaded, both fields show the full seven positions &mdash; the form factor is all that is known before either document arrives.</div>
+    </div>
+
+    <!-- PDR repository -->
+    <div class="pdr-card" id="pdr-card">
+      <div class="pdr-head">
+        <h4>OAC PDR Repository</h4>
+        <span class="pdr-count" id="pdr-count">15 records &mdash; none read</span>
+      </div>
+      <div class="pdr-hint" id="pdr-hint">
+        What <code>GetPDR</code> returns from this OAC, as the OAC PDR Reference lays it out: two Entity
+        Association records, then a File Descriptor record and its sensors for each of the four management
+        files. Rows light up as the walk reaches them.
+      </div>
+      <div class="pdr-body" id="pdr-rows"></div>
+      <div class="pdr-foot">
+        <b>Handles are the OAC's to choose.</b> The values shown are the Reference's worked example. An
+        upstream management controller shall not infer a record's content from its handle, nor assume the
+        repository is ordered &mdash; it reads <code>PDRType</code>, and for a file record it reads
+        <code>FileName</code>. The contiguity here is a readability convenience and is not a pattern to copy.
+      </div>
+    </div>
+
+    <!-- Status banner -->
+    <div class="status-banner" id="status-banner">
+      <div class="sb-title">
+        <div class="sb-dot"></div>
+        <span id="sb-title-text"></span>
+      </div>
+      <div class="sb-msg" id="sb-msg-text"></div>
+    </div>
+
+    <!-- SCDA Acceptance State Sensor -->
+    <div class="sensor-card" id="sensor-card">
+      <h4>SCDA Acceptance State Sensor &mdash; DSP0249 State Set 15</h4>
+      <div class="sensor-states">
+        <div class="sensor-state" id="ss1"><div class="ss-num">State 1</div><div class="ss-name">Valid Configuration</div></div>
+        <div class="sensor-state" id="ss2"><div class="ss-num">State 2</div><div class="ss-name">Invalid Configuration</div></div>
+        <div class="sensor-state" id="ss3"><div class="ss-num">State 3</div><div class="ss-name">Not Configured</div></div>
+        <div class="sensor-state" id="ss4"><div class="ss-num">State 4</div><div class="ss-name">Missing Configuration</div></div>
+      </div>
+      <div class="sensor-note" id="sensor-note"></div>
+    </div>
+
+    <!-- Generated SCD Assignment -->
+    <div class="scda-card" id="scda-card">
+      <h4>Generated SCD Assignment (SCDA)</h4>
+      <div class="scda-hint" id="scda-hint"></div>
+      <pre class="scda-pre" id="scda-pre"></pre>
+      <button class="btn btn-export" onclick="exportScda()">Export SCDA</button>
+    </div>
+
+    <!-- Issues list -->
+    <div class="issues-list" id="issues-list">
+      <h4 id="issues-heading">Compatibility Issues</h4>
+      <div id="issues-items"></div>
+    </div>
+
+  </div>
+
+  <!-- ── Right: event log ────────────────────────────────── -->
+  <div class="right-panel">
+    <div class="log-header">
+      Event Log <span class="log-order" title="The exported .txt runs chronologically, oldest first.">newest first</span>
+      <span id="log-count">0 events</span>
+      <span class="log-acts">
+        <button class="log-act" id="log-copy" onclick="copyLog()" disabled
+                title="Copy the whole log to the clipboard, chronologically, oldest first">Copy</button>
+        <button class="log-act" id="log-export" onclick="exportLog()" disabled
+                title="Save the whole log as a .txt file, chronologically, oldest first">Export</button>
+      </span>
+    </div>
+    <div id="event-log"></div>
+  </div>
+
+</div>
+
+<!-- ── Baseboard configuration dialog ────────────────────── -->
+<div class="modal-backdrop" id="cfg-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Virtual Baseboard Configuration</h2>
+      <p>The slot, its controller, and the profiles that controller recognises</p>
+      <button class="mh-close" onclick="closeConfig()" title="Discard changes and close">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="cfg-errors" id="cfg-errors"></div>
+
+      <div class="cfg-group-title">Identity</div>
+      <div class="cfg-note">
+        <code>slot_id</code> is a platform fact, not something an OAC negotiates. Whatever is set here is
+        the value the controller assigns to <code>ocp.slot_id</code> when it composes the Assignment,
+        and it is what appears in the generated SCDA.
+      </div>
+      <div class="cfg-grid">
+        <div class="cfg-field">
+          <label>Platform Name</label>
+          <input type="text" id="cfg-platform" placeholder="Example Platform"/>
+        </div>
+        <div class="cfg-field">
+          <label>Slot ID</label>
+          <input type="number" id="cfg-slot-id" min="0" step="1" value="0"/>
+          <div class="cfg-help">Integer. Assigned to ocp.slot_id.</div>
+        </div>
+        <div class="cfg-field">
+          <label>Slot Label</label>
+          <input type="text" id="cfg-slot-label" placeholder="OAC0"/>
+          <div class="cfg-help">Silkscreen or inventory label. Cosmetic.</div>
+        </div>
+        <div class="cfg-field">
+          <label>Base Spec Revision</label>
+          <input type="text" id="cfg-spec-rev" value="0.9"/>
+          <div class="cfg-help">Compared against the OAC CID at check 12.</div>
+        </div>
+      </div>
+
+      <div class="cfg-group-title">Slot Power Delivery</div>
+      <div class="cfg-grid">
+        <div class="cfg-field">
+          <label>Voltage</label>
+          <select id="cfg-voltage">
+            <option value="+12V">+12V</option>
+            <option value="+50V" selected>+50V</option>
+          </select>
+        </div>
+        <div class="cfg-field">
+          <label>Connector Type</label>
+          <select id="cfg-conn-type">
+            <option value="100A">100A</option>
+            <option value="125A" selected>125A</option>
+          </select>
+          <div class="cfg-help">A 100A slot cannot carry a 125A OAC.</div>
+        </div>
+        <div class="cfg-field">
+          <label>Slot Budget, OPL-MAX (W)</label>
+          <input type="number" id="cfg-opl-max" min="0" step="1" value="5000"/>
+        </div>
+        <div class="cfg-field">
+          <label>Emergency Power, OPL-EMG (W)</label>
+          <input type="number" id="cfg-opl-emg" min="0" step="1" value="500"/>
+        </div>
+      </div>
+      <div class="cfg-sub">
+        <div class="cfg-sub-head">
+          <label class="cfg-inline">
+            <input type="checkbox" id="cfg-exc-on" onchange="renderExcursion()"/>
+            Declare a transient capability envelope
+          </label>
+          <button type="button" onclick="addExcursionRow()">Add interval</button>
+        </div>
+        <div class="cfg-note" style="margin-bottom:6px">
+          Leave this off and the slot is taken to support the full Base Specification Section 10.1.4
+          envelope, which is what the specification already requires of it. Switch it on to model a slot
+          that is more limited than the specification demands.
+        </div>
+        <div id="cfg-exc-rows"></div>
+      </div>
+
+      <div class="cfg-group-title">Controller Connector Profile Library</div>
+      <div class="cfg-note">
+        The connector profiles this controller's firmware recognises. A CID connector declared by
+        <code>connector_profile</code> carries no pin map of its own, so an identifier that is not in
+        this library leaves the controller with nothing to validate. Load none to see that failure.
+        Profiles are embedded in the exported configuration, so a saved slot is self-contained.
+      </div>
+      <div class="cfg-sub">
+        <div class="cfg-sub-head">
+          <span id="cfg-pf-count">No profiles loaded</span>
+          <button type="button" onclick="document.getElementById('cfg-pf-file').click()">Load profiles&hellip;</button>
+        </div>
+        <div id="cfg-pf-rows"></div>
+        <input type="file" id="cfg-pf-file" accept=".json" multiple style="display:none" onchange="loadProfiles(this)"/>
+      </div>
+
+      <div class="cfg-group-title">Slot Connectors</div>
+      <div class="cfg-note">
+        What the slot physically presents. Define a connector by selecting a profile from the library
+        above &mdash; the normal case, and the only one that gives pin-level detail for checks 9 through 11
+        &mdash; or declare protocol groups by hand for a coarse lane-count-only comparison.
+      </div>
+      <div id="cfg-conn-rows"></div>
+      <button class="btn btn-secondary" style="width:auto;padding:7px 14px;font-size:0.74rem" onclick="addConnector()">Add connector</button>
+
+      <div class="cfg-group-title">Controller Capability</div>
+      <div class="cfg-note">
+        Which SCD field namespaces this controller's firmware understands. An identifier in a namespace
+        the controller does not recognise is skipped during composition &mdash; SCD Specification Annex B
+        step 3d &mdash; which is exactly how a vendor field coexists with a generic controller.
+      </div>
+      <div class="cfg-grid">
+        <div class="cfg-field">
+          <label>Recognised Namespaces</label>
+          <input type="text" id="cfg-namespaces" value="ocp" placeholder="ocp, pen.32473"/>
+          <div class="cfg-help">Comma-separated. <code>ocp</code> plus any <code>pen.&lt;PEN&gt;</code> this controller was built to understand.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn btn-primary" onclick="commitConfig()">Apply Configuration</button>
+      <button class="btn btn-secondary" style="margin-top:0" onclick="closeConfig()">Cancel</button>
+      <span class="mf-spacer"></span>
+      <button class="btn btn-secondary" style="margin-top:0" onclick="resetConfigForm()">Restore defaults</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────
+// State
+// ─────────────────────────────────────────────────────────
+// schemas.baseboard is not a loaded file. It is the capability view projected
+// from the committed configuration by configToCapability(), which is what the
+// compliance engine compares a CID against.
+let schemas    = { baseboard: null, meta: null, OAC: null, scdd: null };
+// Byte counts of the documents actually in hand, keyed by PDR role. These are
+// what the File Size Monitoring Sensors read; where a file has not been loaded
+// the panel falls back to the OAC PDR Reference's example size and says so.
+let fileBytes  = { meta: null, cid: null, scdd: null, scda: null };
+let config     = null;    // committed oac_baseboard_config root, or null
+let draft      = null;    // the configuration open in the dialog, not yet applied
+let policy     = {};      // field id -> { omit: bool, value: string, source: string }
+let profiles   = {};      // committed library: profile_id -> oac_connector_profile
+let scdaDoc    = null;    // generated oac_scda document, or null
+let logEntries = [];
+let simRunning = false;
+let simStart   = null;
+
+const SLOT_PREFIX = { meta: 'md', OAC: 'ad', scdd: 'sd' };
+const CONN_IDS    = ['CONN0','CONN1','CONN2','CONN3','CONN4','CONN5','CONN6','CABLE'];
+const CFG_SCHEMA_VERSION = '0.9';
+
+// ─────────────────────────────────────────────────────────
+// Schema Loading — JSON.parse, no external libs
+// ─────────────────────────────────────────────────────────
+function getRoot(schema) {
+  return schema.oac_cid || schema.oac_scdd || schema.oac_metadata || schema;
+}
+
+// Two gates, in the order a controller meets them.
+//
+// The first is the slot. A controller that has not yet established what its own
+// platform provides has nothing to evaluate a CID against, and no platform
+// values from which to compose an Assignment.
+//
+// The second is the metadata file, and it stands only in front of the CID and
+// the Definition. Those two files are opened with a FileIdentifier, and the
+// only place a controller gets one is the metadata file's role list -- locating
+// the CID by a predefined file name is prohibited. Loading them in the other
+// order would model a controller that had already guessed.
+function pickOacFile(id) {
+  if (!config) {
+    alert('Configure the virtual baseboard first.\n\nThe CID is evaluated against the slot, and the Assignment is composed from platform values the configuration supplies. Neither exists yet.');
+    return;
+  }
+  if (id !== 'md-file' && !schemas.meta) {
+    alert('Load the OAC Metadata file first.\n\nIt is read first in Operational State O3 and is the only OAC management file found by name. The FileIdentifier the controller opens the CID and the Definition with comes out of its role list; nothing else supplies one.');
+    return;
+  }
+  document.getElementById(id).click();
+}
+
+// Section 7.4 of OAC-METADATA-SPEC, as much of it as a loaded document can be
+// held to: the root key, the three mandatory roles, the fixed file names, and
+// identifiers that are present, uint16, and distinct. Validation lives here
+// rather than in the sequence because a malformed metadata file is an authoring
+// error, not an outcome worth narrating.
+function validateMetadata(parsed) {
+  const root = parsed.oac_metadata;
+  if (!root) throw new Error('Root key "oac_metadata" not found. This does not look like an OAC Metadata file.');
+  const files = root.files;
+  if (!files || typeof files !== 'object') throw new Error('No "files" object. The metadata file is a role list and cannot be empty.');
+
+  const NAMES = { cid: 'OAC_CID.json', scdd: 'OAC_SCDD.json', scda: 'OAC_SCDA.json' };
+  const seen  = {};
+  for (const role of ['cid', 'scdd', 'scda']) {
+    const e = files[role];
+    if (!e) throw new Error(`Role "${role}" is absent. All three roles are mandatory; a document missing one is malformed.`);
+    const id = e.file_identifier;
+    if (!Number.isInteger(id) || id < 0 || id > 65535) {
+      throw new Error(`Role "${role}" carries no usable file_identifier. It must be a uint16.`);
+    }
+    if (seen[id] !== undefined) {
+      throw new Error(`Roles "${seen[id]}" and "${role}" share file_identifier ${id}. Identifiers must be distinct, or the controller opens the wrong file without ever knowing it.`);
+    }
+    seen[id] = role;
+    if (e.file_name !== NAMES[role]) {
+      throw new Error(`Role "${role}" names "${e.file_name}" where the specification fixes "${NAMES[role]}".`);
+    }
+  }
+  if (files.OAC_METADATA !== undefined || Object.values(files).some(e => e && e.file_name === 'OAC_METADATA.json')) {
+    throw new Error('A role names OAC_METADATA.json. The metadata file does not describe itself; an entry for it would describe a file the controller already has open.');
+  }
+  // A role the controller does not recognise is passed over, not rejected --
+  // that is what lets a later revision add a fourth role without stranding
+  // controllers written today. Absent is malformed; unrecognized is not.
+  return Object.keys(files).filter(k => !['cid', 'scdd', 'scda'].includes(k) && k !== '$comment');
+}
+
+function loadSchema(role, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      const prefix = SLOT_PREFIX[role];
+
+      if (role === 'scdd' && !parsed.oac_scdd) {
+        throw new Error('Root key "oac_scdd" not found. This does not look like an SCD Definition file.');
+      }
+      if (role !== 'scdd' && parsed.oac_scdd) {
+        throw new Error('This file is an SCD Definition. Load it into the SCDD slot.');
+      }
+      if (role !== 'meta' && parsed.oac_metadata) {
+        throw new Error('This file is an OAC Metadata file. Load it into the Metadata slot.');
+      }
+      if (role === 'meta' && parsed.oac_cid) {
+        throw new Error('This file is a CID. Load it into the CID slot.');
+      }
+
+      let extraRoles = [];
+      if (role === 'meta') extraRoles = validateMetadata(parsed);
+
+      schemas[role] = parsed;
+      // The byte count the File Size Monitoring Sensor reports is the size of
+      // the file as transferred, which is the file on disk -- not the size of
+      // some re-serialization of it.
+      fileBytes[role === 'OAC' ? 'cid' : role] =
+        (typeof TextEncoder !== 'undefined')
+          ? new TextEncoder().encode(e.target.result).length
+          : e.target.result.length;
+      const root = getRoot(parsed);
+      const meta = root.metadata || {};
+
+      document.getElementById(`${prefix}-name`).textContent = file.name;
+      if (role === 'meta') {
+        const f = root.files || {};
+        document.getElementById('md-meta').textContent =
+          `Schema: ${root.schema_version || '—'}  |  Spec: ${root.oac_spec_revision || '—'}  |  ` +
+          `cid ${f.cid.file_identifier}, scdd ${f.scdd.file_identifier}, scda ${f.scda.file_identifier}` +
+          (extraRoles.length ? `  |  ${extraRoles.length} unrecognized role${extraRoles.length === 1 ? '' : 's'} passed over` : '');
+        setGate();          // the CID and SCDD slots open behind this one
+      } else if (role === 'scdd') {
+        const n = (root.fields || []).length;
+        document.getElementById('sd-meta').textContent =
+          `Schema: ${meta.schema_version || '—'}  |  Definition rev: ${meta.definition_revision != null ? meta.definition_revision : '—'}  |  Fields: ${n}`;
+        buildPolicy(root);
+      } else {
+        const pwr  = (root.power || {}).primary || {};
+        const cons = (root.connectors || []).filter(c => c.populated !== false);
+        hvRenderCard(root.connectors);
+        document.getElementById(`${prefix}-meta`).textContent =
+          `Spec: ${meta.oac_spec_revision || '—'}  |  Connectors: ${cons.length}  |  Voltage: ${pwr.input_voltage || '—'}`;
+      }
+      document.getElementById(`${prefix}-slot`).classList.add('loaded');
+      renderPdr();          // the size sensors just gained a real reading
+      updateSummary();
+      checkReady();
+    } catch (err) {
+      alert(`Failed to load ${file.name}:\n${err.message}`);
+      input.value = '';
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ─────────────────────────────────────────────────────────
+// Connector Profile Library
+//
+// Models the set of connector profiles this controller's firmware
+// recognises. A CID connector that declares connector_profile carries no
+// pin-level sections of its own — Specification Section 8.2 makes the two
+// mutually exclusive — so an identifier the controller cannot resolve leaves
+// it with no pinout to validate against, and nothing to base a power
+// decision on.
+//
+// OAC-PROF- identifiers are OCP profiles the controller is expected to know.
+// VENDOR- identifiers name a profile FRU File published by the OAC itself and
+// retrieved over the management interface; the emulator has no OAC to query,
+// so those are loaded here too and the log says where a real controller would
+// have got them.
+// ─────────────────────────────────────────────────────────
+function loadProfiles(input) {
+  const files = [...(input.files || [])];
+  if (!files.length) return;
+  let pending = files.length;
+  const errs = [];
+
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        const p = parsed.oac_connector_profile;
+        if (!p)            throw new Error('root key "oac_connector_profile" not found');
+        if (!p.profile_id) throw new Error('profile carries no profile_id');
+        // Into the draft, not the committed library — cancelling the dialog has
+        // to leave the running configuration exactly as it was.
+        draft.profiles[p.profile_id] = p;
+      } catch (err) {
+        errs.push(`${file.name}: ${err.message}`);
+      }
+      if (--pending === 0) finishProfileLoad(errs);
+    };
+    reader.readAsText(file);
+  });
+  input.value = '';
+}
+
+function finishProfileLoad(errs) {
+  renderCfgProfiles();
+  renderConnectors();   // the per-connector profile dropdowns just gained options
+  if (errs.length) alert('Some profiles could not be loaded:\n\n' + errs.join('\n'));
+}
+
+function renderCfgProfiles() {
+  const ids  = Object.keys(draft.profiles).sort();
+  const rows = document.getElementById('cfg-pf-rows');
+  rows.innerHTML = '';
+  document.getElementById('cfg-pf-count').textContent =
+    ids.length ? `${ids.length} profile${ids.length === 1 ? '' : 's'} recognised` : 'No profiles loaded';
+
+  ids.forEach(id => {
+    const pr    = draft.profiles[id];
+    const conns = (pr.applicable_conns || []).join(', ') || '—';
+    const src   = id.startsWith('VENDOR-') ? 'published by the OAC' : 'platform library';
+    const el = document.createElement('div');
+    el.className = 'profile-row';
+    el.innerHTML =
+      `<span class="pf-id">${esc(id)}</span>` +
+      `<span class="pf-meta">${esc(conns)} &middot; v${esc(pr.profile_version || '?')} &middot; ${src} ` +
+      `&middot; <a href="#" onclick="removeCfgProfile('${esc(id)}');return false;">remove</a></span>`;
+    rows.appendChild(el);
+  });
+}
+
+function removeCfgProfile(id) {
+  delete draft.profiles[id];
+  renderCfgProfiles();
+  renderConnectors();
+}
+
+// Does one applicable_conns token cover this connector id? The field uses the
+// same vocabulary as the profile identifier itself: an exact id (CONN0), an
+// inclusive range (CONN1-6), the unqualified CONN meaning any connector, or
+// CABLE. Treating the range form as a literal string is the easy mistake —
+// every profile that spans CONN1 through CONN6 writes it as one token.
+function connTokenMatches(token, id) {
+  if (!token || !id) return false;
+  if (token === id || token === 'CONN' || token === 'CABLE') return true;
+  const range = /^CONN(\d+)-(\d+)$/.exec(token);
+  const self  = /^CONN(\d+)$/.exec(id);
+  if (range && self) {
+    const n = Number(self[1]);
+    return n >= Number(range[1]) && n <= Number(range[2]);
+  }
+  return false;
+}
+
+// Expand every connector that references a profile into the pin-level form
+// the remaining checks compare against. Returns the expanded connector array
+// and the findings, which the caller logs. Mirrors the outcomes of the
+// Connector Profile Resolution check in the CID Compliance Logic diagram.
+function resolveConnectorProfiles(connectors, who) {
+  const out = [];
+  const findings = [];
+  const EXPLICIT = ['high_speed_lanes', 'clocking', 'discrete_signals'];
+
+  (connectors || []).forEach(c => {
+    const pid = c.connector_profile;
+    const declared = EXPLICIT.filter(k => c[k] !== undefined);
+
+    if (!pid) {
+      // No profile. A populated connector that declares nothing at all cannot
+      // be checked; Specification Section 9.3 requires one form or the other.
+      if (c.populated !== false && !declared.length) {
+        findings.push({ r:'FAIL', m:`${who} ${c.id}: populated connector declares neither connector_profile nor an explicit high_speed_lanes section (Specification Section 9.3).` });
+      } else if (declared.length) {
+        findings.push({ r:'PASS', m:`${who} ${c.id}: declares its sections explicitly; no profile to resolve.` });
+      }
+      out.push(c);
+      return;
+    }
+
+    // Section 8.2 — a profile is not a set of defaults to be partially
+    // overridden, so carrying both is a conflict rather than a merge.
+    if (declared.length) {
+      findings.push({ r:'FAIL', m:`${who} ${c.id}: declares connector_profile "${pid}" and also ${declared.join(', ')}. The two are mutually exclusive (Specification Section 8.2).` });
+      out.push(c);
+      return;
+    }
+
+    const p = profiles[pid];
+    if (!p) {
+      findings.push({ r:'FAIL', m: pid.startsWith('VENDOR-')
+        ? `${who} ${c.id}: vendor profile FRU File "${pid}" not found, and the connector carries no explicit declaration.`
+        : `${who} ${c.id}: profile identifier "${pid}" is not recognised by this controller, and the connector carries no explicit declaration.` });
+      out.push(c);
+      return;
+    }
+
+    // applicable_conns is informative here but a mismatch is a real authoring
+    // error, so it is surfaced rather than silently accepted.
+    const applicable = p.applicable_conns || [];
+    if (applicable.length && !applicable.some(a => connTokenMatches(a, c.id))) {
+      findings.push({ r:'WARN', m:`${who} ${c.id}: profile "${pid}" declares applicable_conns ${applicable.join(', ')}, which does not include ${c.id}.` });
+    }
+
+    const merged = Object.assign({}, c);
+    EXPLICIT.forEach(k => { if (p[k] !== undefined) merged[k] = p[k]; });
+    merged._resolved_from = pid;
+    out.push(merged);
+    findings.push({ r:'PASS', m:`${who} ${c.id}: profile "${pid}" resolved${pid.startsWith('VENDOR-') ? ' (a real controller retrieves this from the OAC over the management interface)' : ''}.` });
+  });
+
+  return { connectors: out, findings };
+}
+
+// ─────────────────────────────────────────────────────────
+// Virtual Baseboard Configuration
+//
+// The slot an OAC is seated into, described on its own terms. Earlier versions
+// of this tool asked for a "baseboard JSON" that was really an OAC CID with the
+// fields read backwards — a document describing what a card requires, used to
+// state what a slot provides. The two are not the same kind of thing, and a
+// baseboard has properties no CID has any vocabulary for: a slot identifier,
+// the profiles its controller firmware recognises, the SCD field namespaces
+// that firmware understands.
+//
+// So the configuration is authored here, in oac_baseboard_config form, and
+// projected into a CID-comparable capability view only at the point the
+// compliance engine needs one. The projection is one function and it is the
+// only place the two shapes meet.
+// ─────────────────────────────────────────────────────────
+function defaultConfig() {
+  return {
+    metadata: {
+      schema_version:    CFG_SCHEMA_VERSION,
+      oac_spec_revision: '0.9',
+      config_revision:   1,
+      description:       ''
+    },
+    identity: { platform_name: 'Example Platform', slot_id: 0, slot_label: 'OAC0' },
+    slot: {
+      voltage:        '+50V',
+      connector_type: '125A',
+      opl_max_w:      5000,
+      opl_emg_w:      500
+    },
+    connectors: [],
+    controller: { recognized_namespaces: ['ocp'] },
+    profiles: {}
+  };
+}
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+// ── Dialog lifecycle ─────────────────────────────────────
+function openConfig() {
+  draft = config ? clone(config) : defaultConfig();
+  draft.profiles = draft.profiles || {};
+  fillConfigForm();
+  document.getElementById('cfg-errors').classList.remove('show');
+  document.getElementById('cfg-modal').classList.add('show');
+}
+
+function closeConfig() {
+  document.getElementById('cfg-modal').classList.remove('show');
+  draft = null;
+}
+
+function resetConfigForm() {
+  draft = defaultConfig();
+  fillConfigForm();
+}
+
+function fillConfigForm() {
+  const id = draft.identity, sl = draft.slot, md = draft.metadata;
+  document.getElementById('cfg-platform').value   = id.platform_name || '';
+  document.getElementById('cfg-slot-id').value    = id.slot_id != null ? id.slot_id : 0;
+  document.getElementById('cfg-slot-label').value = id.slot_label || '';
+  document.getElementById('cfg-spec-rev').value   = md.oac_spec_revision || '';
+  document.getElementById('cfg-voltage').value    = sl.voltage       || '+50V';
+  document.getElementById('cfg-conn-type').value  = sl.connector_type || '125A';
+  document.getElementById('cfg-opl-max').value    = sl.opl_max_w != null ? sl.opl_max_w : '';
+  document.getElementById('cfg-opl-emg').value    = sl.opl_emg_w != null ? sl.opl_emg_w : '';
+  document.getElementById('cfg-namespaces').value = (draft.controller.recognized_namespaces || []).join(', ');
+  document.getElementById('cfg-exc-on').checked   = Array.isArray(sl.excursion);
+  renderExcursion();
+  renderCfgProfiles();
+  renderConnectors();
+}
+
+// Scalars live in the DOM until something asks for them; the repeating
+// sections write straight into the draft as they are edited.
+function readConfigForm() {
+  const num = v => { const n = Number(v); return v === '' || Number.isNaN(n) ? null : n; };
+  draft.identity.platform_name = document.getElementById('cfg-platform').value.trim();
+  draft.identity.slot_id       = num(document.getElementById('cfg-slot-id').value);
+  draft.identity.slot_label    = document.getElementById('cfg-slot-label').value.trim();
+  draft.metadata.oac_spec_revision = document.getElementById('cfg-spec-rev').value.trim();
+  draft.metadata.schema_version    = CFG_SCHEMA_VERSION;
+  draft.slot.voltage        = document.getElementById('cfg-voltage').value;
+  draft.slot.connector_type = document.getElementById('cfg-conn-type').value;
+  draft.slot.opl_max_w      = num(document.getElementById('cfg-opl-max').value);
+  draft.slot.opl_emg_w      = num(document.getElementById('cfg-opl-emg').value);
+  draft.controller.recognized_namespaces = document.getElementById('cfg-namespaces').value
+    .split(',').map(t => t.trim()).filter(Boolean);
+  if (!document.getElementById('cfg-exc-on').checked) delete draft.slot.excursion;
+}
+
+// ── Transient capability envelope ────────────────────────
+function renderExcursion() {
+  const on   = document.getElementById('cfg-exc-on').checked;
+  const rows = document.getElementById('cfg-exc-rows');
+  rows.innerHTML = '';
+  if (!on) { delete draft.slot.excursion; return; }
+  if (!Array.isArray(draft.slot.excursion)) draft.slot.excursion = [];
+
+  draft.slot.excursion.forEach((pt, i) => {
+    const el = document.createElement('div');
+    el.className = 'cfg-grid';
+    el.style.marginBottom = '6px';
+    el.innerHTML =
+      `<div class="cfg-field"><label>Interval (&micro;s)</label>` +
+      `<input type="number" min="1" step="1" value="${pt.interval_us != null ? pt.interval_us : ''}" ` +
+      `oninput="setExcursion(${i},'interval_us',this.value)"/></div>` +
+      `<div class="cfg-field"><label>Ratio Max (&times; OPL-MAX)</label>` +
+      `<input type="number" min="1" step="0.01" value="${pt.ratio_max != null ? pt.ratio_max : ''}" ` +
+      `oninput="setExcursion(${i},'ratio_max',this.value)"/></div>` +
+      `<div class="cfg-field"><label>&nbsp;</label>` +
+      `<button class="cc-del" style="width:100%" onclick="removeExcursionRow(${i})">Remove</button></div>`;
+    rows.appendChild(el);
+  });
+}
+
+function addExcursionRow() {
+  document.getElementById('cfg-exc-on').checked = true;
+  if (!Array.isArray(draft.slot.excursion)) draft.slot.excursion = [];
+  draft.slot.excursion.push({ interval_us: 1000, ratio_max: 1.5 });
+  renderExcursion();
+}
+
+function removeExcursionRow(i) { draft.slot.excursion.splice(i, 1); renderExcursion(); }
+
+function setExcursion(i, key, v) {
+  const n = Number(v);
+  draft.slot.excursion[i][key] = (v === '' || Number.isNaN(n)) ? null : n;
+}
+
+// ── Connectors ───────────────────────────────────────────
+//
+// A connector is defined either by a profile the controller holds or by
+// protocol groups declared inline. Those are the same two forms a CID
+// connector may take, and Specification Section 8.2 makes them mutually
+// exclusive on both sides of the slot for the same reason: a profile is a
+// complete pinout, not a set of defaults to be partially overridden.
+function addConnector() {
+  const used = new Set(draft.connectors.map(c => c.id));
+  const next = CONN_IDS.find(c => !used.has(c)) || 'CONN0';
+  draft.connectors.push({ id: next, populated: true, impedance_ohm: 85, connector_profile: '' });
+  renderConnectors();
+}
+
+function removeConnector(i) { draft.connectors.splice(i, 1); renderConnectors(); }
+
+function setConn(i, key, v) {
+  const c = draft.connectors[i];
+  if (key === 'impedance_ohm') { const n = Number(v); c[key] = (v === '' || Number.isNaN(n)) ? null : n; }
+  else c[key] = v;
+}
+
+function setConnPopulated(i, v) { draft.connectors[i].populated = v; renderConnectors(); }
+
+// Switching a connector between the two forms discards the other one outright
+// rather than leaving it behind to be exported as a contradiction.
+function setConnMode(i, mode) {
+  const c = draft.connectors[i];
+  if (mode === 'profile') { delete c.high_speed_lanes; c.connector_profile = c.connector_profile || ''; }
+  else                    { delete c.connector_profile; c.high_speed_lanes = c.high_speed_lanes || []; }
+  renderConnectors();
+}
+
+function addGroup(i) {
+  const c = draft.connectors[i];
+  c.high_speed_lanes = c.high_speed_lanes || [];
+  c.high_speed_lanes.push({ name: 'group' + c.high_speed_lanes.length, protocol: 'PCIe Gen6',
+                            link_direction: 'INBOUND', total_lanes: 16, minimum_lanes: 4 });
+  renderConnectors();
+}
+
+function removeGroup(i, g) { draft.connectors[i].high_speed_lanes.splice(g, 1); renderConnectors(); }
+
+function setGroup(i, g, key, v) {
+  const grp = draft.connectors[i].high_speed_lanes[g];
+  if (key === 'total_lanes' || key === 'minimum_lanes') {
+    const n = Number(v); grp[key] = (v === '' || Number.isNaN(n)) ? null : n;
+  } else grp[key] = v;
+}
+
+function renderConnectors() {
+  const rows = document.getElementById('cfg-conn-rows');
+  rows.innerHTML = '';
+  const libIds = Object.keys(draft.profiles).sort();
+
+  if (!draft.connectors.length) {
+    rows.innerHTML = '<div class="cfg-note">No connectors defined. A slot with no connectors fails ' +
+                     'every CID that declares one.</div>';
+    return;
+  }
+
+  draft.connectors.forEach((c, i) => {
+    const byProfile = c.connector_profile !== undefined;
+    const el = document.createElement('div');
+    el.className = 'cfg-conn';
+
+    const idOpts = CONN_IDS.map(v =>
+      `<option value="${v}"${v === c.id ? ' selected' : ''}>${v}</option>`).join('');
+
+    // Only profiles whose applicable_conns actually cover this connector are
+    // offered. The range form (CONN1-6) is one token, not a literal id.
+    const pfOpts = ['<option value="">— select a profile —</option>'].concat(
+      libIds.map(pid => {
+        const ok = (draft.profiles[pid].applicable_conns || [])
+          .some(a => connTokenMatches(a, c.id));
+        const mark = ok ? '' : '  (not applicable to ' + c.id + ')';
+        return `<option value="${esc(pid)}"${pid === c.connector_profile ? ' selected' : ''}>${esc(pid)}${mark}</option>`;
+      })).join('');
+
+    let body =
+      `<div class="cfg-grid">` +
+      `<div class="cfg-field"><label>Connector</label>` +
+      `<select onchange="setConn(${i},'id',this.value);renderConnectors()">${idOpts}</select></div>` +
+      `<div class="cfg-field"><label>Impedance (ohm)</label>` +
+      `<input type="number" min="0" step="1" value="${c.impedance_ohm != null ? c.impedance_ohm : ''}" ` +
+      `oninput="setConn(${i},'impedance_ohm',this.value)"/></div>` +
+      `<div class="cfg-field"><label>Definition</label>` +
+      `<select onchange="setConnMode(${i},this.value)">` +
+      `<option value="profile"${byProfile ? ' selected' : ''}>By connector profile</option>` +
+      `<option value="explicit"${byProfile ? '' : ' selected'}>Protocol groups declared here</option>` +
+      `</select></div></div>`;
+
+    if (byProfile) {
+      body += `<div class="cfg-sub"><div class="cfg-sub-head">Connector Profile</div>` +
+              `<select style="width:100%;font-size:0.76rem;padding:6px 8px;border:1px solid var(--ocp-border);border-radius:5px" ` +
+              `onchange="setConn(${i},'connector_profile',this.value)">${pfOpts}</select>` +
+              (libIds.length ? '' :
+                `<div class="cfg-help" style="margin-top:6px">The library is empty. Load profiles above, ` +
+                `or define this connector's protocol groups here instead.</div>`) +
+              `</div>`;
+    } else {
+      const groups = c.high_speed_lanes || [];
+      let gh = `<div class="cfg-sub"><div class="cfg-sub-head">Protocol Groups` +
+               `<button type="button" onclick="addGroup(${i})">Add group</button></div>`;
+      if (!groups.length) {
+        gh += `<div class="cfg-help">No groups. A populated connector with no groups declared will ` +
+              `fail the high-speed lane check against any CID that declares one.</div>`;
+      }
+      groups.forEach((g, gi) => {
+        gh += `<div class="cfg-grid" style="margin-bottom:8px">` +
+          `<div class="cfg-field"><label>Group Name</label>` +
+          `<input type="text" value="${esc(g.name || '')}" oninput="setGroup(${i},${gi},'name',this.value)"/></div>` +
+          `<div class="cfg-field"><label>Protocol</label>` +
+          `<input type="text" value="${esc(g.protocol || '')}" oninput="setGroup(${i},${gi},'protocol',this.value)"/></div>` +
+          `<div class="cfg-field"><label>Direction</label>` +
+          `<select onchange="setGroup(${i},${gi},'link_direction',this.value)">` +
+          ['INBOUND','OUTBOUND','BIDIRECTIONAL'].map(d =>
+            `<option value="${d}"${d === g.link_direction ? ' selected' : ''}>${d}</option>`).join('') +
+          `</select></div>` +
+          `<div class="cfg-field"><label>Total Lanes</label>` +
+          `<input type="number" min="0" step="1" value="${g.total_lanes != null ? g.total_lanes : ''}" ` +
+          `oninput="setGroup(${i},${gi},'total_lanes',this.value)"/></div>` +
+          `<div class="cfg-field"><label>Minimum Lanes</label>` +
+          `<input type="number" min="0" step="1" value="${g.minimum_lanes != null ? g.minimum_lanes : ''}" ` +
+          `oninput="setGroup(${i},${gi},'minimum_lanes',this.value)"/></div>` +
+          `<div class="cfg-field"><label>&nbsp;</label>` +
+          `<button class="cc-del" style="width:100%" onclick="removeGroup(${i},${gi})">Remove</button></div>` +
+          `</div>`;
+      });
+      gh += `</div>`;
+      body += gh;
+    }
+
+    el.innerHTML =
+      `<div class="cfg-conn-head"><span class="cc-name">${esc(c.id)}</span>` +
+      `<label class="cfg-inline"><input type="checkbox"${c.populated !== false ? ' checked' : ''} ` +
+      `onchange="setConnPopulated(${i},this.checked)"/> Populated</label>` +
+      `<button class="cc-del" onclick="removeConnector(${i})">Remove connector</button></div>` + body;
+    rows.appendChild(el);
+  });
+}
+
+// ── Validation and commit ────────────────────────────────
+//
+// Deliberately narrow. This rejects a configuration that cannot be reasoned
+// about at all; it does not reject one that merely describes a poor slot.
+// A 100 A slot with a 5000 W budget is physically silly, but the point of the
+// tool is to watch a CID fail against it.
+function validateConfig(cfg) {
+  const errs = [];
+  if (cfg.identity.slot_id == null || !Number.isInteger(cfg.identity.slot_id) || cfg.identity.slot_id < 0)
+    errs.push('Slot ID must be a non-negative integer. It is assigned to ocp.slot_id.');
+  if (!cfg.slot.voltage)
+    errs.push(cfg.slot.input_voltage
+      ? 'Slot voltage is carried by "voltage". This configuration uses the older "input_voltage" key — reselect the voltage and re-export.'
+      : 'Slot voltage must be declared.');
+  if (cfg.slot.opl_max_w == null || cfg.slot.opl_max_w <= 0)
+    errs.push('Slot budget (OPL-MAX) must be greater than zero.');
+  if (cfg.slot.opl_emg_w != null && cfg.slot.opl_emg_w > cfg.slot.opl_max_w)
+    errs.push('Emergency power (OPL-EMG) cannot exceed the slot budget (OPL-MAX).');
+  if (!cfg.connectors.length)
+    errs.push('Define at least one connector. A slot with none cannot accept any OAC.');
+
+  const seen = new Set();
+  cfg.connectors.forEach(c => {
+    if (seen.has(c.id)) errs.push(`Connector ${c.id} is defined more than once.`);
+    seen.add(c.id);
+    if (c.populated === false) return;
+    if (c.connector_profile !== undefined) {
+      if (!c.connector_profile)
+        errs.push(`${c.id}: no connector profile selected.`);
+      else if (!cfg.profiles[c.connector_profile])
+        errs.push(`${c.id}: profile "${c.connector_profile}" is not in the library.`);
+    } else if (!(c.high_speed_lanes || []).length) {
+      errs.push(`${c.id}: populated, but declares neither a profile nor any protocol group.`);
+    } else {
+      (c.high_speed_lanes || []).forEach(g => {
+        if (!g.name)         errs.push(`${c.id}: a protocol group has no name.`);
+        if (!g.total_lanes)  errs.push(`${c.id}/${g.name || '?'}: total lanes must be greater than zero.`);
+      });
+    }
+  });
+
+  if (Array.isArray(cfg.slot.excursion)) {
+    if (!cfg.slot.excursion.length)
+      errs.push('A transient envelope is enabled but declares no intervals. Add one, or switch it off.');
+    cfg.slot.excursion.forEach(pt => {
+      if (!pt.interval_us || !pt.ratio_max)
+        errs.push('Every transient interval needs both an interval and a ratio.');
+    });
+  }
+
+  if (!cfg.controller.recognized_namespaces.includes('ocp'))
+    errs.push('A controller that does not recognise the ocp namespace cannot supply any OCP-defined field. Keep "ocp" in the list.');
+
+  return errs;
+}
+
+function commitConfig() {
+  readConfigForm();
+  const errs = validateConfig(draft);
+  const box  = document.getElementById('cfg-errors');
+  if (errs.length) {
+    box.innerHTML = '<b>This configuration cannot be applied:</b>' +
+                    errs.map(e => esc(e)).join('<br/>');
+    box.classList.add('show');
+    box.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  box.classList.remove('show');
+  applyConfig(draft);
+  closeConfig();
+}
+
+// Shared by the dialog and by importing a saved configuration.
+function applyConfig(cfg) {
+  const reconfigured = !!config;
+  config            = clone(cfg);
+  profiles          = clone(cfg.profiles || {});
+  schemas.baseboard = configToCapability(config);
+  hvRenderSlot(config.connectors);
+  renderBbSummary();
+  setGate();
+  // An SCDD already in hand was seeded against the previous slot.
+  if (schemas.scdd) buildPolicy(getRoot(schemas.scdd));
+  refreshPowerSeeds();
+  updateSummary();
+  // Anything on screen was the result of running against the slot that just
+  // stopped existing. Leaving it up would invite reading it as current.
+  if (reconfigured) resetSim();
+  checkReady();
+}
+
+// ── Projection into the comparison shape ─────────────────
+//
+// The one place the baseboard's own vocabulary meets the CID's. Everything
+// downstream — all twelve compliance checks, profile resolution, binding
+// resolution — reads this and never sees oac_baseboard_config.
+function configToCapability(cfg) {
+  const primary = {
+    input_voltage:  cfg.slot.voltage,
+    connector_type: cfg.slot.connector_type,
+    opl_max_w:      cfg.slot.opl_max_w,
+    opl_emg_w:      cfg.slot.opl_emg_w
+  };
+  const power = { primary };
+  if (Array.isArray(cfg.slot.excursion)) power.excursion = clone(cfg.slot.excursion);
+
+  return {
+    metadata:   { oac_spec_revision: cfg.metadata.oac_spec_revision, description:
+                  `${cfg.identity.platform_name || 'Baseboard'} slot ${cfg.identity.slot_id}` },
+    power:      power,
+    connectors: clone(cfg.connectors)
+  };
+}
+
+function renderBbSummary() {
+  const box = document.getElementById('bb-summary');
+  document.getElementById('bb-export').disabled = !config;
+  if (!config) {
+    box.classList.remove('configured');
+    document.getElementById('bb-title').textContent = 'Not configured';
+    box.innerHTML = '<div class="bb-title" id="bb-title">Not configured</div>' +
+                    '<div class="bb-line"><span>Click Configure to define the slot</span></div>';
+    return;
+  }
+  const c   = config;
+  const pop = c.connectors.filter(x => x.populated !== false).length;
+  const nPf = Object.keys(profiles).length;
+  box.classList.add('configured');
+  box.innerHTML =
+    `<div class="bb-title">${esc(c.identity.platform_name || 'Baseboard')} &mdash; slot ${c.identity.slot_id}</div>` +
+    `<div class="bb-line"><span>Power</span><b>${esc(c.slot.voltage)} / ${esc(c.slot.connector_type)} / ${c.slot.opl_max_w} W</b></div>` +
+    `<div class="bb-line"><span>Connectors</span><b>${pop} populated of ${c.connectors.length}</b></div>` +
+    `<div class="bb-line"><span>Profile library</span><b>${nPf} profile${nPf === 1 ? '' : 's'}</b></div>` +
+    `<div class="bb-line"><span>Namespaces</span><b>${esc((c.controller.recognized_namespaces || []).join(', ') || '—')}</b></div>` +
+    `<div class="bb-line"><span>Transient envelope</span><b>${Array.isArray(c.slot.excursion) ? c.slot.excursion.length + ' intervals' : 'spec default'}</b></div>`;
+}
+
+// Two gates. The slot opens the metadata slot; the metadata file opens the two
+// below it. Each note is shown only while the gate it explains is shut.
+function setGate() {
+  const slotOpen = !!config;
+  const filesOpen = slotOpen && !!schemas.meta;
+  document.getElementById('gate-note').style.display      = slotOpen  ? 'none' : 'block';
+  document.getElementById('meta-gate-note').style.display = filesOpen ? 'none' : (slotOpen ? 'block' : 'none');
+
+  const md = document.getElementById('md-slot');
+  if (slotOpen) md.classList.remove('blocked'); else md.classList.add('blocked');
+
+  ['ad-slot', 'sd-slot'].forEach(id => {
+    const el = document.getElementById(id);
+    if (filesOpen) el.classList.remove('blocked');
+    else           el.classList.add('blocked');
+  });
+}
+
+// ── Save and load ────────────────────────────────────────
+function exportConfig() {
+  if (!config) return;
+  const doc  = { oac_baseboard_config: toConfigDocument(config) };
+  const name = `OAC-BASEBOARD-${(config.identity.platform_name || 'config')
+    .replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}-slot${config.identity.slot_id}.json`;
+  download(name, JSON.stringify(doc, null, 2), 'application/json');
+}
+
+// profiles is held as a keyed object in memory because resolution is a lookup;
+// it is written as an array because that is the shape a reader expects of a
+// library, and because key order in an object is not something to rely on.
+function toConfigDocument(cfg) {
+  const out = clone(cfg);
+  out.controller.profile_library = Object.keys(cfg.profiles || {}).sort()
+    .map(id => ({ oac_connector_profile: cfg.profiles[id] }));
+  delete out.profiles;
+  return out;
+}
+
+function fromConfigDocument(root) {
+  const cfg = clone(root);
+  cfg.profiles = {};
+  ((root.controller || {}).profile_library || []).forEach(entry => {
+    const pr = entry.oac_connector_profile || entry;
+    if (pr && pr.profile_id) cfg.profiles[pr.profile_id] = pr;
+  });
+  if (cfg.controller) delete cfg.controller.profile_library;
+  cfg.metadata   = cfg.metadata   || {};
+  cfg.identity   = cfg.identity   || {};
+  cfg.slot       = cfg.slot       || {};
+  cfg.connectors = cfg.connectors || [];
+  cfg.controller = cfg.controller || {};
+  cfg.controller.recognized_namespaces = cfg.controller.recognized_namespaces || ['ocp'];
+  return cfg;
+}
+
+function importConfig(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      const root   = parsed.oac_baseboard_config;
+      if (!root) throw new Error('Root key "oac_baseboard_config" not found. This is not a baseboard configuration.');
+      const cfg  = fromConfigDocument(root);
+      const errs = validateConfig(cfg);
+      if (errs.length) throw new Error(errs.join('\n'));
+      applyConfig(cfg);
+    } catch (err) {
+      alert(`Failed to load ${file.name}:\n${err.message}`);
+    }
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function download(name, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ─────────────────────────────────────────────────────────
+// Platform policy editor
+//
+// Models what this particular upstream management controller is able to
+// supply. SCD Specification Annex B step 3c records a value when the
+// controller recognises the field identifier; step 3d skips the field when
+// it does not. Omitting a row here is step 3d.
+// ─────────────────────────────────────────────────────────
+function buildPolicy(scdd) {
+  policy = {};
+  const rowsEl = document.getElementById('policy-rows');
+  rowsEl.innerHTML = '';
+
+  (scdd.fields || []).forEach((f, i) => {
+    // Recognition is a property of the controller, and the configuration says
+    // which namespaces this one was built to understand. A field in a namespace
+    // that is not on the list starts omitted — Annex B step 3d — and the
+    // checkbox can still be overridden by hand to explore the other case.
+    const known = namespaceRecognized(f.id);
+    const src   = configSource(f.id);
+    const seed  = src ? String(src.value) : derivePolicySeed(f);
+    policy[f.id] = { omit: !known, value: seed, source: src ? src.label : null };
+
+    const row = document.createElement('div');
+    row.className = 'policy-row' + (src ? ' from-config' : '');
+    const cls = f.response === 'required' ? 'req' : 'opt';
+    const rng = (f.min != null && f.max != null) ? ` &nbsp;range ${f.min}–${f.max}` : '';
+
+    let control;
+    if (f.type === 'enumeration') {
+      const opts = (f.values || [])
+        .map(v => `<option value="${esc(v.value)}"${v.value === seed ? ' selected' : ''}>${esc(v.value)}</option>`)
+        .join('');
+      control = `<select id="pol-${i}" onchange="setPolicy('${esc(f.id)}', this.value)">${opts}</select>`;
+    } else {
+      control = `<input type="text" id="pol-${i}" value="${esc(seed)}" oninput="setPolicy('${esc(f.id)}', this.value)"/>`;
+    }
+
+    row.innerHTML =
+      `<div class="pr-id">${esc(f.id)}</div>` +
+      `<div class="pr-meta"><span class="${cls}">${esc(f.response || '—')}</span> &nbsp;${esc(f.type || '—')}${rng}</div>` +
+      control +
+      (src
+        ? `<div class="pr-src">${esc(src.label)}</div>`
+        : `<label class="pr-omit"><input type="checkbox" id="omit-${i}"${known ? '' : ' checked'} ` +
+          `onchange="setOmit('${esc(f.id)}', this.checked, ${i})"/> Controller does not supply this field</label>`);
+
+    rowsEl.appendChild(row);
+    // A row the configuration already answered is shown read-only rather than
+    // hidden. The reader needs to see where slot_id came from.
+    const ctl = document.getElementById(`pol-${i}`);
+    if (ctl && (src || !known)) ctl.disabled = true;
+  });
+
+  document.getElementById('policy-section').classList.add('show');
+}
+
+// Does this controller's firmware understand the namespace this identifier
+// sits in? "ocp.slot_id" is in ocp; "pen.32473.boot_source" is in pen.32473.
+function namespaceRecognized(id) {
+  const list = ((config || {}).controller || {}).recognized_namespaces || ['ocp'];
+  const ns   = /^pen\./.test(id || '') ? (id || '').split('.').slice(0, 2).join('.')
+                                       : (id || '').split('.')[0];
+  return list.includes(ns);
+}
+
+// Fields the baseboard configuration answers outright. These are platform
+// facts, not policy choices: the slot has an identifier and a budget whether
+// or not any OAC is present, so the rows are filled and locked rather than
+// left for the operator to contradict.
+//
+// The initial power set points are deliberately NOT in this list. They are a
+// decision about how to bring a particular card up, not a property of the slot.
+function configSource(id) {
+  if (!config) return null;
+  if (id === 'ocp.slot_id')
+    return { value: config.identity.slot_id, label: 'From baseboard configuration — identity.slot_id' };
+  if (id === 'ocp.max_power_w') {
+    const cid    = schemas.OAC ? ((getRoot(schemas.OAC).power || {}).primary || {}) : {};
+    const budget = minDefined(config.slot.opl_max_w, cid.opl_max_w);
+    return { value: budget, label: schemas.OAC && cid.opl_max_w != null && cid.opl_max_w < config.slot.opl_max_w
+      ? `From baseboard configuration — slot offers ${config.slot.opl_max_w} W, capped at what the OAC declares`
+      : 'From baseboard configuration — slot.opl_max_w' };
+  }
+  return null;
+}
+
+// Seed each row with a plausible platform value so the default run is a
+// clean pass. The power seeds are recomputed against the CID at step 3.
+function derivePolicySeed(f) {
+  if (f.type === 'enumeration') {
+    return (f.values && f.values.length) ? f.values[0].value : '';
+  }
+  if (f.default != null && !f.sentinel_default) return String(f.default);
+  if (f.min != null) return String(f.min);
+  return '';
+}
+
+function setPolicy(id, value) {
+  if (policy[id]) { policy[id].value = value; policy[id].touched = true; }
+}
+
+// Once a CID is in hand the power rows can be narrowed from what the slot
+// offers to what this particular pairing can actually use: the lesser of the
+// two declared budgets. Rows the operator has edited are left alone, and the
+// locked rows have their provenance label refreshed so it keeps telling the
+// truth about which side the number came from.
+function refreshPowerSeeds() {
+  if (!(schemas.scdd && schemas.OAC && schemas.baseboard)) return;
+  const cp = ((getRoot(schemas.OAC).power || {}).primary) || {};
+  const bp = ((getRoot(schemas.baseboard).power || {}).primary) || {};
+  const budget = minDefined(bp.opl_max_w, cp.opl_max_w);
+
+  const rows = document.getElementById('policy-rows').children;
+  (getRoot(schemas.scdd).fields || []).forEach((f, i) => {
+    const p = policy[f.id];
+    if (!p || p.touched) return;
+
+    const src = configSource(f.id);
+    if (src) {
+      p.value  = String(src.value);
+      p.source = src.label;
+      const ctl = document.getElementById(`pol-${i}`);
+      if (ctl) ctl.value = p.value;
+      const lbl = rows[i] ? rows[i].querySelector('.pr-src') : null;
+      if (lbl) lbl.textContent = src.label;
+      return;
+    }
+
+    let v = null;
+    if (f.id === 'ocp.initial_power_max_w')      v = minDefined(budget, cp.opl_red_w);
+    else if (f.id === 'ocp.initial_power_min_w') v = cp.opl_set_min_w;
+    if (v == null) return;
+    p.value = String(v);
+    const ctl = document.getElementById(`pol-${i}`);
+    if (ctl) ctl.value = p.value;
+  });
+}
+
+function minDefined(a, b) {
+  if (a == null) return b == null ? null : b;
+  if (b == null) return a;
+  return Math.min(a, b);
+}
+
+function setOmit(id, omit, i) {
+  if (policy[id]) policy[id].omit = omit;
+  const ctl = document.getElementById(`pol-${i}`);
+  if (ctl) ctl.disabled = omit;
+}
+
+function updateSummary() {
+  const lines = [];
+
+  if (config) {
+    const c   = config;
+    const pop = c.connectors.filter(x => x.populated !== false).length;
+    lines.push('<b>Virtual Baseboard</b>');
+    lines.push(`${esc(c.identity.platform_name || 'Baseboard')} &nbsp;|&nbsp; slot ${c.identity.slot_id}` +
+               (c.identity.slot_label ? ` (${esc(c.identity.slot_label)})` : ''));
+    lines.push(`Spec: ${esc(c.metadata.oac_spec_revision || '—')} &nbsp;|&nbsp; Config schema: ${esc(c.metadata.schema_version || '—')}`);
+    lines.push(`Voltage: ${esc(c.slot.voltage || '—')} &nbsp;|&nbsp; Connector: ${esc(c.slot.connector_type || '—')}`);
+    lines.push(`OPL-Max: ${c.slot.opl_max_w != null ? c.slot.opl_max_w + 'W' : '—'} &nbsp;|&nbsp; OPL-EMG: ${c.slot.opl_emg_w != null ? c.slot.opl_emg_w + 'W' : '—'}`);
+    lines.push(`Populated connectors: ${pop}`);
+    lines.push(`Transient envelope: ${Array.isArray(c.slot.excursion) ? c.slot.excursion.length + ' intervals declared' : 'specification default'}`);
+    lines.push('');
+  }
+
+  if (schemas.meta) {
+    const r = getRoot(schemas.meta);
+    const f = r.files || {};
+    lines.push('<b>OAC Metadata</b>');
+    lines.push(`Schema: ${esc(r.schema_version || '—')} &nbsp;|&nbsp; Spec: ${esc(r.oac_spec_revision || '—')}`);
+    ['cid','scdd','scda'].forEach(k => {
+      lines.push(`${k}: FileIdentifier <b>${f[k].file_identifier}</b> &nbsp;|&nbsp; ${esc(f[k].file_name)}`);
+    });
+    lines.push('');
+  }
+
+  for (const [role, label] of [['OAC','OAC']]) {
+    if (!schemas[role]) continue;
+    const r = getRoot(schemas[role]);
+    const m = r.metadata || {};
+    const p = (r.power || {}).primary || {};
+    const cons = (r.connectors || []).filter(c => c.populated !== false);
+    lines.push(`<b>${label}</b>`);
+    if (m.description) lines.push(truncate(m.description, 60));
+    lines.push(`Spec: ${m.oac_spec_revision || '—'} &nbsp;|&nbsp; Schema: ${m.schema_version || '—'}`);
+    lines.push(`Voltage: ${p.input_voltage || '—'} &nbsp;|&nbsp; Connector: ${p.connector_type || '—'}`);
+    lines.push(`OPL-Max: ${p.opl_max_w != null ? p.opl_max_w + 'W' : '—'} &nbsp;|&nbsp; OPL-EMG: ${p.opl_emg_w != null ? p.opl_emg_w + 'W' : '—'}`);
+    lines.push(`Populated connectors: ${cons.length}`);
+    lines.push('');
+  }
+  if (schemas.scdd) {
+    const r = getRoot(schemas.scdd);
+    const m = r.metadata || {};
+    const fs = r.fields || [];
+    const req = fs.filter(f => f.response === 'required').length;
+    lines.push('<b>OAC SCDD</b>');
+    if (m.description) lines.push(truncate(m.description, 60));
+    lines.push(`Schema: ${m.schema_version || '—'} &nbsp;|&nbsp; Definition rev: ${m.definition_revision != null ? m.definition_revision : '—'}`);
+    lines.push(`Fields: ${fs.length} &nbsp;|&nbsp; required ${req}, optional ${fs.length - req}`);
+    lines.push('');
+  }
+  if (config) {
+    const pf = Object.keys(profiles);
+    lines.push('<b>Controller Profile Library</b>');
+    lines.push(pf.length
+      ? `${pf.length} profile${pf.length === 1 ? '' : 's'} recognised`
+      : 'Empty — any connector_profile reference is unresolvable');
+    lines.push(`Namespaces: ${esc((config.controller.recognized_namespaces || []).join(', ') || '—')}`);
+    lines.push('');
+  }
+  document.getElementById('schema-summary').innerHTML =
+    lines.length ? lines.join('<br>') : 'Baseboard not configured.';
+}
+
+function truncate(s, n) {
+  return s.length > n ? s.slice(0, n) + '…' : s;
+}
+
+// A configured slot plus all three OAC files. SCD Specification Section 11.1
+// step 0 has the controller retrieve the Metadata file, the CID, and the SCDD
+// before it can compose an Assignment; there is no branch in which it proceeds
+// on the CID alone and still reaches OAC_PWR_EN. The slot itself is a
+// precondition of all of it — the controller knows its own platform before a
+// card arrives.
+function checkReady() {
+  refreshPowerSeeds();
+  const ready = !!(schemas.baseboard && schemas.meta && schemas.OAC && schemas.scdd);
+  document.getElementById('insert-btn').disabled = !ready || simRunning;
+}
+
+// ─────────────────────────────────────────────────────────
+// PDR Repository
+//
+// The fifteen records of management/pdr/OAC-PDR-Reference-v0.9.md: two Entity
+// Association PDRs, then a File Descriptor PDR and its sensors for each of the
+// four management files. The set is built rather than hard-coded, because two
+// of its values are not the Reference's to fix. Each file's FileIdentifier
+// comes out of the metadata file the operator loaded — that is the whole point
+// of the metadata file — and each size sensor reads the real byte count of the
+// document in hand. Where a document has not been loaded the panel falls back
+// to the Reference's example size and marks it.
+//
+// Record handles are the Reference's example values and nothing in the walk
+// keys on them. The entry point is a FileName match against a PDRType 30
+// record; every step after it follows an identifier the previous step
+// produced. Reference Sections 3 and 4 forbid inferring a record's content
+// from its handle or assuming the repository is ordered, and an emulator that
+// quietly did either would teach the opposite of what its own panel says.
+// ─────────────────────────────────────────────────────────
+const PDR_TYPES = {
+  15: { abbr: 'EA', cls: 'ea', name: 'Entity Association PDR' },
+  30: { abbr: 'FD', cls: 'fd', name: 'File Descriptor PDR'    },
+   2: { abbr: 'NS', cls: 'ns', name: 'Numeric Sensor PDR'     },
+   4: { abbr: 'SS', cls: 'ss', name: 'State Sensor PDR'       }
+};
+
+// Everything the Reference fixes per file. EntityInstanceNumber is what binds
+// a sensor to the file it reports on; the handles are the example assignment.
+const PDR_FILES = {
+  meta: {
+    label: 'OAC Metadata', name: 'OAC_METADATA.json',
+    inst: 4, base: 1602, exampleId: 6, exampleSize: 256,
+    classification: 'MetaDataFile (11)', characteristic: 'Fixed Length File',
+    transfer: 'DSP0242', sizeSensor: 607, stateSensor: 608,
+    sizeNote: 'Recommended by DSP0242, not required by OAC-METADATA-SPEC'
+  },
+  cid: {
+    label: 'CID', name: 'OAC_CID.json',
+    inst: 1, base: 1605, exampleId: 3, exampleSize: 2048,
+    classification: 'FRUDataFile (7)', characteristic: 'Fixed Length File',
+    transfer: 'DSP0257', sizeSensor: 600, stateSensor: 601,
+    sizeNote: 'Required — OAC-CID-SPEC 6.3 tightens the DSP0242 should'
+  },
+  scdd: {
+    label: 'SCD Definition', name: 'OAC_SCDD.json',
+    inst: 2, base: 1608, exampleId: 4, exampleSize: 1024,
+    classification: 'OtherFile (0xFE)', characteristic: 'Fixed Length File',
+    transfer: 'DSP0242', sizeSensor: 602, stateSensor: 603,
+    sizeNote: 'Required — OAC-SCD-SPEC 6.3 tightens the DSP0242 should'
+  },
+  scda: {
+    label: 'SCD Assignment', name: 'OAC_SCDA.json',
+    inst: 3, base: 1611, exampleId: 5, exampleSize: 1024,
+    classification: 'OtherFile (0xFE)', characteristic: 'Regular File',
+    transfer: 'DSP0242', sizeSensor: 604, stateSensor: 605, acceptSensor: 606,
+    sizeNote: 'Required by DSP0242 for a Regular File; FatalHigh = FileMaximumSize'
+  }
+};
+const PDR_ORDER = ['meta', 'cid', 'scdd', 'scda'];
+
+// The metadata file's own identifier is the one the document cannot supply:
+// it does not describe itself. A real controller never needs it as a value —
+// it reads it off the record it just matched by name — so the example stands.
+function pdrFileIdentifier(role) {
+  if (role === 'meta') return PDR_FILES.meta.exampleId;
+  const f = schemas.meta && getRoot(schemas.meta).files;
+  const v = f && f[role] && f[role].file_identifier;
+  return Number.isInteger(v) ? v : PDR_FILES[role].exampleId;
+}
+function pdrIdentifierIsReal(role) {
+  if (role === 'meta') return false;
+  const f = schemas.meta && getRoot(schemas.meta).files;
+  return !!(f && f[role] && Number.isInteger(f[role].file_identifier));
+}
+// Returns { bytes, real }. A fixed-length file's FileMaximumSize is its exact
+// transferred size; only the Assignment's is a genuine upper bound, because
+// only the Assignment is a Regular File.
+function pdrFileSize(role) {
+  const b = fileBytes[role];
+  return Number.isInteger(b) ? { bytes: b, real: true }
+                             : { bytes: PDR_FILES[role].exampleSize, real: false };
+}
+
+function buildPdrRepository() {
+  const recs = [
+    { id: 'ea-phys', h: 1600, type: 15,
+      what: '<b>Physical containment</b> — the OAC contains its four management files',
+      detail: 'ContainerID 100 · AssociationType 0 · ContainerEntityType 68 (Add-In Card) · ContainedEntityCount 4' },
+    { id: 'ea-log', h: 1601, type: 15,
+      what: '<b>OAC Management File Set</b> — logical containment of the same four',
+      detail: 'ContainerID 101 · AssociationType 1 · contained instances 4, 1, 2, 3 · ContainedEntityCount 4' }
+  ];
+
+  PDR_ORDER.forEach(role => {
+    const f  = PDR_FILES[role];
+    const id = pdrFileIdentifier(role);
+    const sz = pdrFileSize(role);
+    const idMark = pdrIdentifierIsReal(role) ? '' : '*';
+    const szMark = sz.real ? '' : '~';
+    const bound  = role === 'scda' ? 'FileMaximumSize' : 'FileMaximumSize (exact)';
+
+    recs.push({
+      id: `fd-${role}`, h: f.base, type: 30, role,
+      what: `<b>${f.label}</b> — ${f.name}`,
+      detail: `FileIdentifier ${id}${idMark} · ${bound} ${sz.bytes}${szMark} B · ` +
+              `${f.classification} · ${f.characteristic} · ${f.transfer} · ` +
+              `EntityType 9 · EntityInstanceNumber ${f.inst} · ContainerID 100`
+    });
+    recs.push({
+      id: `ns-${role}`, h: f.base + 1, type: 2, role,
+      what: `${f.label} file size`,
+      detail: `SensorID ${f.sizeSensor}* · reads ${sz.bytes}${szMark} B · BaseUnit Bytes · ` +
+              `EntityInstanceNumber ${f.inst} · ${f.sizeNote}`
+    });
+    recs.push({
+      id: `ss-${role}`, h: f.base + 2, type: 4, role,
+      what: `${f.label} Device File State`,
+      detail: `SensorID ${f.stateSensor}* · StateSetID 68 · PossibleStates [1, 2]` +
+              (role === 'scda' ? ', optionally 3' : '') +
+              ` · EntityInstanceNumber ${f.inst}`
+    });
+    if (f.acceptSensor) {
+      recs.push({
+        id: 'ss-accept', h: f.base + 3, type: 4, role,
+        what: '<b>SCDA Acceptance</b> — the energization gate',
+        detail: `SensorID ${f.acceptSensor}* · StateSetID 15 (Configuration State) · ` +
+                `PossibleStates [1, 2, 3, 4] · EntityInstanceNumber ${f.inst}`
+      });
+    }
+  });
+  return recs;
+}
+
+let pdrSeenIds   = new Set();
+let pdrEntrySeen = false;
+
+function renderPdr() {
+  const host = document.getElementById('pdr-rows');
+  if (!host) return;
+  const recs = buildPdrRepository();
+  host.innerHTML = recs.map(r => {
+    const t = PDR_TYPES[r.type];
+    const entry = (pdrEntrySeen && r.id === 'fd-meta') ? ' entry' : '';
+    return `<div class="pdr-row${pdrSeenIds.has(r.id) ? ' seen' : ''}${entry}" id="pdr-${r.id}" ` +
+           `title="${esc(t.name)} — PDRType ${r.type}">` +
+             `<div class="pdr-handle">${r.h}*</div>` +
+             `<div class="pdr-type ${t.cls}">${t.abbr}</div>` +
+             `<div><div class="pdr-what">${r.what}</div>` +
+             `<div class="pdr-detail">${esc(r.detail)}</div></div>` +
+           `</div>`;
+  }).join('');
+  pdrCount(recs.length);
+}
+
+function pdrCount(total) {
+  const n  = pdrSeenIds.size;
+  const el = document.getElementById('pdr-count');
+  if (el) el.innerHTML = `15 records &mdash; ${n ? n + ' read' : 'none read'}`;
+}
+
+// Marks records as reached. The last one named is highlighted as the record
+// the controller is working on right now.
+function pdrSee(...ids) {
+  ids.forEach(id => pdrSeenIds.add(id));
+  document.querySelectorAll('.pdr-row.active').forEach(el => el.classList.remove('active'));
+  ids.forEach(id => {
+    const el = document.getElementById(`pdr-${id}`);
+    if (el) el.classList.add('seen');
+  });
+  const last = document.getElementById(`pdr-${ids[ids.length - 1]}`);
+  if (last) {
+    last.classList.add('active');
+    if (last.scrollIntoView) last.scrollIntoView({ block: 'nearest' });
+  }
+  pdrCount(15);
+}
+
+// The one record found by matching a string rather than by following an
+// identifier. Marked differently so the single entry point is visible.
+function pdrMarkEntry() {
+  pdrEntrySeen = true;
+  const el = document.getElementById('pdr-fd-meta');
+  if (el) el.classList.add('entry');
+}
+
+function pdrReset() {
+  pdrSeenIds   = new Set();
+  pdrEntrySeen = false;
+  renderPdr();
+}
+
+// ─────────────────────────────────────────────────────────
+// Logging
+// ─────────────────────────────────────────────────────────
+function log(msg, type = 'info') {
+  const now = simStart != null ? ((Date.now() - simStart) / 1000).toFixed(3) : '0.000';
+  logEntries.push({ ts: now, msg, type });
+  const el = document.createElement('div');
+  el.className = `log-entry ${type}`;
+  if (msg === '') { el.style.height = '6px'; el.style.borderColor = 'transparent'; }
+  else el.innerHTML = `<span class="log-ts">[${now}s]</span>${esc(msg)}`;
+  const logEl = document.getElementById('event-log');
+  // Newest first. The panel is read while the sequence is running, so the line
+  // that just arrived is the one worth having under the eye; the timestamps
+  // carry the true order. The exported log is written chronologically.
+  logEl.insertBefore(el, logEl.firstChild);
+  logEl.scrollTop = 0;
+  document.getElementById('log-count').textContent = `${logEntries.length} events`;
+  syncLogActions();
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ─────────────────────────────────────────────────────────
+// Hardware visualization — the two connector fields
+//
+// The drawing is data-driven from both sides: the slot's receptacles follow
+// the committed baseboard configuration and the card's connectors follow the
+// loaded CID. The picture therefore states what those two documents actually
+// say rather than a generic fully-populated form factor, and a card whose
+// connector has no receptacle under it is visible as such.
+//
+// Positions keep their true pitch. Base Specification placement puts PIN_1 of
+// CONN0 on assembly DATUM-D with CONN1 through CONN6 following at the
+// published offsets, CONN0 at four pair by eleven columns and the rest at
+// four pair by eight. An omitted position leaves its pitch empty, so a CID
+// declaring CONN0 and CONN3 draws the gap where CONN1 and CONN2 would be.
+//
+// Until a configuration is committed and a CID is loaded, both fields show
+// the full seven positions — the form factor, which is all that is known
+// before either document arrives.
+// ─────────────────────────────────────────────────────────
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// id, west edge, width, contact columns — SVG user units at 2 px per mm.
+const HV_BAYS = [
+  { id: 'CONN0', x: 450.0, w: 46.0, cols: 11, label: 'CONN0' },
+  { id: 'CONN1', x: 498.8, w: 32.6, cols:  8, label: '1' },
+  { id: 'CONN2', x: 533.4, w: 32.6, cols:  8, label: '2' },
+  { id: 'CONN3', x: 568.0, w: 32.6, cols:  8, label: '3' },
+  { id: 'CONN4', x: 602.6, w: 32.6, cols:  8, label: '4' },
+  { id: 'CONN5', x: 637.2, w: 32.6, cols:  8, label: '5' },
+  { id: 'CONN6', x: 671.8, w: 32.6, cols:  8, label: '6' }
+];
+
+// Housing flange each side of a bay. The narrowest published gap between
+// adjacent positions is 2.0 units, so 0.8 keeps neighbouring housings from
+// merging into one block at every pitch in the field.
+const HV_FLANGE = 0.8;
+
+function svgNode(tag, attrs, text) {
+  const el = document.createElementNS(SVG_NS, tag);
+  Object.keys(attrs).forEach(k => el.setAttribute(k, attrs[k]));
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+// Reduce a connectors array from either document to drawable positions.
+// CABLE, and anything outside the seven-position high-speed field, is not
+// part of this area of the card and is not drawn here.
+function hvPositions(conns) {
+  if (!Array.isArray(conns)) return HV_BAYS.map(b => ({ bay: b, populated: true }));
+  const declared = {};
+  conns.forEach(c => {
+    if (c && typeof c.id === 'string') declared[c.id] = c.populated !== false;
+  });
+  return HV_BAYS.filter(b => Object.prototype.hasOwnProperty.call(declared, b.id))
+                .map(b => ({ bay: b, populated: declared[b.id] }));
+}
+
+function hvClear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+
+// The OAC's own connectors, each in its own housing.
+function hvRenderCard(conns) {
+  const g = document.getElementById('hv-card-conns');
+  if (!g || !g.appendChild) return;
+  hvClear(g);
+  hvPositions(conns).forEach(({ bay, populated }) => {
+    const pos = svgNode('g', { class: 'hv-pos' + (populated ? '' : ' unpop') });
+    pos.appendChild(svgNode('rect', { class: 'hv-hs-shell', x: bay.x - HV_FLANGE, y: 434,
+                                      width: bay.w + 2 * HV_FLANGE, height: 70, rx: 2 }));
+    pos.appendChild(svgNode('rect', { class: 'hv-bay', x: bay.x, y: 440,
+                                      width: bay.w, height: 64, rx: 1 }));
+    if (populated) {
+      const pitch = bay.w / (bay.cols + 1);
+      for (let i = 1; i <= bay.cols; i++) {
+        const px = (bay.x + i * pitch).toFixed(1);
+        pos.appendChild(svgNode('line', { class: 'hv-pin', x1: px, y1: 476, x2: px, y2: 500 }));
+      }
+    }
+    pos.appendChild(svgNode('text', { class: 'hv-silk', x: (bay.x + bay.w / 2).toFixed(1),
+                                      y: 433, 'text-anchor': 'middle' }, bay.label));
+    g.appendChild(pos);
+  });
+}
+
+// The slot's receptacles.
+function hvRenderSlot(conns) {
+  const g = document.getElementById('hv-slot-conns');
+  if (!g || !g.appendChild) return;
+  hvClear(g);
+  hvPositions(conns).forEach(({ bay, populated }) => {
+    const pos = svgNode('g', { class: 'hv-pos' + (populated ? '' : ' unpop') });
+    pos.appendChild(svgNode('rect', { class: 'hv-sock', x: bay.x - HV_FLANGE, y: 480,
+                                      width: bay.w + 2 * HV_FLANGE, height: 24, rx: 2 }));
+    pos.appendChild(svgNode('rect', { class: 'hv-sock-mouth', x: bay.x, y: 486,
+                                      width: bay.w, height: 18, rx: 1 }));
+    pos.appendChild(svgNode('rect', { class: 'hv-sock-lip', x: bay.x - HV_FLANGE, y: 480,
+                                      width: bay.w + 2 * HV_FLANGE, height: 5, rx: 1 }));
+    g.appendChild(pos);
+  });
+}
+
+// ─────────────────────────────────────────────────────────
+// Reset
+// ─────────────────────────────────────────────────────────
+function resetSim() {
+  simRunning = false;
+  simStart   = null;
+  logEntries = [];
+  document.getElementById('event-log').innerHTML = '';
+  document.getElementById('log-count').textContent = '0 events';
+  syncLogActions();
+  const card = document.getElementById('OAC-card');
+  card.setAttribute('class', 'OAC-card');
+  document.getElementById('status-banner').className = 'status-banner';
+  document.getElementById('issues-list').className   = 'issues-list';
+  document.getElementById('issues-items').innerHTML  = '';
+  document.getElementById('issues-heading').textContent = 'Compatibility Issues';
+  document.getElementById('sensor-card').className = 'sensor-card';
+  document.getElementById('sensor-note').innerHTML = '';
+  document.getElementById('scda-card').className = 'scda-card';
+  document.getElementById('scda-pre').textContent = '';
+  scdaDoc = null;
+  // The Assignment did not exist before the run and does not survive it, so
+  // its size sensor goes back to the Reference's example bound. The three
+  // loaded files keep their real byte counts — resetting the simulation does
+  // not unload them.
+  fileBytes.scda = null;
+  pdrReset();
+  ['ss1','ss2','ss3','ss4'].forEach(id => document.getElementById(id).className = 'sensor-state');
+  ['led0','led1','led2'].forEach(id => document.getElementById(id).setAttribute('class', 'led'));
+  checkReady();
+}
+
+// ─────────────────────────────────────────────────────────
+// SCDA Acceptance State Sensor readout
+// ─────────────────────────────────────────────────────────
+const SENSOR_STATES = {
+  1: { name: 'Valid Configuration',   tone: 'good' },
+  2: { name: 'Invalid Configuration', tone: 'bad'  },
+  3: { name: 'Not Configured',        tone: 'wait' },
+  4: { name: 'Missing Configuration', tone: 'bad'  }
+};
+
+function showSensor(state, noteHtml) {
+  ['ss1','ss2','ss3','ss4'].forEach(id => document.getElementById(id).className = 'sensor-state');
+  if (state) {
+    const s = SENSOR_STATES[state];
+    document.getElementById(`ss${state}`).className = `sensor-state active ${s.tone}`;
+  }
+  document.getElementById('sensor-note').innerHTML = noteHtml;
+  document.getElementById('sensor-card').className = 'sensor-card show';
+}
+
+// ─────────────────────────────────────────────────────────
+// Generated SCD Assignment
+//
+// The Assignment the controller just composed, written out in the form it
+// would be transferred in. Every value in it traces to something the operator
+// set: the slot identifier and the power budget come from the baseboard
+// configuration, the rest from the platform policy rows or from a declared
+// default the controller chose to restate.
+//
+// definition_revision is echoed verbatim from the Definition this was composed
+// against. SCD Specification Section 8 makes it informational — the OAC does
+// not validate it and will not reject on a mismatch — so it is provenance, not
+// a version check.
+// ─────────────────────────────────────────────────────────
+function buildScdaDocument(scdd, assignments) {
+  const dm  = scdd.metadata || {};
+  const who = config ? `${config.identity.platform_name || 'baseboard'}, slot ${config.identity.slot_id}` : 'unknown slot';
+  const n   = Object.keys(assignments).length;
+  const total = (scdd.fields || []).length;
+
+  const meta = { schema_version: '0.9' };
+  if (dm.definition_revision != null) meta.definition_revision = dm.definition_revision;
+  meta.description =
+    `Composed by the upstream management controller of ${who} against a Definition declaring ` +
+    `${total} field${total === 1 ? '' : 's'}; ${n} carr${n === 1 ? 'ies' : 'y'} an assigned value. ` +
+    `Generated by the OAC Insertion, Discovery and Initialization Emulator.`;
+
+  scdaDoc = { oac_scda: { metadata: meta, assignments: clone(assignments) } };
+  // The Assignment's size sensor reads the bytes actually written between
+  // DfOpen and DfClose, which is this document — the one file whose size the
+  // controller determines rather than discovers.
+  const scdaText = JSON.stringify(scdaDoc, null, 2);
+  fileBytes.scda = (typeof TextEncoder !== 'undefined')
+    ? new TextEncoder().encode(scdaText).length
+    : scdaText.length;
+  renderPdr();
+
+  const card = document.getElementById('scda-card');
+  document.getElementById('scda-pre').textContent = JSON.stringify(scdaDoc, null, 2);
+  document.getElementById('scda-hint').innerHTML =
+    `Transferred to the OAC over PLDM for File Transfer while it holds in O3. ` +
+    (assignments['ocp.slot_id'] !== undefined
+      ? `<b>ocp.slot_id</b> is ${assignments['ocp.slot_id']}, which is the slot identifier set in the baseboard configuration. `
+      : `The Definition declares no slot identifier field, so none appears here. `) +
+    `An omitted key is not an error &mdash; it selects the declared default &mdash; but an omitted ` +
+    `<i>required</i> field leaves the OAC reporting Missing Configuration.`;
+  card.classList.add('show');
+}
+
+function exportScda() {
+  if (!scdaDoc) return;
+  const slot = config ? config.identity.slot_id : 0;
+  download(`OAC-SCDA-0.9-Generated-Slot${slot}.json`,
+           JSON.stringify(scdaDoc, null, 2), 'application/json');
+}
+
+// ─────────────────────────────────────────────────────────
+// Export
+// ─────────────────────────────────────────────────────────
+// One body, two destinations. A file and a clipboard paste should not be able
+// to disagree about what the run said.
+//
+// Chronological, oldest first — the opposite of the on-screen panel. A log
+// read live wants the newest line on top; a log read afterwards as a document
+// wants to run forward in time. Both renderings say which order they are in,
+// because an unlabelled reversed log is read wrong.
+function logAsText() {
+  const sep = '─'.repeat(70);
+  const lines = [
+    'OAC Insertion, Discovery and Initialization Emulator — Event Log',
+    `Exported: ${new Date().toISOString()}`,
+    'Order: chronological, oldest first.',
+    sep, ''
+  ];
+  logEntries.forEach(e => {
+    if (e.msg === '') { lines.push(''); return; }
+    lines.push(`[${e.ts}s]  [${e.type.toUpperCase().padEnd(7)}]  ${e.msg}`);
+  });
+  return lines.join('\n');
+}
+
+function exportLog() {
+  if (!logEntries.length) { alert('No events to export.'); return; }
+  download(`OAC-EventLog-${Date.now()}.txt`, logAsText(), 'text/plain');
+}
+
+function copyLog() {
+  if (!logEntries.length) return;
+  copyText(logAsText())
+    .then(() => flashLogCopy('Copied', true))
+    .catch(() => flashLogCopy('Press Ctrl+C', false));
+}
+
+// This tool is normally opened straight from the filesystem, and a file:// page
+// is not a secure context, so navigator.clipboard is usually absent rather than
+// merely failing. The selection fallback is the path that actually runs in the
+// common case, not a defensive afterthought.
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+  return new Promise((resolve, reject) => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    ok ? resolve() : reject(new Error('clipboard unavailable'));
+  });
+}
+
+// A copy that works produces no visible result, so the button reports it.
+function flashLogCopy(label, ok) {
+  const b = document.getElementById('log-copy');
+  if (!b) return;
+  if (b._restore) clearTimeout(b._restore);
+  b.textContent = label;
+  if (ok) b.classList.add('ok');
+  b._restore = setTimeout(() => {
+    b.textContent = 'Copy';
+    b.classList.remove('ok');
+    b._restore = null;
+  }, 1600);
+}
+
+// Both header controls act on the log, so they are dead until there is one.
+// The Simulation panel's Export Event Log button is left always-enabled and
+// keeps its alert — it sits among the run controls, where an empty log is a
+// thing a reader may genuinely not have noticed yet.
+function syncLogActions() {
+  const has = logEntries.length > 0;
+  const c = document.getElementById('log-copy');
+  const x = document.getElementById('log-export');
+  if (c) c.disabled = !has;
+  if (x) x.disabled = !has;
+}
+
+// ─────────────────────────────────────────────────────────
+// LED helpers
+// ─────────────────────────────────────────────────────────
+function setLeds(color) {
+  ['led0','led1','led2'].forEach(id =>
+    document.getElementById(id).setAttribute('class', `led ${color}`));
+}
+
+// ─────────────────────────────────────────────────────────
+// Status banner + issues list
+// ─────────────────────────────────────────────────────────
+function showStatus(color, title, msg, results) {
+  const banner = document.getElementById('status-banner');
+  banner.className = `status-banner show ${color}`;
+  document.getElementById('sb-title-text').textContent = title;
+  document.getElementById('sb-msg-text').textContent   = msg;
+
+  const fails  = results.filter(r => r.result === 'FAIL');
+  const warns  = results.filter(r => r.result === 'WARN');
+  const issues = [...fails, ...warns];
+  const listEl = document.getElementById('issues-list');
+
+  if (!issues.length) { listEl.className = 'issues-list'; return; }
+
+  const parts = [];
+  if (fails.length) parts.push(`${fails.length} failure${fails.length > 1 ? 's' : ''}`);
+  if (warns.length) parts.push(`${warns.length} warning${warns.length > 1 ? 's' : ''}`);
+  document.getElementById('issues-heading').textContent =
+    `Compatibility Issues — ${parts.join(', ')}`;
+
+  const itemsEl = document.getElementById('issues-items');
+  itemsEl.innerHTML = '';
+  issues.forEach(r => {
+    const div = document.createElement('div');
+    div.className = `issue-item ${r.result === 'FAIL' ? 'fail' : 'warn'}`;
+    div.innerHTML = `<span class="issue-icon">${r.result === 'FAIL' ? '&#x2716;' : '&#x26A0;'}</span><span>${esc(r.msg)}</span>`;
+    itemsEl.appendChild(div);
+  });
+  listEl.className = 'issues-list show';
+}
+
+// ─────────────────────────────────────────────────────────
+// Main insertion flow
+// ─────────────────────────────────────────────────────────
+async function startInsertion() {
+  if (simRunning) return;
+  simRunning = true;
+  simStart   = Date.now();
+  document.getElementById('insert-btn').disabled = true;
+
+  const bs = getRoot(schemas.baseboard);
+  const ad = getRoot(schemas.OAC);
+  const sd = getRoot(schemas.scdd);
+
+  const finish = () => { simRunning = false; checkReady(); };
+
+  // ── Phase 1: Mechanical seating, slot unpowered ────────
+  log('MECHANICAL SEATING — SLOT UNPOWERED', 'section');
+  log('The OAC does not support hot insertion or hot removal. Seating occurs with the slot de-energized.', 'info');
+  const card = document.getElementById('OAC-card');
+  card.classList.add('inserting');
+  await delay(700);
+  log('Connector edge approaching the OAC slot — seating...', 'info');
+  card.classList.remove('inserting');
+  card.classList.add('inserted');
+  await delay(400);
+  log('OAC seated. Mechanical engagement complete; no rail is energized yet.', 'success');
+  await delay(300);
+
+  // ── Phase 2: O0 → O3 management initialization ─────────
+  log('', 'info');
+  log('MANAGEMENT INITIALIZATION (O0 TO O3)', 'section');
+  await delay(250);
+  log('O0 — Slot unpowered.', 'info');
+  log('Seating grounds OAC_PRSNT[0:6]#.', 'info');
+  log('Baseboard checking OAC presence...', 'info');
+  await delay(400);
+  log('Presence detected — Operational State O1.', 'success');
+  log('Note: gating +12V_AUX on OAC_PRSNT[0:6]# is OPTIONAL. A platform may supply +12V_AUX continuously.', 'info');
+  await delay(350);
+
+  log('Baseboard providing +12V Auxiliary power.', 'info');
+  setLeds('yellow');
+  await delay(450);
+  log('OAC enabling standby VRs, clocks, and USB hubs...', 'info');
+  await delay(450);
+  log('OAC validating standby power environment...', 'info');
+  await delay(350);
+  log('OAC_AUX_PWR_GD asserted — Operational State O2.', 'success');
+  await delay(350);
+
+  log('Baseboard deasserting OAC_MC_RST#.', 'info');
+  await delay(350);
+  log('OAC initializing management controller subsystem...', 'info');
+  await delay(450);
+  log('OAC management controller booting; enabling MCTP/PLDM services...', 'info');
+  await delay(450);
+  log('OAC_MC_RDY asserted — Operational State O3.', 'success');
+  await delay(300);
+  log('Baseboard enumerating the OAC Management USB 2.0 interface on CONN0...', 'info');
+  await delay(400);
+  log('MCTP/PLDM communication established.', 'success');
+  log('All remaining decisions are made in O3, on auxiliary power alone.', 'info');
+  await delay(300);
+
+  // ── Phase 3: Step 0 — PDR discovery and the metadata file ──
+  //
+  // The repository walk is the part of step 0 that is easiest to skip over and
+  // hardest to get right. The controller does not know any file's identifier
+  // when it starts; it knows one string. Everything below follows from that:
+  // match the string against a PDRType 30 record, open the file that record
+  // identifies, and read the remaining identifiers out of its content.
+  // Nothing here reads a record handle to decide what a record is.
+  log('', 'info');
+  log('STEP 0 — PDR DISCOVERY AND THE OAC METADATA FILE', 'section');
+  await delay(250);
+
+  const md  = getRoot(schemas.meta);
+  const mf  = md.files;
+  const mid = pdrFileIdentifier('meta');
+
+  log('GetPDRRepositoryInfo — the OAC advertises 15 records.', 'info');
+  await delay(350);
+  log('GetPDR, walking the repository. Records are taken in whatever order the repository returns them; a record\'s content is read from its PDRType, never inferred from its handle.', 'info');
+  await delay(400);
+
+  pdrSee('ea-phys');
+  log('Entity Association PDR, PDRType 15: ContainerEntityType 68, Add-In Card. ContainedEntityCount 4 — four PLDM Device Files under ContainerID 100.', 'info');
+  await delay(300);
+  pdrSee('ea-log');
+  log('Entity Association PDR, PDRType 15: AssociationType 1, the OAC Management File Set. The same four files, contained instance numbers 4, 1, 2 and 3.', 'info');
+  await delay(300);
+  log('Neither association is a file directory. All four File Descriptor PDRs set SuperiorDirectoryFileIdentifier to 0xFFFF — the management files are a flat set.', 'info');
+  await delay(300);
+
+  log('Four File Descriptor PDRs found, PDRType 30. Matching FileName against the one reserved name in the OAC management model...', 'info');
+  await delay(400);
+  pdrSee('fd-meta');
+  pdrMarkEntry();
+  log(`FileName "OAC_METADATA.json" matched. FileIdentifier ${mid}, FileClassification MetaDataFile (11), Fixed Length File, EntityInstanceNumber 4.`, 'success');
+  log('This is the only OAC management file located by name, and the only string the controller needed to know in advance.', 'info');
+  await delay(300);
+
+  const mSz = pdrFileSize('meta');
+  pdrSee('ns-meta', 'ss-meta');
+  log(`Two sensors carry EntityInstanceNumber 4, which is what binds them to this file: SensorID 607 reads ${mSz.bytes} bytes; SensorID 608 reads Device File State 1, File has Not Changed.`, 'info');
+  await delay(350);
+
+  log(`DfOpen(FileIdentifier ${mid}, read) — DfRead ${mSz.bytes} bytes — DfClose.`, 'info');
+  await delay(400);
+  log(`Metadata retrieved: schema ${md.schema_version}, OAC spec revision ${md.oac_spec_revision}.`, 'success');
+  await delay(250);
+  log(`Roles resolved — cid to FileIdentifier ${mf.cid.file_identifier}, scdd to ${mf.scdd.file_identifier}, scda to ${mf.scda.file_identifier}.`, 'success');
+  log('Locating the CID by a predefined file name is prohibited; discovery goes through the metadata file. The names on the File Descriptor PDRs below are descriptive, not the mechanism.', 'info');
+  await delay(250);
+
+  // ── Phase 4: Step 1 — Interoperability determination ───
+  log('', 'info');
+  log('STEP 1 — INTEROPERABILITY DETERMINATION (CID v0.9)', 'section');
+  const cSz = pdrFileSize('cid');
+  pdrSee('fd-cid');
+  log(`File Descriptor PDR carrying FileIdentifier ${mf.cid.file_identifier} located: FileName "OAC_CID.json", FileClassification FRUDataFile (7), EntityInstanceNumber 1.`, 'info');
+  await delay(350);
+  pdrSee('ns-cid', 'ss-cid');
+  log(`SensorID 600 reads ${cSz.bytes} bytes; SensorID 601 reads Device File State 1. State 2 here would oblige a re-retrieval before this evaluation.`, 'info');
+  await delay(300);
+  log('Retrieving the JSON-encoded CID per DSP0257. The File Descriptor PDR describes the file; DSP0257 carries the content — two documents, two jobs.', 'info');
+  await delay(400);
+  const results = await runComplianceChecks(bs, ad);
+
+  const hasFail = results.some(r => r.result === 'FAIL');
+  const hasWarn = results.some(r => r.result === 'WARN');
+  const nPass   = results.filter(r => r.result === 'PASS').length;
+  const nWarn   = results.filter(r => r.result === 'WARN').length;
+  const nFail   = results.filter(r => r.result === 'FAIL').length;
+  const cidTally = `CID checks: PASS=${nPass}  WARN=${nWarn}  FAIL=${nFail}`;
+
+  if (hasFail) {
+    await delay(300);
+    log('', 'info');
+    log('SEQUENCE TERMINATED AT STEP 1', 'section');
+    setLeds('red');
+    log('CID-based compatibility validation failed.', 'error');
+    log('Reporting the incompatibility through the management interface.', 'error');
+    log('The SCDD is never retrieved and no Assignment is composed.', 'error');
+    log('OAC_PWR_EN remains deasserted. The slot is not energized.', 'error');
+    log(cidTally, 'error');
+    showSensor(3,
+      'The OAC has received no Assignment, so the sensor reads <b>state 3, Not Configured</b>. ' +
+      'The sequence stopped at step 1 and never reached delivery.');
+    showStatus('red',
+      'BLOCKED — CID Incompatibility',
+      'The upstream management controller determined the baseboard cannot satisfy one or more hard requirements declared in this OAC CID. The sequence halts before SCD Definition retrieval. OAC_PWR_EN remains deasserted and the OAC never receives primary power.',
+      results);
+    return finish();
+  }
+  log('CID-based compatibility validation succeeded. ' + cidTally, 'success');
+  await delay(250);
+
+  // ── Phase 5: Steps 2–3 — Definition and composition ────
+  log('', 'info');
+  log('STEPS 2 AND 3 — SCD DEFINITION AND ASSIGNMENT COMPOSITION', 'section');
+  const dSz = pdrFileSize('scdd');
+  pdrSee('fd-scdd');
+  log(`File Descriptor PDR carrying FileIdentifier ${mf.scdd.file_identifier} located: FileName "OAC_SCDD.json", FileClassification OtherFile (0xFE), Fixed Length File, EntityInstanceNumber 2.`, 'info');
+  await delay(300);
+  pdrSee('ns-scdd', 'ss-scdd');
+  log(`SensorID 602 reads ${dSz.bytes} bytes; SensorID 603 reads Device File State 1. This sensor reports file state, not configuration state — the Definition has no acceptance sensor.`, 'info');
+  await delay(300);
+  log(`DfOpen(FileIdentifier ${mf.scdd.file_identifier}, read) — DfRead ${dSz.bytes} bytes — DfClose.`, 'info');
+  await delay(400);
+  const nFields = (sd.fields || []).length;
+  log(`SCD Definition retrieved: ${nFields} field descriptor${nFields === 1 ? '' : 's'}, definition revision ${(sd.metadata || {}).definition_revision}.`, 'success');
+  await delay(250);
+
+  log('Resolving cid_binding objects against the CID...', 'info');
+  await delay(350);
+  const conf = checkDefinitionConformance(sd, ad);
+  conf.forEach(m => log(m, 'error'));
+  if (conf.length) {
+    log('', 'info');
+    log('SEQUENCE TERMINATED AT STEP 2', 'section');
+    setLeds('red');
+    log('The SCD Definition is non-conformant. The OAC is treated as non-conformant and the sequence stops.', 'error');
+    log('OAC_PWR_EN remains deasserted. The slot is not energized.', 'error');
+    showSensor(3,
+      'No Assignment was composed or delivered, so the sensor reads <b>state 3, Not Configured</b>. ' +
+      'Composition stopped at SCD Specification Annex B step 3a.');
+    showStatus('red',
+      'BLOCKED — Non-Conformant SCD Definition',
+      'The SCD Definition this OAC published cannot be used to compose an Assignment. The controller stops rather than guessing. OAC_PWR_EN remains deasserted.',
+      conf.map(m => ({ result: 'FAIL', msg: m })));
+    return finish();
+  }
+  log('All cid_binding objects resolve. Definition is conformant.', 'success');
+  await delay(250);
+
+  log('Composing the Assignment from platform policy (Annex B)...', 'info');
+  await delay(350);
+  const comp = composeAssignment(sd, ad, bs);
+  comp.notes.forEach(n => log(n.msg, n.type));
+  const nAssigned = Object.keys(comp.assignments).length;
+  log(`Assignment composed: ${nAssigned} of ${nFields} declared field${nFields === 1 ? '' : 's'} carry an assigned value.`, 'success');
+
+  // The composed document is shown and offered for export here, before it is
+  // validated, because a rejected Assignment is the one most worth looking at.
+  buildScdaDocument(sd, comp.assignments);
+  log('Assignment serialized as an oac_scda document — available for export below the sensor readout.', 'info');
+  await delay(250);
+
+  // ── Phase 6: Steps 4–5 — Delivery and validation ───────
+  log('', 'info');
+  log('STEPS 4 AND 5 — ASSIGNMENT DELIVERY AND VALIDATION', 'section');
+  pdrSee('fd-scda');
+  log(`File Descriptor PDR carrying FileIdentifier ${mf.scda.file_identifier} located: FileName "OAC_SCDA.json", Regular File — not fixed length — with FcWritesPermitted 1, ExWriteOpen 1, FileModify 1, DataType 0, Read Pushed 1.`, 'info');
+  await delay(350);
+  log('The one OAC management file the upstream management controller writes, and the only one whose record advertises write capability.', 'info');
+  await delay(250);
+  log(`DfOpen(FileIdentifier ${mf.scda.file_identifier}, write, DfOpenExclusive = Exclusive)...`, 'info');
+  await delay(350);
+  log(`DfWrite — transferring the JSON-encoded Assignment, ${fileBytes.scda} bytes...`, 'info');
+  await delay(450);
+  log('DfClose with ZeroLength = 0. Transfer complete; the document is exactly the bytes written between open and close.', 'success');
+  await delay(250);
+  pdrSee('ns-scda', 'ss-scda');
+  log(`SensorID 604 reads ${fileBytes.scda} bytes against a FileMaximumSize that is a genuine upper bound here, FatalHigh set equal to it; SensorID 605 reads Device File State 2, File is Updated.`, 'info');
+  await delay(300);
+  log('OAC validating the Assignment against SCD Specification Section 11.3.1...', 'info');
+  await delay(350);
+
+  const val = validateAssignment(comp.assignments, sd, ad);
+  val.log.forEach(e => log(e.msg, e.type));
+  await delay(250);
+  log(`OAC updating the SCDA Acceptance State Sensor to state ${val.state}.`, val.state === 1 ? 'success' : 'warning');
+
+  // ── Phase 7: Step 6 — Acceptance gate ──────────────────
+  log('', 'info');
+  log('STEP 6 — ACCEPTANCE GATE', 'section');
+  await delay(300);
+  pdrSee('ss-accept');
+  log('Reading the SCDA Acceptance State Sensor — SensorID 606, EntityInstanceNumber 3, StateSetID 15 (Configuration State, DSP0249)...', 'info');
+  await delay(350);
+  log(`Sensor reports state ${val.state} — ${SENSOR_STATES[val.state].name}.`,
+      val.state === 1 ? 'success' : 'error');
+  showSensor(val.state, val.note);
+
+  if (val.state !== 1) {
+    await delay(300);
+    log('', 'info');
+    log('SEQUENCE TERMINATED AT STEP 6', 'section');
+    setLeds('red');
+    log('The upstream management controller asserts OAC_PWR_EN only on state 1.', 'error');
+    log('OAC_PWR_EN remains deasserted. The slot is not energized.', 'error');
+    showStatus('red', val.title, val.summary,
+      val.findings.map(m => ({ result: 'FAIL', msg: m })));
+    return finish();
+  }
+
+  // ── Phase 8: O3 → O5 primary power enable ──────────────
+  log('', 'info');
+  log('PRIMARY POWER ENABLE (O3 TO O5)', 'section');
+  await delay(300);
+  log('Both gates satisfied: CID compatibility confirmed, and SCDA acceptance reported as Valid Configuration.', 'success');
+  await delay(300);
+
+  const volts = ((ad.power || {}).primary || {}).input_voltage || 'the CID-declared voltage';
+  log(`Energizing the primary power bus bar at ${volts}...`, 'info');
+  await delay(450);
+  log('Primary input voltage present and within range.', 'success');
+  await delay(300);
+  log('Asserting OAC_PWR_EN.', 'info');
+  await delay(350);
+  log('OAC enabling primary VRs, clocks, and device power sequencing...', 'info');
+  await delay(500);
+  log('OAC_PWR_GD asserted — Operational State O4.', 'success');
+  await delay(250);
+  log('OAC latching the accepted SCD configuration on the O3 to O4 transition.', 'success');
+  await delay(300);
+  log('Baseboard deasserting OAC_PLT_RST#.', 'info');
+  await delay(350);
+  log('OAC initializing devices in the primary power domain...', 'info');
+  await delay(500);
+  log('Baseboard enumerating devices...', 'info');
+  await delay(450);
+  log('Enumeration complete — Operational State O5.', 'success');
+  log('Note: with several OACs installed, primary power may be applied sequentially. The interval to the next power-up event is platform-dependent.', 'info');
+  await delay(250);
+
+  log('', 'info');
+  log('RESULT', 'section');
+  if (hasWarn) {
+    setLeds('yellow');
+    log('DEGRADED — both gates passed, but the CID evaluation raised warnings.', 'warning');
+    log(cidTally, 'warning');
+    showStatus('yellow',
+      'O5 — Operational, Constrained',
+      'Both power-enable gates were satisfied and the slot reached O5, but one or more CID checks could not be fully verified — for example reduced lane width or an undeclared capability. The platform may permit only constrained operation. Review the findings below.',
+      results);
+  } else {
+    setLeds('green');
+    log('NORMAL — all CID checks passed and the Assignment was accepted.', 'success');
+    log(cidTally, 'success');
+    showStatus('green',
+      'O5 — Operational',
+      'All CID checks passed, the SCD Assignment was accepted, and the slot reached Operational State O5 with the configuration latched. The OAC is operating at full declared capability.',
+      results);
+  }
+
+  return finish();
+}
+
+// ─────────────────────────────────────────────────────────
+// SCD Engine
+//
+// Implements the parts of OAC SCD Specification v0.9 that bear on the
+// initialization sequence: binding resolution (Section 11.2), controller-side
+// composition (Annex B), OAC-side validation (Section 11.3.1), and the
+// acceptance state the sensor reports (Section 11.4).
+// ─────────────────────────────────────────────────────────
+
+// Flatten the CID into (connector, group) pairs. high_speed_lanes may be a
+// single object, an array of objects, or absent.
+//
+// Profile-declared connectors are expanded first. A group declared inside a
+// profile is a perfectly legitimate cid_binding target, so a binding into one
+// resolves when the controller holds the profile and fails to resolve when it
+// does not — which is the behaviour validate-scd.py gets from --profiles.
+function cidProtocolGroups(cid) {
+  const out = [];
+  resolveConnectorProfiles(cid.connectors || [], 'OAC').connectors.forEach(c => {
+    if (c.populated === false) return;
+    const hsl = c.high_speed_lanes;
+    if (!hsl) return;
+    (Array.isArray(hsl) ? hsl : [hsl]).forEach(g => {
+      out.push({ connector: c.id, name: g.name, group: g });
+    });
+  });
+  return out;
+}
+
+// Normalize one connector's high_speed_lanes into an array of protocol
+// groups. The CID allows a single object, an array of objects, or absence,
+// and the slot's projected connectors carry the same shapes.
+function groupsOf(connector) {
+  if (!connector) return [];
+  const hsl = connector.high_speed_lanes;
+  if (!hsl) return [];
+  return Array.isArray(hsl) ? hsl.filter(Boolean) : [hsl];
+}
+
+// Label a protocol group for the log. The single-object `high_speed_lanes`
+// form carries no `name` by design -- names exist to disambiguate groups
+// within an array -- so printing "(unnamed)" for it reports a field as missing
+// that the schema never asked for. With exactly one group the connector id is
+// already unambiguous.
+function groupLabel(connector, group) {
+  if (!connector) return (group && group.name) || '(unnamed)';
+  if (!Array.isArray(connector.high_speed_lanes)) return connector.id;
+  return `${connector.id}.${group.name || '(unnamed)'}`;
+}
+
+// Pair an OAC protocol group with its baseboard counterpart by NAME. Group
+// names are unique within a connector but not across the document, so the
+// caller has already narrowed bGroups to the matching connector.
+// Positional pairing is never used: an array index carries no meaning.
+function pairGroup(aHS, bGroups, aCount) {
+  if (aHS.name) {
+    const byName = bGroups.filter(g => g.name === aHS.name);
+    if (byName.length === 1) return byName[0];
+    if (byName.length > 1) return null;   // ambiguous; treat as unmatched
+  }
+  // Single-group files predating the named-group form may omit name on one
+  // or both sides. Pair them only when neither side is ambiguous.
+  if (aCount === 1 && bGroups.length === 1 && (!aHS.name || !bGroups[0].name)) {
+    return bGroups[0];
+  }
+  return null;
+}
+
+// Section 11.2. Bindings resolve by name, never by array position.
+function resolveBinding(f, cid) {
+  const b = f.cid_binding;
+  if (!b) return { ok: true, kind: 'none' };
+
+  if (b.cid_object === 'power.primary') {
+    if (b.cid_connector || b.cid_group_name) {
+      return { ok: false, msg: `${f.id}: a power binding shall not carry cid_connector or cid_group_name (SCD Section 11.2.2).` };
+    }
+    const p = (cid.power || {}).primary;
+    if (!p) return { ok: false, msg: `${f.id}: cid_binding targets power.primary, which this CID does not declare.` };
+    return { ok: true, kind: 'power', power: p };
+  }
+
+  if (b.cid_object === 'protocol_group') {
+    if (!b.cid_connector || !b.cid_group_name) {
+      return { ok: false, msg: `${f.id}: a protocol_group binding requires both cid_connector and cid_group_name (SCD Section 11.2.3).` };
+    }
+    // Connector id match is case-sensitive, then group name match.
+    const m = cidProtocolGroups(cid).filter(g =>
+      g.connector === b.cid_connector && g.name === b.cid_group_name);
+    if (!m.length) {
+      return { ok: false, msg: `${f.id}: cid_binding ${b.cid_connector}/${b.cid_group_name} does not resolve to any populated protocol group in the CID.` };
+    }
+    if (m.length > 1) {
+      return { ok: false, msg: `${f.id}: cid_binding ${b.cid_connector}/${b.cid_group_name} is ambiguous — the CID declares ${m.length} groups of that name on that connector. Group names are unique within a connector.` };
+    }
+    return { ok: true, kind: 'group', group: m[0].group };
+  }
+
+  return { ok: false, msg: `${f.id}: unrecognised cid_binding.cid_object "${b.cid_object}".` };
+}
+
+// The min and max a power descriptor must carry, per the field registry of
+// SCD Specification Sections 10.2 through 10.4.
+const POWER_BOUNDS = {
+  'ocp.max_power_w':          { min: 'opl_emg_w',     max: 'opl_max_w' },
+  'ocp.initial_power_max_w':  { min: 'opl_set_min_w', max: 'opl_max_w' },
+  'ocp.initial_power_min_w':  { min: 'opl_set_min_w', max: 'opl_max_w' }
+};
+
+// Parse "x8x8" into [8, 8]; "x4x4x4x4" into [4, 4, 4, 4].
+function subdivisionSegments(value) {
+  const m = String(value).match(/x(\d+)/g);
+  return m ? m.map(s => parseInt(s.slice(1), 10)) : null;
+}
+
+// Annex B step 3a, plus the subdivision consistency rule of Section 11.2.4.
+// Any finding here makes the Definition non-conformant and stops composition.
+function checkDefinitionConformance(scdd, cid) {
+  const problems = [];
+  const fields = scdd.fields || [];
+  const byId = {};
+  fields.forEach(f => { byId[f.id] = f; });
+
+  fields.forEach(f => {
+    const r = resolveBinding(f, cid);
+    if (!r.ok) { problems.push(r.msg); return; }
+
+    // Rule 3 of Section 7.6: a sentinel default forces response "required".
+    if (f.sentinel_default && f.response !== 'required') {
+      problems.push(`${f.id}: flagged sentinel_default but response is "${f.response}". Rule 3 of Section 7.6 requires "required".`);
+    }
+    // Section 7.5.
+    if (f.min != null && f.max != null && f.min > f.max) {
+      problems.push(`${f.id}: declares min ${f.min} above max ${f.max} (Section 7.5).`);
+    }
+    // Section 7.9: a governing field shall not itself be gated.
+    if (f.applies_when) {
+      const gov = byId[f.applies_when.field];
+      if (!gov) {
+        problems.push(`${f.id}: applies_when names "${f.applies_when.field}", which this Definition does not declare (Section 7.9).`);
+      } else if (gov.applies_when) {
+        problems.push(`${f.id}: applies_when names "${f.applies_when.field}", which is itself gated. Section 7.9 forbids the chain.`);
+      }
+    }
+    // Section 11.2.2: a power binding's declared range must match the CID.
+    if (r.kind === 'power' && POWER_BOUNDS[f.id]) {
+      const want = POWER_BOUNDS[f.id];
+      const wantMin = r.power[want.min], wantMax = r.power[want.max];
+      if (wantMin != null && f.min !== wantMin) {
+        problems.push(`${f.id}: declares min ${f.min}, but the CID requires ${want.min} = ${wantMin} (Section 11.2.2).`);
+      }
+      if (wantMax != null && f.max !== wantMax) {
+        problems.push(`${f.id}: declares max ${f.max}, but the CID requires ${want.max} = ${wantMax} (Section 11.2.2).`);
+      }
+    }
+    // Section 11.2.4: every declared mode must sum to the bound group's lanes.
+    if (r.kind === 'group' && f.type === 'enumeration') {
+      const total = r.group.total_lanes;
+      (f.values || []).forEach(v => {
+        const segs = subdivisionSegments(v.value);
+        if (!segs) return;   // not a lane-width vocabulary; nothing to check
+        const sum = segs.reduce((a, b) => a + b, 0);
+        if (total != null && sum !== total) {
+          problems.push(`${f.id}: mode "${v.value}" sums to ${sum} lanes, but the bound CID group declares total_lanes ${total} (Section 11.2.4).`);
+        }
+      });
+    }
+  });
+
+  return problems;
+}
+
+// Annex B. The controller records a value for a field it recognises (step 3c)
+// and skips one it does not (step 3d). It never fails composition merely
+// because it does not recognise a field identifier.
+function composeAssignment(scdd, cid, bsRoot) {
+  const assignments = {};
+  const notes = [];
+  const fields = scdd.fields || [];
+
+  // Intended value for each field, used to evaluate applies_when ahead of
+  // time per Annex B step 3b: the value the controller means to assign, or
+  // the declared default where it means to omit.
+  const intended = {};
+  fields.forEach(f => {
+    const p = policy[f.id] || {};
+    intended[f.id] = p.omit ? f.default : coerce(p.value, f);
+  });
+
+  fields.forEach(f => {
+    const p = policy[f.id] || {};
+
+    if (f.applies_when) {
+      const govVal = intended[f.applies_when.field];
+      if (govVal !== f.applies_when.equals) {
+        notes.push({ type: 'info', msg: `Skipping ${f.id} — applies_when predicate not satisfied (${f.applies_when.field} = ${JSON.stringify(govVal)}).` });
+        return;
+      }
+    }
+
+    if (p.omit) {
+      if (f.response === 'required') {
+        notes.push({ type: 'warning', msg: `Omitting ${f.id} — the controller does not recognise this identifier, and the Definition marks it required (Annex B step 3d).` });
+      } else {
+        notes.push({ type: 'info', msg: `Omitting ${f.id} — optional, and the OAC applies its declared default ${JSON.stringify(f.default)}.` });
+      }
+      return;
+    }
+
+    const v = coerce(p.value, f);
+    if (v === undefined) {
+      notes.push({ type: 'warning', msg: `Omitting ${f.id} — platform policy supplied no usable value.` });
+      return;
+    }
+    assignments[f.id] = v;
+  });
+
+  return { assignments, notes };
+}
+
+// Deliberately literal: an integer descriptor given "x16" yields a string,
+// which check 5 then rejects. Section 11.3.1 check 5 forbids coercion, and
+// the emulator has to be able to show that failing.
+function coerce(raw, f) {
+  if (raw == null || raw === '') return undefined;
+  if (f.type === 'integer' || f.type === 'number') {
+    const n = Number(raw);
+    return Number.isNaN(n) ? String(raw) : n;
+  }
+  if (f.type === 'boolean') {
+    if (raw === 'true')  return true;
+    if (raw === 'false') return false;
+    return String(raw);
+  }
+  return String(raw);
+}
+
+// Section 11.3.1, in order, rejecting on the first failure and rejecting the
+// Assignment in whole. Then Section 11.4 decides which state the sensor shows.
+function validateAssignment(assignments, scdd, cid) {
+  const out = [];
+  const byId = {};
+  (scdd.fields || []).forEach(f => { byId[f.id] = f; });
+  const keys = Object.keys(assignments);
+
+  const reject = (n, label, findings) => ({
+    state: 2,
+    log: out.concat([{ type: 'error', msg: `Check ${n} ${label} — FAILED. The Assignment is rejected in whole (Section 11.3.2).` }]),
+    findings,
+    title: 'REJECTED — Invalid Configuration',
+    summary: 'The OAC rejected the Assignment at validation. The sensor reports state 2, Invalid Configuration. Per Table 11.1-1 the controller terminates the sequence rather than retrying: the same Assignment would be rejected again. OAC_PWR_EN remains deasserted.',
+    note: 'The sensor reports <b>state 2, Invalid Configuration</b>. State 2 says that a rejection occurred and nothing about why — the SCD Specification defines no rejection vocabulary, and any diagnostic detail an OAC offers is vendor-defined.'
+  });
+
+  const pass = (n, label) => out.push({ type: 'success', msg: `Check ${n} ${label} — passed.` });
+
+  // 1. Well-formedness.
+  pass(1, 'well-formedness');
+  // 2. Schema version.
+  const sv = (scdd.metadata || {}).schema_version;
+  pass(2, `schema version (${sv})`);
+
+  // 3. Key validity.
+  const unknown = keys.filter(k => !byId[k]);
+  if (unknown.length) {
+    return reject(3, 'key validity',
+      unknown.map(k => `Assignment carries "${k}", which the SCD Definition does not declare.`));
+  }
+  pass(3, 'key validity');
+
+  // 4. No duplicate keys.
+  pass(4, 'no duplicate keys');
+
+  // 5. Type conformance, with no coercion.
+  const typeBad = [];
+  keys.forEach(k => {
+    const f = byId[k], v = assignments[k];
+    const t = f.type;
+    const ok = (t === 'integer') ? (typeof v === 'number' && Number.isInteger(v))
+             : (t === 'number')  ? (typeof v === 'number')
+             : (t === 'boolean') ? (typeof v === 'boolean')
+             : (typeof v === 'string');
+    if (!ok) typeBad.push(`${k}: declared type ${t}, assigned ${JSON.stringify(v)}. No coercion is permitted.`);
+  });
+  if (typeBad.length) return reject(5, 'type conformance', typeBad);
+  pass(5, 'type conformance');
+
+  // 6. Constraint conformance.
+  const consBad = [];
+  keys.forEach(k => {
+    const f = byId[k], v = assignments[k];
+    if (typeof v === 'number') {
+      if (f.min != null && v < f.min) consBad.push(`${k}: ${v} is below the declared min ${f.min}.`);
+      if (f.max != null && v > f.max) consBad.push(`${k}: ${v} is above the declared max ${f.max}.`);
+    }
+    if (f.type === 'enumeration') {
+      const allowed = (f.values || []).map(x => x.value);
+      if (!allowed.includes(v)) consBad.push(`${k}: ${JSON.stringify(v)} is not one of the declared values (${allowed.join(', ')}). The match is exact.`);
+    }
+  });
+  if (consBad.length) return reject(6, 'constraint conformance', consBad);
+  pass(6, 'constraint conformance');
+
+  // 7. Sentinel prohibition. Applies to every assigned value the Assignment
+  //    carries, in effect or not (Section 7.9).
+  const sentBad = [];
+  keys.forEach(k => {
+    const f = byId[k];
+    if (f.sentinel_default && assignments[k] === f.default) {
+      sentBad.push(`${k}: assigned the sentinel value ${JSON.stringify(f.default)}. A sentinel may be held as a default but never assigned.`);
+    }
+  });
+  if (sentBad.length) return reject(7, 'sentinel prohibition', sentBad);
+  pass(7, 'sentinel prohibition');
+
+  // Effective configuration: assigned values, plus declared defaults for the
+  // fields the Assignment omits. Section 7.7 — an OAC shall not reject an
+  // Assignment solely because a required field is absent.
+  const effective = {};
+  (scdd.fields || []).forEach(f => {
+    effective[f.id] = keys.includes(f.id) ? assignments[f.id] : f.default;
+  });
+  const isInEffect = f => !f.applies_when ||
+    effective[f.applies_when.field] === f.applies_when.equals;
+
+  // 8. Cross-field feasibility, comparing against defaults where omitted.
+  const xBad = [];
+  const mp  = effective['ocp.max_power_w'];
+  const ipx = effective['ocp.initial_power_max_w'];
+  const ipn = effective['ocp.initial_power_min_w'];
+  if (typeof ipx === 'number' && typeof mp === 'number' && ipx > mp) {
+    xBad.push(`ocp.initial_power_max_w (${ipx} W) exceeds ocp.max_power_w (${mp} W).`);
+  }
+  if (typeof ipn === 'number' && typeof ipx === 'number' && ipn > ipx) {
+    xBad.push(`ocp.initial_power_min_w (${ipn} W) exceeds ocp.initial_power_max_w (${ipx} W).`);
+  }
+  if (xBad.length) return reject(8, 'cross-field feasibility', xBad);
+  pass(8, 'cross-field feasibility');
+
+  // 9. OAC-specific feasibility — constraints the Definition cannot express.
+  //    Modelled here as the one the CID makes checkable: a sustained budget
+  //    below OPL-EMG leaves the OAC no emergency floor to fall back to.
+  const emg = ((cid.power || {}).primary || {}).opl_emg_w;
+  if (typeof mp === 'number' && emg != null && mp < emg) {
+    return reject(9, 'OAC-specific feasibility',
+      [`ocp.max_power_w (${mp} W) is below the CID OPL-EMG of ${emg} W. The OAC cannot operate below its emergency power level.`]);
+  }
+  pass(9, 'OAC-specific feasibility');
+
+  // ── Section 11.4 — which state the sensor reports ──────
+  const missingRequired = (scdd.fields || []).filter(f =>
+    f.response === 'required' && isInEffect(f) && !keys.includes(f.id));
+
+  // Section 11.4 floor rule: an OAC shall not report state 1 while holding a
+  // sentinel value in any field that is in effect.
+  const holdingSentinel = (scdd.fields || []).filter(f =>
+    f.sentinel_default && isInEffect(f) && !keys.includes(f.id));
+
+  if (missingRequired.length || holdingSentinel.length) {
+    const findings = [];
+    missingRequired.forEach(f => findings.push(
+      `${f.id} is marked required and in effect, but the Assignment omits it. The OAC applies the declared default ${JSON.stringify(f.default)} and reports state 4 rather than rejecting (Section 7.7).`));
+    holdingSentinel.forEach(f => {
+      if (!missingRequired.includes(f)) findings.push(
+        `${f.id} is holding its sentinel default ${JSON.stringify(f.default)} while in effect. Section 11.4 forbids reporting state 1 in that condition.`);
+    });
+    out.push({ type: 'warning', msg: `Assignment accepted, but ${findings.length} required field${findings.length === 1 ? ' is' : 's are'} unsupplied.` });
+    return {
+      state: 4, log: out, findings,
+      title: 'INCOMPLETE — Missing Configuration',
+      summary: 'The Assignment was accepted — nothing in it is invalid — but one or more fields the Definition marks required were not supplied, so the OAC is holding a default it cannot operate on. The sensor reports state 4. Per Table 11.1-1 the controller supplies the missing field and returns to composition. OAC_PWR_EN remains deasserted meanwhile.',
+      note: 'The sensor reports <b>state 4, Missing Configuration</b>. This is not a rejection: the Assignment was accepted and applied. ' +
+            'The remedy is to supply the missing field and recompose — tick the field back on in Platform Policy and run the sequence again. Retries must be bounded.'
+    };
+  }
+
+  out.push({ type: 'success', msg: 'Assignment accepted and applied in whole.' });
+  return {
+    state: 1, log: out, findings: [],
+    title: 'ACCEPTED — Valid Configuration',
+    summary: 'The Assignment passed every check and every required field in effect carries a value.',
+    note: 'The sensor reports <b>state 1, Valid Configuration</b>. This is the only state on which the upstream management controller may assert <b>OAC_PWR_EN</b>. ' +
+          'The configuration latches on the O3 to O4 transition.'
+  };
+}
+
+// ─────────────────────────────────────────────────────────
+// Compliance Engine — 12 checks, 200ms pacing
+//
+// Check 6 resolves connector profiles and must run before checks 7 through 11,
+// which compare pin-level sections that a profile-declared connector does not
+// carry until it has been expanded.
+// ─────────────────────────────────────────────────────────
+async function runComplianceChecks(bs, ad) {
+  const results = [];
+
+  function pass(msg) { log('  PASS  ' + msg, 'success'); results.push({ result:'PASS', msg }); }
+  function warn(msg) { log('  WARN  ' + msg, 'warning'); results.push({ result:'WARN', msg }); }
+  function fail(msg) { log('  FAIL  ' + msg, 'error');   results.push({ result:'FAIL', msg }); }
+  function info(msg) { log('        ' + msg, 'info'); }
+
+  const bsPwr  = (bs.power || {}).primary || {};
+  const adPwr  = (ad.power || {}).primary || {};
+  // Reassigned by check 6 once profiles have been expanded into pin-level form.
+  let bsCons = bs.connectors || [];
+  let adCons = ad.connectors || [];
+  let adPop  = adCons.filter(c => c.populated !== false);
+
+  // ── CHECK 1: Primary Input Voltage ──────────────────────
+  await delay(200);
+  log('CHECK 1 — Primary Input Voltage (power.primary.input_voltage)', 'section');
+  {
+    const av = adPwr.input_voltage;
+    const bv = bsPwr.input_voltage;
+    info(`OAC: ${av || '(not declared)'}  |  Baseboard: ${bv || '(not declared)'}`);
+    if (!av || !bv) {
+      fail('input_voltage not declared in one or both schemas.');
+    } else if (av === bv) {
+      pass(`input_voltage match: ${av}`);
+    } else {
+      fail(`input_voltage mismatch — OAC requires ${av}, baseboard provides ${bv}.`);
+    }
+  }
+
+  // ── CHECK 2: Connector Type Compatibility ───────────────
+  await delay(200);
+  log('CHECK 2 — Connector Type Compatibility (power.primary.connector_type)', 'section');
+  {
+    const av = adPwr.connector_type;
+    const bv = bsPwr.connector_type;
+    info(`OAC: ${av || '(not declared)'}  |  Baseboard: ${bv || '(not declared)'}`);
+    if (!av) {
+      fail('OAC does not declare connector_type.');
+    } else if (!bv) {
+      warn('Baseboard does not declare connector_type — cannot verify connector compatibility.');
+    } else if (av === '125A' && bv === '100A') {
+      fail(`OAC requires 125A connector but baseboard slot only supports 100A.`);
+    } else {
+      pass(`Connector type compatible — baseboard ${bv} supports OAC ${av}.`);
+    }
+  }
+
+  // ── CHECK 3: OPL-MAX Power Budget ──────────────────────
+  await delay(200);
+  log('CHECK 3 — OPL-MAX Power Budget (power.primary.opl_max_w)', 'section');
+  {
+    const av = adPwr.opl_max_w;
+    const bv = bsPwr.opl_max_w;
+    info(`OAC opl_max_w: ${av != null ? av + 'W' : '(not declared)'}  |  Baseboard opl_max_w: ${bv != null ? bv + 'W' : '(not declared)'}`);
+    if (av == null) {
+      fail('OAC opl_max_w not declared — power budget cannot be evaluated.');
+    } else if (bv == null) {
+      warn('Baseboard opl_max_w not declared — cannot verify power budget. Proceeding with caution.');
+    } else if (bv >= av) {
+      pass(`Baseboard power budget ${bv}W >= OAC opl_max_w ${av}W.`);
+    } else {
+      fail(`Baseboard power budget ${bv}W < OAC opl_max_w ${av}W. Insufficient power.`);
+    }
+  }
+
+  // ── CHECK 4: OPL-EMG Declared ──────────────────────────
+  await delay(200);
+  log('CHECK 4 — OPL-EMG Declared (power.primary.opl_emg_w)', 'section');
+  {
+    const av = adPwr.opl_emg_w;
+    info(`OAC opl_emg_w: ${av != null ? av + 'W' : '(not declared)'}`);
+    if (av == null) {
+      warn('OAC opl_emg_w not declared — emergency power level unspecified. OAC_PWRBRK# behavior undefined.');
+    } else {
+      pass(`OAC opl_emg_w declared: ${av}W.`);
+    }
+  }
+
+  // ── CHECK 5: Declared Power Excursion Profile ──────────
+  await delay(200);
+  log('CHECK 5 — Declared Power Excursion Profile (power.excursion)', 'section');
+  {
+    // Base Specification v0.9 Section 10.1.4, Table 29, piecewise. The logarithmic branch
+    // is bounded at both ends; extrapolating it is wrong in the permissive direction at
+    // short intervals and in the restrictive direction at long ones.
+    const envelope = T => (T <= 100 ? 3 : (T >= 1000000 ? 1 : 4 - 0.2171 * Math.log(T)));
+    // Section 7.3.2 interpolation: nearest declared interval SHORTER than T; below the
+    // shortest declared point, fall back to the envelope; above the largest, hold it.
+    const ratioAt = (prof, T) => {
+      if (!prof || !prof.length) return envelope(T);
+      let r = null;
+      for (const e of prof) { if (e.interval_us <= T) r = e.ratio_max; else break; }
+      return r === null ? envelope(T) : r;
+    };
+    const fmtUs = T => Number(T).toLocaleString('en-US');
+
+    const adExc = (ad.power || {}).excursion;
+    const bsExc = (bs.power || {}).excursion;
+    const adMax = adPwr.opl_max_w, bsMax = bsPwr.opl_max_w;
+    let profileUsable = true;   // a malformed profile is not budgeted against — it is rejected
+
+    if (adExc === undefined) {
+      warn('OAC declares no power.excursion — uncharacterized, not zero. Budgeting it at the ' +
+           'Section 10.1.4 ceiling (3x up to 100us, falling to 1x at 1s).');
+    } else if (!Array.isArray(adExc)) {
+      fail('power.excursion is present but is not an array (Section 7.3.2). Malformed — slot shall not be energized.');
+      profileUsable = false;
+    } else {
+      // Intrinsic validity first. Table 9.3-1 rules 1-5 are all "slot shall not be energized".
+      const bad = [];
+      if (adExc.length < 2 || adExc.length > 8) bad.push('array has ' + adExc.length + ' entries; 2 to 8 required');
+      let pT = null, pR = null;
+      adExc.forEach((e, i) => {
+        const T = e && e.interval_us, r = e && e.ratio_max;
+        if (typeof T !== 'number' || !(T > 0) || Math.floor(T) !== T) { bad.push('[' + i + '] interval_us is not a positive integer'); return; }
+        if (typeof r !== 'number' || !isFinite(r)) { bad.push('[' + i + '] ratio_max is not a number'); return; }
+        if (pT !== null && T <= pT) bad.push('[' + i + '] interval_us ' + T + ' does not exceed the preceding ' + pT);
+        if (r < 1.0) bad.push('[' + i + '] ratio_max ' + r + ' is below 1.0');
+        const cap = envelope(T);
+        if (r > cap + 1e-9) bad.push('[' + i + '] ratio_max ' + r + ' exceeds the Section 10.1.4 envelope of ' + cap.toFixed(4) + ' at T = ' + fmtUs(T) + ' us');
+        if (pR !== null && r > pR + 1e-9) bad.push('[' + i + '] ratio_max ' + r + ' exceeds the preceding ' + pR + '; a longer interval cannot admit a larger ratio');
+        pT = T; pR = r;
+      });
+      info('OAC declares ' + adExc.length + ' point' + (adExc.length === 1 ? '' : 's') + ': ' +
+           adExc.map(e => fmtUs(e.interval_us) + ' us @ ' + e.ratio_max + 'x').join(',  '));
+      if (bad.length) {
+        bad.forEach(b => fail('power.excursion ' + b + '.'));
+        profileUsable = false;
+      } else {
+        pass('Declared excursion profile is internally consistent and within the Section 10.1.4 envelope.');
+      }
+    }
+
+    // Absolute-watt comparison. Ratios are normalized to each document's own opl_max_w, so
+    // comparing ratios directly would be meaningless between two documents with different
+    // maxima — the comparison has to be done in watts.
+    if (!profileUsable) {
+      info('Transient budget not evaluated — the declared profile is malformed, so there is nothing ' +
+           'well-formed to budget against. Fix the declaration and re-run.');
+    } else if (adMax == null) {
+      info('OAC opl_max_w not declared — excursion cannot be converted to watts.');
+    } else if (bsMax == null) {
+      warn('Baseboard opl_max_w not declared — cannot evaluate transient headroom at the slot.');
+    } else {
+      info('Baseboard transient capability: ' + (bsExc
+        ? 'declared, ' + bsExc.length + ' point' + (bsExc.length === 1 ? '' : 's')
+        : 'not declared — assuming the Section 10.1.4 envelope, which the slot must tolerate for any conformant OAC') + '.');
+      const grid = (Array.isArray(adExc) && adExc.length
+        ? adExc.map(e => e.interval_us)
+        : [10, 100, 1000, 10000, 100000, 1000000]).filter(T => typeof T === 'number' && T > 0);
+      let worst = null;
+      grid.forEach(T => {
+        const need = ratioAt(Array.isArray(adExc) ? adExc : null, T) * adMax;
+        const have = ratioAt(Array.isArray(bsExc) ? bsExc : null, T) * bsMax;
+        if (need > have + 1e-6 && (worst === null || need - have > worst.gap)) worst = { T, need, have, gap: need - have };
+      });
+      if (worst) {
+        fail('Transient budget exceeded at T = ' + fmtUs(worst.T) + ' us: OAC may draw ' +
+             worst.need.toFixed(0) + 'W averaged over that interval, slot supports ' +
+             worst.have.toFixed(0) + 'W. Short by ' + worst.gap.toFixed(0) + 'W.');
+      } else {
+        pass('Slot transient capability covers the OAC at every evaluated interval.');
+      }
+    }
+
+    // Implied current is reported, not judged (Section 9.3, check 6): the connector's derated
+    // rating is a thermal figure and these are microsecond-scale averages.
+    const volts = { '+12V': 12, '+50V': 50 }[adPwr.input_voltage];
+    const derate = { '100A': 80, '125A': 100 }[adPwr.connector_type];
+    if (volts && derate && adMax != null && Array.isArray(adExc) && adExc.length) {
+      const peak = adExc.reduce((m, e) => (typeof e.ratio_max === 'number' && e.ratio_max > m ? e.ratio_max : m), 0);
+      const amps = (peak * adMax) / volts;
+      info('Peak declared excursion implies ' + amps.toFixed(1) + 'A at ' + adPwr.input_voltage +
+           ' (connector derated continuous rating ' + derate + 'A). Reported, not judged — the ' +
+           'derated rating is thermal and this is a microsecond-scale average.');
+    }
+  }
+
+  // ── CHECK 6: Connector Profile Resolution ──────────────
+  //
+  // Every later connector check compares pin-level sections. A connector
+  // declared by profile carries none of them — Specification Section 8.2 makes
+  // a profile reference and an explicit declaration mutually exclusive — so the
+  // reference has to be resolved against the controller's profile library here,
+  // before anything downstream reads high_speed_lanes, clocking, or
+  // discrete_signals.
+  await delay(200);
+  log('CHECK 6 — Connector Profile Resolution (connectors[].connector_profile)', 'section');
+  {
+    const lib = Object.keys(profiles);
+    info(lib.length
+      ? `Controller profile library: ${lib.length} profile${lib.length === 1 ? '' : 's'} — ${lib.join(', ')}.`
+      : 'Controller profile library is empty. Any connector_profile reference is unresolvable.');
+
+    const adRes = resolveConnectorProfiles(adPop,  'OAC');
+    const bsRes = resolveConnectorProfiles(bsCons, 'Baseboard');
+
+    for (const f of [...adRes.findings, ...bsRes.findings]) {
+      if      (f.r === 'FAIL') fail(f.m);
+      else if (f.r === 'WARN') warn(f.m);
+      else                     pass(f.m);
+    }
+    if (!adRes.findings.length && !bsRes.findings.length) {
+      info('No connectors to resolve.');
+    }
+
+    // Downstream checks read the expanded form. Unresolved connectors are
+    // carried through unchanged and will simply have nothing to compare, which
+    // the failures above have already explained.
+    adPop  = adRes.connectors;
+    adCons = adCons.map(c => adPop.find(r => r.id === c.id) || c);
+    bsCons = bsRes.connectors;
+  }
+
+  // ── CHECK 7: Connector Impedance ──────────────────────
+  await delay(200);
+  log('CHECK 7 — Connector Impedance (connectors[].impedance_ohm)', 'section');
+  {
+    let anyCheck = false;
+    for (const ac of adPop) {
+      if (ac.id === 'CABLE') continue;
+      const bc = bsCons.find(c => c.id === ac.id);
+      if (!bc) {
+        fail(`${ac.id}: no matching baseboard connector definition.`);
+        anyCheck = true; continue;
+      }
+      const ai = ac.impedance_ohm;
+      const bi = bc.impedance_ohm;
+      info(`${ac.id}: OAC=${ai != null ? ai + 'ohm' : '(none)'}  |  baseboard=${bi != null ? bi + 'ohm' : '(none)'}`);
+      anyCheck = true;
+      if (ai == null || bi == null) {
+        warn(`${ac.id}: impedance_ohm not fully declared — cannot verify trace matching.`);
+      } else if (ai === bi) {
+        pass(`${ac.id}: impedance match (${ai} ohm).`);
+      } else {
+        fail(`${ac.id}: impedance mismatch — OAC ${ai} ohm != baseboard ${bi} ohm.`);
+      }
+    }
+    if (!anyCheck) info('No populated connectors to check.');
+  }
+
+  // ── CHECK 8: High-Speed Lane Protocol, Direction, Min Lanes ──
+  //
+  // Protocol groups are paired by name, never by array position. Group names
+  // are unique within a connector but not across the document, so the
+  // (connector, name) pair is the key.
+  await delay(200);
+  log('CHECK 8 — High-Speed Lane Protocol, Direction, Minimum Lanes', 'section');
+  {
+    let anyHS = false;
+    for (const ac of adPop) {
+      const aGroups = groupsOf(ac);
+      if (!aGroups.length) continue;
+      anyHS = true;
+      const bc = bsCons.find(c => c.id === ac.id);
+      const bGroups = groupsOf(bc);
+      if (!bGroups.length) {
+        fail(`${ac.id}: OAC declares high_speed_lanes but baseboard has no matching definition.`);
+        continue;
+      }
+      for (const aHS of aGroups) {
+        const bHS = pairGroup(aHS, bGroups, aGroups.length);
+        const gid = groupLabel(ac, aHS);
+        if (!bHS) {
+          fail(`${gid}: protocol group not declared by the baseboard.`);
+          continue;
+        }
+        for (const [field, av, bv] of [
+          ['protocol',       aHS.protocol,       bHS.protocol],
+          ['link_direction', aHS.link_direction, bHS.link_direction],
+        ]) {
+          info(`${gid}.${field}: OAC=${av || '—'}  |  baseboard=${bv || '—'}`);
+          if (!av || !bv) {
+            warn(`${gid}.${field}: not declared in one or both schemas.`);
+          } else if (av === bv) {
+            pass(`${gid}.${field}: match (${av}).`);
+          } else {
+            fail(`${gid}.${field}: mismatch — OAC=${av}, baseboard=${bv}.`);
+          }
+        }
+        const adMin = aHS.minimum_lanes != null ? Number(aHS.minimum_lanes) : NaN;
+        const bsTot = bHS.total_lanes   != null ? Number(bHS.total_lanes)   : NaN;
+        const bsMin = bHS.minimum_lanes != null ? Number(bHS.minimum_lanes) : NaN;
+        const bsAvail = !isNaN(bsTot) ? bsTot : bsMin;
+        info(`${gid}.minimum_lanes: OAC=${isNaN(adMin)?'not declared':adMin}  |  baseboard available=${isNaN(bsAvail)?'—':bsAvail}`);
+        if (isNaN(adMin)) {
+          // Section 7.4.3: minimum_lanes is Optional, and its absence is a
+          // positive statement -- "the OAC shall operate with any lane count
+          // the host negotiates, down to the protocol minimum". There is no
+          // vendor floor to test, so there is nothing here that could block
+          // energization. Warning on it would report a conformant card as
+          // DEGRADED for declaring exactly what the specification allows.
+          pass(`${gid}: no vendor minimum_lanes floor declared — the OAC accepts any negotiated lane count down to the protocol minimum (Section 7.4.3).`);
+        } else if (isNaN(bsAvail)) {
+          warn(`${gid}: baseboard lane count not declared — cannot verify minimum lanes.`);
+        } else if (bsAvail >= adMin) {
+          pass(`${gid}: baseboard supports ${bsAvail} lanes >= OAC minimum ${adMin}.`);
+        } else {
+          fail(`${gid}: baseboard supports only ${bsAvail} lanes < OAC minimum_lanes ${adMin}.`);
+        }
+      }
+    }
+    if (!anyHS) info('No connectors with high_speed_lanes to check.');
+  }
+
+  // ── CHECK 9: Lane Pin Assignments (required lanes) ─────
+  await delay(200);
+  log('CHECK 9 — Lane Pin Assignments (required lanes)', 'section');
+  {
+    let anyLane = false;
+    for (const ac of adPop) {
+      const aGroups = groupsOf(ac);
+      if (!aGroups.length) continue;
+      const bc      = bsCons.find(c => c.id === ac.id);
+      const bGroups = groupsOf(bc);
+      for (const aHS of aGroups) {
+        const gid = groupLabel(ac, aHS);
+        if (!aHS.lanes || !aHS.lanes.length) continue;
+        // Section 7.4.3: lane objects carry NO `required` field. Required
+        // status is derived from minimum_lanes -- lanes 0 through
+        // (minimum_lanes - 1), in both directions, form a contiguous required
+        // block, and everything above it is a negotiated performance lane.
+        // Reading a `required` property off the lane would silently verify
+        // nothing, because no conformant CID has one to read.
+        const adMin = aHS.minimum_lanes != null ? Number(aHS.minimum_lanes) : NaN;
+        if (isNaN(adMin) || adMin <= 0) {
+          info(`${gid}: no minimum_lanes floor is declared, so no lane is vendor-required — every declared lane is negotiated beyond the protocol baseline (Section 7.4.3). Pin assignments are not gated here.`);
+          continue;
+        }
+        const requiredLanes = aHS.lanes.filter(l => Number(l.lane_index) < adMin);
+        if (!requiredLanes.length) {
+          warn(`${gid}: minimum_lanes is ${adMin}, but the OAC declares no lane with an index below ${adMin} — the required block cannot be verified.`);
+          continue;
+        }
+        info(`${gid}: minimum_lanes ${adMin} makes lanes 0-${adMin - 1} required in both directions — ${requiredLanes.length} lane objects.`);
+        anyLane = true;
+        const bHS = pairGroup(aHS, bGroups, aGroups.length);
+        if (!bHS) {
+          fail(`${gid}: ${requiredLanes.length} required lanes declared, but the baseboard declares no matching protocol group.`);
+          continue;
+        }
+        const bLanes = bHS.lanes || [];
+        let lFail = 0;
+        for (const al of requiredLanes) {
+          const bl = bLanes.find(l => l.lane_index === al.lane_index && l.direction === al.direction);
+          if (!bl) {
+            fail(`${gid} lane[${al.lane_index}/${al.direction}]: required lane missing from baseboard.`);
+            lFail++;
+          } else if (bl.pin_positive !== al.pin_positive || bl.pin_negative !== al.pin_negative) {
+            fail(`${gid} lane[${al.lane_index}/${al.direction}]: pin mismatch — OAC=(${al.pin_positive},${al.pin_negative}) baseboard=(${bl.pin_positive},${bl.pin_negative}).`);
+            lFail++;
+          }
+        }
+        if (!lFail) pass(`${gid}: all ${requiredLanes.length} required lane pin assignments verified (lanes 0-${adMin - 1}, both directions).`);
+        // Warn on total lane count delta
+        const adTot = aHS.total_lanes != null ? Number(aHS.total_lanes) : NaN;
+        const bTot  = bHS.total_lanes != null ? Number(bHS.total_lanes) : NaN;
+        if (!isNaN(adTot) && !isNaN(bTot) && bTot < adTot) {
+          warn(`${gid}: baseboard total_lanes (${bTot}) < OAC total_lanes (${adTot}) — reduced bandwidth.`);
+        }
+      }
+    }
+    if (!anyLane) info('No vendor-required lane pin assignments to verify — no connector declares minimum_lanes.');
+  }
+
+  // ── CHECK 10: Reference Clocking ─────────────────────────
+  await delay(200);
+  log('CHECK 10 — Reference Clocking (required clocks)', 'section');
+  {
+    let anyClk = false;
+    for (const ac of adPop) {
+      const aClks = (ac.clocking || []).filter(c => c.required !== false);
+      if (!aClks.length) continue;
+      anyClk = true;
+      const bc    = bsCons.find(c => c.id === ac.id);
+      const bClks = (bc && bc.clocking) || [];
+      for (const ak of aClks) {
+        const bk = bClks.find(c => c.clock_id === ak.clock_id);
+        if (!bk) {
+          if (ak.required === true) {
+            fail(`${ac.id}.${ak.clock_id}: required clock not found in baseboard.`);
+          } else {
+            warn(`${ac.id}.${ak.clock_id}: clock not found in baseboard.`);
+          }
+          continue;
+        }
+        let ok = true;
+        for (const field of ['clock_type','frequency_mhz','direction']) {
+          if (ak[field] !== undefined && bk[field] !== undefined && ak[field] !== bk[field]) {
+            fail(`${ac.id}.${ak.clock_id}.${field}: mismatch — OAC=${ak[field]}, baseboard=${bk[field]}.`);
+            ok = false;
+          }
+        }
+        for (const pin of ['pin_positive','pin_negative']) {
+          if (ak[pin] && bk[pin] && ak[pin] !== bk[pin]) {
+            fail(`${ac.id}.${ak.clock_id}.${pin}: mismatch — OAC=${ak[pin]}, baseboard=${bk[pin]}.`);
+            ok = false;
+          }
+        }
+        if (ok) pass(`${ac.id}.${ak.clock_id}: clock parameters verified.`);
+      }
+    }
+    if (!anyClk) info('No connectors with required reference clocks to verify.');
+  }
+
+  // ── CHECK 11: Required Discrete Signals ──────────────────
+  await delay(200);
+  log('CHECK 11 — Required Discrete Signals (discrete_signals[required=true])', 'section');
+  {
+    let anySig = false;
+    for (const ac of adPop) {
+      const aSigs = (ac.discrete_signals || []).filter(s => s.required === true);
+      if (!aSigs.length) continue;
+      anySig = true;
+      const bc    = bsCons.find(c => c.id === ac.id);
+      const bSigs = (bc && bc.discrete_signals) || [];
+      for (const as of aSigs) {
+        const bs2 = bSigs.find(s => s.signal_name === as.signal_name);
+        if (!bs2) {
+          fail(`${ac.id}.${as.signal_name}: required signal missing from baseboard.`);
+          continue;
+        }
+        if (as.pin && bs2.pin && as.pin !== bs2.pin) {
+          fail(`${ac.id}.${as.signal_name}: pin mismatch — OAC=${as.pin}, baseboard=${bs2.pin}.`);
+        } else {
+          pass(`${ac.id}.${as.signal_name}: signal present and pin verified.`);
+        }
+      }
+    }
+    if (!anySig) info('No required discrete signals declared by OAC.');
+  }
+
+  // ── CHECK 12: OAC Spec Revision ─────────────────────────
+  await delay(200);
+  log('CHECK 12 — OAC Spec Revision (metadata.oac_spec_revision)', 'section');
+  {
+    const av = (ad.metadata || {}).oac_spec_revision;
+    const bv = (bs.metadata || {}).oac_spec_revision;
+    info(`OAC: ${av || '(not declared)'}  |  Baseboard: ${bv || '(not declared)'}`);
+    if (!av || !bv) {
+      warn('oac_spec_revision not declared in one or both schemas — revision compatibility unverified.');
+    } else if (av === bv) {
+      pass(`Spec revision match: ${av}.`);
+    } else {
+      warn(`Spec revision differs — OAC targets ${av}, baseboard targets ${bv}. Verify backward compatibility.`);
+    }
+  }
+
+  // Summary
+  const nP = results.filter(r => r.result === 'PASS').length;
+  const nW = results.filter(r => r.result === 'WARN').length;
+  const nF = results.filter(r => r.result === 'FAIL').length;
+  log('', 'info');
+  log(`Evaluation complete — PASS: ${nP}  WARN: ${nW}  FAIL: ${nF}`, 'info');
+
+  return results;
+}
+
+// ─────────────────────────────────────────────────────────
+// Init
+//
+// Nothing is configured at load, so every OAC slot starts shut and the summary
+// says why. The first thing the tool asks for is the baseboard slot, and the
+// first thing it asks of the card is the metadata file.
+//
+// The PDR panel is drawn immediately and in full, dimmed. The repository is a
+// property of the OAC, not of the run: the records exist whether or not a
+// controller has read them, and showing an empty panel until the sequence
+// starts would suggest the controller creates them.
+// ─────────────────────────────────────────────────────────
+renderBbSummary();
+setGate();
+updateSummary();
+pdrReset();
+hvRenderSlot();
+hvRenderCard();
+</script>
+</body>
+</html>

@@ -20,9 +20,9 @@ There is one example because there is one legal shape. All three roles are manda
     "schema_version": "0.9",
     "oac_spec_revision": "0.9",
     "files": {
-      "cid":  { "file_identifier": 1608, "file_name": "OAC_CID.json"  },
-      "scdd": { "file_identifier": 1601, "file_name": "OAC_SCDD.json" },
-      "scda": { "file_identifier": 1604, "file_name": "OAC_SCDA.json" }
+      "cid":  { "file_identifier": 3, "file_name": "OAC_CID.json"  },
+      "scdd": { "file_identifier": 4, "file_name": "OAC_SCDD.json" },
+      "scda": { "file_identifier": 5, "file_name": "OAC_SCDA.json" }
     }
   }
 }
@@ -32,9 +32,9 @@ What every conformant OAC publishes. There is no metadata entry for the metadata
 
 The two revisions both read `0.9` here, and that coincidence is the one thing in this example most likely to mislead. `schema_version` says which revision of the metadata specification this *document* conforms to; `oac_spec_revision` says which revision of the OAC Base Specification the *card* was designed against, and is the same value the card's CID carries. They are equal in every document in this repository only because both specifications currently sit at 0.9. Specification Section 5.3 states they move independently, and the self-test has a `SPEC_REVISION_INDEPENDENT` case asserting a document in which they differ is accepted.
 
-The identifiers are not consecutive and not ordered, which is deliberate. They are drawn from an OAC's own PDR repository alongside whatever other device files it publishes, and nothing in the model gives the three management files adjacent numbering. A controller that assumes `cid + 1` is the Definition will work against an example and fail against a card.
+The three identifiers are `3`, `4` and `5` because those are the values the [OAC PDR Reference](../../pdr/) carries on the File Descriptor PDRs it writes out for these same files, and the two documents are easier to read side by side when they agree. They are consecutive here for that reason and for no other. Nothing in the model gives the management files adjacent numbering: they are drawn from an OAC's own PDR repository alongside whatever other device files it publishes, and the metadata file's own identifier — `6` in the Reference — does not even appear in this document. A controller that assumes `cid + 1` is the Definition will work against this example and fail against a card.
 
-What they must be is **distinct**. Setting `scdd` to 1608 here would produce a document that passes every structural check and sends the controller to the CID when it asked for the Definition. See the `DUPLICATE_IDENTIFIER` case in [`../tools/test-validate-metadata.py`](../tools/).
+What they must be is **distinct**. Setting `scdd` to `3` here would produce a document that passes every structural check and sends the controller to the CID when it asked for the Definition. See the `DUPLICATE_IDENTIFIER` case in [`../tools/test-validate-metadata.py`](../tools/).
 
 ---
 

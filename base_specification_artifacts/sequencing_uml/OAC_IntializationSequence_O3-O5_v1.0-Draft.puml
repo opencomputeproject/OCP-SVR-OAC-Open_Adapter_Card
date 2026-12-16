@@ -1,0 +1,56 @@
+@startuml OAC Primary Power Enable Sequence O3 to O5
+
+' ─────────────────────────────────────────────────────────────────────────
+' DRAFT ARTIFACT — NOT AN APPROVED OCP SPECIFICATION
+'
+' This diagram tracks the OCP Open Adapter Card Base Specification
+' v1.0-DRAFT, Section 10.2.7.2 Primary Power Enable Sequence (O3 to O5).
+'
+' v1.0-Draft is a working draft under OCP OAC workstream review. It is NOT
+' OAC Base Specification v1.0 and carries no OCP ratification. Content is
+' subject to change without notice up to and including removal.
+' ─────────────────────────────────────────────────────────────────────────
+
+title OAC Primary Power Enable Sequence (O3 to O5)\n<size:10><i>Tracks Base Specification v1.0-DRAFT §10.2.7.2 — draft, not ratified</i></size>
+
+participant Baseboard
+participant OAC
+
+== OAC Primary Power Enable, O3 to O5 ==
+
+note left of Baseboard
+O3
+end note
+Baseboard -> Baseboard: Confirm CID compatibility and SCDA acceptance
+note right of Baseboard
+Per §10.2.6.2, BOTH gates shall pass before primary power
+is enabled: successful CID-based compatibility validation,
+and SCDA acceptance as indicated by the SCDA Acceptance
+State Sensor reporting Valid Configuration.
+end note
+Baseboard -> Baseboard: Energize primary power bus bar at CID-declared voltage
+Baseboard -> Baseboard: Confirm primary input voltage present and in range
+Baseboard -> OAC: Assert OAC_PWR_EN
+OAC -> OAC: Enable primary VRs, clocks, device power sequencing
+OAC -> Baseboard: Assert OAC_PWR_GD
+note right of Baseboard
+When multiple OACs are installed within a platform,
+primary power may be applied sequentially.
+As a result, the time between OAC_PWR_GD assertion
+and the next primary power-up event may vary and
+is platform-dependent.
+end note
+
+note left of Baseboard
+O4
+end note
+OAC -> OAC: Latch SCD configuration on the O3 to O4 transition
+Baseboard -> OAC: Deassert OAC_PLT_RST#
+OAC -> OAC: Initialize devices in primary power domain
+Baseboard -> OAC: Enumerate devices
+
+note left of Baseboard
+O5
+end note
+
+@enduml

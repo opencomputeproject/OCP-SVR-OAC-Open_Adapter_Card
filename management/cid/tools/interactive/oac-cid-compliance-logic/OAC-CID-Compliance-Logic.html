@@ -229,6 +229,10 @@ main {
 .chip-fail { background: var(--red-bg); color: var(--red); border: 1px solid #F1C0B9; }
 .chip-pass { background: var(--green-bg); color: var(--green); border: 1px solid #A8D5B5; }
 .chip-warn { background: var(--yellow-bg); color: var(--yellow); border: 1px solid #F0C98A; }
+/* SKIP is deliberately neutral. It marks a check that had nothing to test
+   because an optional field was legitimately absent -- not a check that was
+   avoided, and not a finding against the OAC. */
+.chip-skip { background: #f1f2f3; color: var(--ocp-muted); border: 1px solid #d8dadc; }
 
 .outcome-label {
   font-size: 13px;
@@ -571,6 +575,10 @@ main {
         </div>
         <div class="outcome-row">
           <span class="outcome-chip chip-pass">&#10003; PASS</span>
+          <span class="outcome-label"><code>minimum_lanes</code> absent. It is Optional, and its absence is a positive statement &mdash; Section 7.4.3: the OAC shall operate with any lane count the host negotiates, down to the protocol minimum. There is no vendor floor to test, so nothing here can block energization. This is not a warning</span>
+        </div>
+        <div class="outcome-row">
+          <span class="outcome-chip chip-pass">&#10003; PASS</span>
           <span class="outcome-label">Protocol and direction match; available lanes &ge; <code>minimum_lanes</code></span>
         </div>
       </div>
@@ -582,9 +590,13 @@ main {
       <div class="check-header">
         <div class="check-num">10</div>
         <div class="check-title">Lane Pin Assignments &nbsp;<span style="font-weight:400;font-size:11px;color:var(--ocp-muted);">per connector</span></div>
-        <div class="check-field">lanes[required=true]</div>
+        <div class="check-field">lanes[0 &hellip; minimum_lanes-1], both directions</div>
       </div>
       <div class="check-body">
+        <div class="outcome-row">
+          <span class="outcome-chip chip-skip">&#8213; SKIP</span>
+          <span class="outcome-label">No <code>minimum_lanes</code> on this group, so no lane is required. Section 7.4.3 is explicit that lane objects carry <strong>no</strong> <code>required</code> field and that the controller derives required status from <code>minimum_lanes</code>: lanes 0 through (<code>minimum_lanes</code> &minus; 1), in both directions, form a contiguous required block and everything above it is a negotiated performance lane. With no floor there is no block to verify</span>
+        </div>
         <div class="outcome-row">
           <span class="outcome-chip chip-fail">&#10005; FAIL</span>
           <span class="outcome-label">A required lane is missing from the OAC CID declaration</span>

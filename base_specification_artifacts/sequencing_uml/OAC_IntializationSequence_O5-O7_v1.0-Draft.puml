@@ -1,0 +1,55 @@
+@startuml OAC Power-Constrained Operation O5 to O7
+
+' ─────────────────────────────────────────────────────────────────────────
+' DRAFT ARTIFACT — NOT AN APPROVED OCP SPECIFICATION
+'
+' This diagram tracks the OCP Open Adapter Card Base Specification
+' v1.0-DRAFT, Section 10.2.7.3 Power-Constrained Operation (O5 to O7).
+'
+' v1.0-Draft is a working draft under OCP OAC workstream review. It is NOT
+' OAC Base Specification v1.0 and carries no OCP ratification. Content is
+' subject to change without notice up to and including removal.
+' ─────────────────────────────────────────────────────────────────────────
+
+title OAC Power-Constrained Operation (O5 to O7)\n<size:10><i>Tracks Base Specification v1.0-DRAFT §10.2.7.3 — draft, not ratified</i></size>
+
+participant Baseboard
+participant OAC
+
+== OAC Power Throttling, O5 to O6 ==
+
+note left of Baseboard
+O5
+end note
+alt baseboard initiated
+  Baseboard -> OAC: Write Operational Power Limit via PLDM
+  OAC -> OAC: Reduce power to the new limit
+else OAC initiated
+  OAC -> OAC: Reduce power to a new limit
+end
+OAC -> Baseboard: OPL PLDM Transition Event
+
+note left of Baseboard
+O6
+end note
+
+== OAC Emergency Power Reduction, O5/O6 to O7 ==
+
+note left of Baseboard
+O5/O6
+end note
+note right of Baseboard
+Emergency power reduction may occur directly from O5
+or from O6. Assertion of OAC_PWRBRK# takes precedence
+over all software- and firmware-configured operating
+power limits.
+end note
+Baseboard -> OAC: Assert OAC_PWRBRK#
+OAC -> OAC: Reduce power to OPL-EMG within §10.1.3 timing
+OAC -> Baseboard: OPL PLDM Transition Event
+
+note left of Baseboard
+O7
+end note
+
+@enduml

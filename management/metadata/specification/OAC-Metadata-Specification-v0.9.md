@@ -421,9 +421,9 @@ A template for authoring is provided at `../templates/OAC-METADATA-TEMPLATE.json
     "schema_version": "0.9",
     "oac_spec_revision": "0.9",
     "files": {
-      "cid":  { "file_identifier": 1608, "file_name": "OAC_CID.json"  },
-      "scdd": { "file_identifier": 1601, "file_name": "OAC_SCDD.json" },
-      "scda": { "file_identifier": 1604, "file_name": "OAC_SCDA.json" }
+      "cid":  { "file_identifier": 3, "file_name": "OAC_CID.json"  },
+      "scdd": { "file_identifier": 4, "file_name": "OAC_SCDD.json" },
+      "scda": { "file_identifier": 5, "file_name": "OAC_SCDA.json" }
     }
   }
 }

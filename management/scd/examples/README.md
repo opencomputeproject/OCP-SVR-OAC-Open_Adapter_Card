@@ -110,6 +110,30 @@ Triples A and C contain CIDs that reference connector profiles, and `--profiles 
 
 To author new documents, start from the [templates](../templates/).
 
+To watch a Definition drive a live sequence instead of validating it in batch, configure a virtual
+baseboard in the
+[OAC Insertion, Discovery and Initialization Emulator](../../tools/interactive/oac-insertion-emulator/)
+and then load the OAC Metadata file, the CID and the SCDD. The metadata file comes first and is
+required — it is the only OAC management file a controller finds by name, and the `FileIdentifier`
+the CID and the Definition are opened with comes out of its role list — but there is only one legal
+shape for the document, so [`../../metadata/examples/`](../../metadata/examples/) has a single
+example that serves every triple here. After it, load the CID and the SCDD of any triple. The
+emulator composes the Assignment itself
+and lets you export it, so the SCDA files here are the expected answer rather than an input.
+Pairing Definition B against CID A is the quickest way to see a Definition-conformance failure;
+omitting `ocp.initial_power_max_w` or the link subdivision field in its Platform Policy panel is
+the quickest way to see the §7.7 Missing Configuration path. `ocp.slot_id` cannot be omitted there
+— the emulator supplies it from the baseboard configuration, since the slot identifier is a
+platform fact rather than a policy choice.
+
+The emulator's worked baseboard configurations in
+[`../../tools/interactive/oac-insertion-emulator/baseboards/`](../../tools/interactive/oac-insertion-emulator/baseboards/)
+already carry the profile library each triple needs, and each one names the triples it is built
+for. Triples A and C contain CIDs that reference connector profiles, and a configuration whose
+library is empty will refuse them: unlike the batch validator, the emulator resolves profiles
+during its CID evaluation, which happens before the SCD phase, so an unheld profile stops the
+sequence at check 6 regardless of whether any Definition field binds into that connector.
+
 ## Notes
 
 **The example CIDs are v0.9 CIDs.** Each protocol group carries a `name`, and no `link_subdivision` array is present — the two CID features the binding rules depend on. See CHANGELOG.md.

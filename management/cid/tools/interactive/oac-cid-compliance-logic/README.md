@@ -30,7 +30,7 @@ is prohibited. See [`../../../../metadata/`](../../../../metadata/).
 | 7 | Connector Impedance | `connectors[].impedance_ohm` |
 | 8 | connector_profile Resolution | `connectors[].connector_profile` |
 | 9 | HS Lane Parameters | `high_speed_lanes.*`, `minimum_lanes` |
-| 10 | Lane Pin Assignments | `lanes[required=true].*` |
+| 10 | Lane Pin Assignments | `lanes[0 … minimum_lanes-1]`, both directions |
 | 11 | Reference Clocking | `clocking[required=true].*` |
 | 12 | Required Discrete Signals | `discrete_signals[required=true].*` |
 | 13 | Spec Revision | `metadata.oac_spec_revision` |
@@ -52,6 +52,21 @@ connector carrying high-speed signals must declare one or the other.
 
 **Check 9 — high-speed lanes.** There is no `link_role` comparison. The field is not part of the
 v0.9 schema — link topology has no bearing on the power decision.
+
+`minimum_lanes` is Optional, and an OAC that omits it has not left information out. Specification
+Section 7.4.3 reads: *"When absent, the OAC shall operate with any lane count the host negotiates,
+down to the protocol minimum."* That is a complete statement of the card's tolerance, so there is no
+vendor floor for the controller to test and nothing in this check that could block energization. The
+outcome is **PASS**, not WARN — warning on it would report a conformant OAC as DEGRADED for
+declaring exactly what the specification allows.
+
+**Check 10 — required lanes are derived, never read.** Lane objects carry **no** `required` field.
+Section 7.4.3 is explicit that the upstream management controller derives each lane's required
+status from `minimum_lanes`: when the floor is *N*, lanes 0 through *N*−1 in **both** directions
+form a contiguous required block, and every lane above it is a negotiated performance lane. A
+controller that instead filters lanes on a `required` property silently verifies nothing, because no
+conformant CID has one to read. When no floor is declared, no lane is vendor-required and the check
+**SKIP**s.
 
 ## Verdicts
 

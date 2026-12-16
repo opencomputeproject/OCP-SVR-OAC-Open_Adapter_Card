@@ -90,9 +90,12 @@ cid/
 └── tools/
     └── interactive/                       ← Self-contained browser tools, no build step
         ├── oac-cid-editor/
-        ├── oac-cid-insertion-emulator/
         └── oac-cid-compliance-logic/
 ```
+
+The Insertion Emulator is **not** in this tree. It reads the metadata file, the CID and the SCD
+Definition together, so it lives in [`../tools/interactive/`](../tools/interactive/) alongside the
+artifact folders rather than inside one of them.
 
 Every directory carries its own `README.md`.
 
@@ -252,14 +255,24 @@ documents appear side by side.
 
 ## Tooling
 
-All three tools in [`tools/interactive/`](tools/interactive/) are single-file HTML with no
+The CID tools in [`tools/interactive/`](tools/interactive/) are single-file HTML with no
 dependencies, no server, and no build step. Open them directly in a browser.
 
 | Tool | Purpose |
 |------|---------|
 | [CID Editor](tools/interactive/oac-cid-editor/) | Guided or manual CID and profile authoring, visual pin map, live JSON preview |
-| [Insertion Emulator](tools/interactive/oac-cid-insertion-emulator/) | Animated insertion simulation; load a baseboard capability file and a CID, watch the compliance checks run |
 | [Compliance Logic](tools/interactive/oac-cid-compliance-logic/) | Static reference diagram of the controller's check sequence and its failure outcomes |
+
+A third tool evaluates CIDs but is not a CID tool:
+
+| Tool | Purpose |
+|------|---------|
+| [OAC Insertion, Discovery and Initialization Emulator](../tools/interactive/oac-insertion-emulator/) | Animated seating simulation; configure a virtual baseboard slot, load an [OAC Metadata file](../metadata/), a CID and an [SCD Definition](../scd/), then watch the [PDR](../pdr/) walk, the CID checks, the configuration exchange, and the O-state sequence run. The composed Assignment is exportable. Sequencing tracks Base Spec v1.0-Draft |
+
+It was in `tools/interactive/` until 2026-12-15 and moved to
+[`../tools/interactive/`](../tools/interactive/) because four documents cross its loaders and only
+one of them is the CID. Links to the old path are stale; the CID checks it runs are unchanged, and
+they still follow the Compliance Logic diagram above.
 
 ---
 
@@ -318,8 +331,6 @@ Open items against the shipped v0.9 content, recorded so they are not rediscover
 
 | Issue | Location |
 |-------|----------|
-| The two original reference examples omit `schema_version` and `oac_spec_revision`, which Table 7.2-1 marks **Required**. Their `metadata` objects carry only `description`. The three excursion examples are not affected | `examples/v0.9/OAC-CID-0.9-2500W-…` and `…-SW-2500W-…` |
-| The same two example descriptions read "645W OPL-EMG" while the declared `opl_emg_w` is 625 | `examples/v0.9/OAC-CID-0.9-2500W-…` and `…-SW-2500W-…` |
 | Section 7.4.3 justifies the eight-protocol-group limit by "the uint32 SCD effecter encoding … one 4-bit nibble per protocol group" — a rationale inherited from a superseded SCD draft that no longer describes how SCD works. The limit itself is correct; only the justification is stale | `specification/`, Section 7.4.3 |
 | The three interactive HTML tools still say "adapter" where the specification now says "the OAC", and the compliance logic diagram labels the validation clause 8.3, which the 2026-10-08 revision renumbered to 9.3. The tool READMEs record this; the tools themselves have not been regenerated | `tools/interactive/` |
 
@@ -327,6 +338,12 @@ One mechanism is still annotated **WORK IN PROGRESS** inside the specification i
 expected to change before v0.9 is published as final: the Section 8.5 profile applicability cases.
 Section 6.3's annotation was lifted in the 2026-11-09 revision when file discovery moved to the
 OAC Metadata file. See [specification/README.md](specification/README.md#open-items).
+
+Resolved on 2026-12-15 and recorded here so they are not re-reported: the two original reference
+examples in `examples/v0.9/` now declare `schema_version` and `oac_spec_revision` as `0.9`, which
+Table 7.2-1 marks Required and which CID check 12 compares a slot against, and their descriptions
+now read "625W OPL-EMG" in agreement with the `opl_emg_w` they have always declared. Both defects
+were confined to the `metadata` object; no structural content changed.
 
 Resolved in the 2026-10-08 revision and recorded here so they are not re-reported: the Section 2
 reference list (MessagePack and RFC 1952 removed, DSP0236/DSP0248/DSP0249 added, DSP0242 cited

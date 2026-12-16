@@ -98,6 +98,16 @@ Record handles need be neither contiguous nor ordered, and an upstream managemen
 
 ---
 
+## Seeing the repository walked
+
+The [Insertion Emulator](../tools/interactive/oac-insertion-emulator/) draws all fifteen records as a panel and lights them up as its step 0 narration reaches them, which is the quickest way to read this reference as a sequence rather than as a table. Two values in that panel are taken from live data rather than from here: each `FileIdentifier` is read out of the OAC Metadata document loaded into the tool, and each size sensor reads the real byte count of the file in hand, falling back to the example size and marking it where none was loaded.
+
+The emulator's walk begins where a controller's does — a `FileName` match against a `PDRType` 30 record — and follows an identifier the previous step produced at every step after it. It never reads a handle to decide what a record is, for the reason the paragraph above gives.
+
+The three `file_identifier` values in [`../metadata/examples/`](../metadata/examples/) are `3`, `4` and `5` to agree with the File Descriptor PDRs here, so the two documents can be read side by side. That agreement is editorial. A `FileIdentifier` and a `RecordHandle` are unrelated quantities, and neither document makes any value in the other normative.
+
+---
+
 ## Open items
 
 Section 12 of the reference carries three, all for OCP OAC workstream resolution: the `FileCapabilities` bits no specification fixes — `FileTrunc`, `DataVolatility`, `FcZeroLengthPermitted`, `Read Polled`; whether to ask DMTF for a classification that names configuration content, since `OtherFile` says only what the two SCD files are not; and the CID's `SuperiorDirectoryFileIdentifier`, which OAC-METADATA-SPEC and OAC-SCD-SPEC fix for their own files and OAC-CID-SPEC leaves unstated.

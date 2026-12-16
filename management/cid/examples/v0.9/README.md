@@ -17,7 +17,7 @@ current status.
 
 | File | Form Factor | Power | Connectors |
 |------|-------------|-------|-----------|
-| [OAC-CID-0.9-2500W-PCIe-x16-(Example_using_connector_profile).json](OAC-CID-0.9-2500W-PCIe-x16-%28Example_using_connector_profile%29.json) | Double-wide offset | +50V, 125A (BK125), 2500 W OPL-MAX, 625 W OPL-EMG | CONN0 only, by profile reference |
+| [OAC-CID-0.9-2500W-PCIe-x16-(Example_using_connector_profile).json](OAC-CID-0.9-2500W-PCIe-x16-%28Example_using_connector_profile%29.json) | Double-wide offset | +50V, 125A (BK125), 2500 W OPL-MAX, 625 W OPL-EMG, excursion declared | CONN0 only, by profile reference |
 | [OAC-CID-0.9-SW-2500W-16L_PCIe-96L_Ethernet(Example_mixed_definition).json](OAC-CID-0.9-SW-2500W-16L_PCIe-96L_Ethernet%28Example_mixed_definition%29.json) | Single-wide | +50V, 100A (BK100), 2500 W OPL-MAX, 625 W OPL-EMG, OPL-SET floor 625 W | CONN0 explicit + CONN1–CONN6 by profile reference |
 | [OAC-CID-0.9-ExampleA-Excursion-4800W.json](OAC-CID-0.9-ExampleA-Excursion-4800W.json) | Double-wide | +50V, 125A (BK125), 4800 W OPL-MAX, 1200 W OPL-EMG, OPL-SET floor 1200 W | CONN0 only, by profile reference |
 | [OAC-CID-0.9-ExampleB-Excursion-600W.json](OAC-CID-0.9-ExampleB-Excursion-600W.json) | Single-wide | +12V, 100A (BK100), 600 W OPL-MAX, 200 W OPL-EMG, OPL-SET floor 200 W | CONN0 only, by profile reference |
@@ -36,6 +36,13 @@ on that connector, because a profile reference and explicit declarations are mut
 This is the shortest conformant CID shape. Where a ratified profile matches the card's pinout, the
 per-lane pin map need not be repeated — the controller already has built-in knowledge of every
 profile ratified at or before the declared `schema_version`, so there is no runtime fetch.
+
+It also declares `power.excursion` on the recommended interval grid, peaking at 2.00 at 10 µs. That
+peak implies exactly 100 A at the +50V input, which is the BK125 connector's derated continuous
+rating, and the coincidence is deliberate: this example is the one most often loaded first, and
+keeping its peak at the derate keeps it clear of the open pulse-current question that Excursion
+Example C exists to raise. Every point sits inside the piecewise Section 10.1.4 envelope with room
+to spare.
 
 The card declares only the two mandatory power fields, `opl_max_w` and `opl_emg_w`, and no
 `opl_set_min_w`, so OPL-SET is not supported. A corresponding SCD Definition therefore has no settable power band, and offers neither
@@ -103,19 +110,19 @@ delimiter and silently truncates direct links.
 
 ## Known Issues
 
-The two original examples — the profile-reference and mixed-definition files — have conformance
-defects against the v0.9 specification, recorded here so the files are not taken as fully normative
-references until corrected. The three excursion examples are not affected; they declare
-`schema_version` and `oac_spec_revision` and their descriptions agree with their declared values.
+**None.** Every example in this folder declares the metadata Table 7.2-1 marks as required and
+states nothing that contradicts its own data.
 
-| Issue | Detail |
-|-------|--------|
-| Missing required metadata | Both `metadata` objects contain only `description`. Table 7.2-1 marks **`schema_version` and `oac_spec_revision` as Required**, and neither is present in either file |
-| Description contradicts data | Both descriptions read "645W OPL-EMG" while the declared `opl_emg_w` is `625`. The table above states the declared value, which is the one that governs |
+The two original examples — the profile-reference and mixed-definition files — previously carried
+two conformance defects against the v0.9 specification, both confined to the `metadata` object and
+both **corrected on 2026-12-15**. Their `metadata` objects held only a `description`, with no
+`schema_version` and no `oac_spec_revision`, though Table 7.2-1 marks both as Required; they now
+declare `0.9` for each, which is the revision the rest of the folder is built to and the revision
+CID check 12 compares a slot against. Their descriptions also read "645W OPL-EMG" while the declared
+`opl_emg_w` was `625`; the free text now states 625, which is the value that always governed.
 
 The structural content of both examples — connector declarations, pin maps, profile references, and
-power envelopes — is correct and useful. The defects are confined to the `metadata` object and the
-free-text description.
+power envelopes — was correct throughout and was not touched by either correction.
 
 ---
 
@@ -124,5 +131,5 @@ free-text description.
 - [Template](../../templates/v0.9/) — blank annotated starting point
 - [Connector Profiles](../../profiles/) — the profiles referenced here, both still under review for ratification
 - [CID Editor](../../tools/interactive/oac-cid-editor/) — load either file to inspect it visually
-- [Insertion Emulator](../../tools/interactive/oac-cid-insertion-emulator/) — run either file against a baseboard capability declaration
+- [OAC Insertion, Discovery and Initialization Emulator](../../../tools/interactive/oac-insertion-emulator/) — run either file against a baseboard capability declaration and an SCD Definition. Load the profiles above into its Controller Profile Library first, or the profile references here will not resolve
 - [SCD Examples](../../../scd/examples/) — matched CID + Definition + Assignment triples

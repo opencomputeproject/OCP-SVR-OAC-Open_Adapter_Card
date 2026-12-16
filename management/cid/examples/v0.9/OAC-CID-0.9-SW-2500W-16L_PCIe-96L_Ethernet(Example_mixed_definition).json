@@ -1,7 +1,9 @@
 {
   "oac_cid": {
     "metadata": {
-      "description": "Example CID: Single Wide, PCIe x16, 96L 200G Ethernet Scale Up, +50V Input Voltage, 2500W OPL-MAX, 645W OPL-EMG"
+      "schema_version": "0.9",
+      "oac_spec_revision": "0.9",
+      "description": "Example CID: Single Wide, PCIe x16, 96L 200G Ethernet Scale Up, +50V Input Voltage, 2500W OPL-MAX, 625W OPL-EMG"
     },
     "power": {
       "primary": {

@@ -8,6 +8,24 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-15 — Workstream review revision 6
+
+In-place revision of the v0.9 document. **Not breaking in any respect, and not a conformance change.** Three example values move. No normative clause, schema keyword, validator rule, or self-test case changes, and a document conformant to revision 5 is conformant to this one.
+
+### Changed — the example `file_identifier` values agree with the OAC PDR Reference
+
+- **`cid` `1608` → `3`, `scdd` `1601` → `4`, `scda` `1604` → `5`,** in `examples/OAC-METADATA-0.9-ExampleA-Minimal.json` and in the three places the example document is quoted: `README.md`, `examples/README.md`, and Specification Annex A.1. These are the values the [OAC PDR Reference](../pdr/) carries on the `FileIdentifier` field of the File Descriptor PDR for each of these same three files, so the two documents can now be read side by side without the reader reconciling two sets of numbers for one field.
+
+  The old values were worse than merely different. `1608`, `1601` and `1604` all fall inside the band the PDR Reference uses for its example **record handles**, where `1608` is the SCDD's File Descriptor PDR, `1601` is the logical containment Entity Association PDR, and `1604` is the metadata file's Device File State Sensor. A `FileIdentifier` and a `RecordHandle` are unrelated quantities, and three identifiers drawn from the handle range invited the reader to think otherwise.
+
+- **The `examples/README.md` paragraph on identifier spacing is rewritten.** It previously taught that the identifiers were "not consecutive and not ordered, which is deliberate." After this change they are both. The paragraph now says why — the Reference numbers them that way and nothing else turns on it — and keeps the warning it existed to carry: a controller that assumes `cid + 1` is the Definition will work against this example and fail against a card. It also notes that the metadata file's own identifier, `6` in the Reference, does not appear in this document at all, which is the rule of Section 7.4 restated at the one place a reader is counting identifiers.
+
+- **The authoring template is unchanged.** `templates/OAC-METADATA-TEMPLATE.json` keeps its `1`, `2`, `3` placeholders and the `$comment` telling the author they are almost certainly not theirs. The template's job is to be obviously unfilled; the example's job is to be a worked case, and only the example has a counterpart to agree with.
+
+- **Nothing in this revision makes any identifier value normative.** Specification Section 7.4 continues to fix only that the three values be present, distinct, and within `uint16`. The OAC assigns them.
+
+---
+
 ## [0.9] — 2026-12-02 — Workstream review revision 5
 
 In-place revision of the v0.9 document. **Not breaking in any respect.** One sentence changes, and it describes a neighbouring specification rather than this one. The metadata file's content, schema, template, examples, and validator are untouched.

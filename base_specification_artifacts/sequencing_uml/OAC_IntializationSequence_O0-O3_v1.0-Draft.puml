@@ -1,0 +1,102 @@
+@startuml OAC Management Initialization Sequence O0 to O3
+
+' ─────────────────────────────────────────────────────────────────────────
+' DRAFT ARTIFACT — NOT AN APPROVED OCP SPECIFICATION
+'
+' This diagram tracks the OCP Open Adapter Card Base Specification
+' v1.0-DRAFT, Section 10.2.7.1 Management Initialization Sequence (O0 to O3).
+'
+' v1.0-Draft is a working draft under OCP OAC workstream review. It is NOT
+' OAC Base Specification v1.0 and carries no OCP ratification. Content is
+' subject to change without notice up to and including removal. The
+' published v0.9 diagrams in this directory remain the artifacts that
+' correspond to an approved specification revision.
+' ─────────────────────────────────────────────────────────────────────────
+
+title OAC Management Initialization Sequence (O0 to O3)\n<size:10><i>Tracks Base Specification v1.0-DRAFT §10.2.7.1 — draft, not ratified</i></size>
+
+participant Baseboard
+participant OAC
+
+== OAC Management Initialization, O0 to O3 ==
+
+note left of Baseboard
+O0
+end note
+Baseboard <- OAC: Assert OAC_PRSNT[0:6]#
+note right of Baseboard
+OAC_PRSNT[0:6]# assertion is initiated by physical insertion
+and seating of the OAC. Presence is indicated by
+grounding OAC_PRSNT[0:6]# or MPESTI-based discovery.
+
+Per §10.2.7.1.1, gating +12V_AUX on OAC_PRSNT[0:6]# is
+OPTIONAL. The platform may provide +12V_AUX continuously.
+The OAC does not support hot insertion or hot removal.
+end note
+Baseboard -> Baseboard: Check OAC presence
+
+note left of Baseboard
+O1
+end note
+Baseboard -> OAC: Provide +12V Auxiliary Power
+OAC -> OAC: Enable standby VRs, clocks, USB hubs...
+OAC -> OAC: Validate standby power environment
+OAC -> Baseboard: Assert OAC_AUX_PWR_GD
+
+note left of Baseboard
+O2
+end note
+Baseboard -> OAC: Deassert OAC_MC_RST#
+OAC -> OAC: Initialize MC subsystem
+OAC -> OAC: Boot MC
+OAC -> OAC: Enable MCTP/PLDM services
+OAC -> Baseboard: Assert OAC_MC_RDY
+
+note left of Baseboard
+O3
+end note
+Baseboard -> OAC: Enumerate USB management interface
+Baseboard -> OAC: Establish MCTP/PLDM communication
+
+group Step 0 — Metadata discovery
+  Baseboard -> OAC: Query OAC Metadata file (OAC_METADATA.json)
+  Baseboard -> Baseboard: Validate Metadata; resolve CID, SCDD, SCDA FileIdentifiers
+  note right of Baseboard
+    The Metadata file is located by its reserved File Name and is the
+    only management file found by name. §10.2.7.1.5 prohibits bypassing
+    Metadata discovery to locate the CID by a predefined filename.
+    Failure here terminates the sequence; OAC_PWR_EN remains deasserted.
+  end note
+end
+
+group Step 1 — Interoperability determination
+  Baseboard -> OAC: Query OAC Connector Interface Definition (CID)
+  Baseboard -> Baseboard: Check platform compatibility against CID
+  note right of Baseboard
+    Failure here terminates the sequence. The SCDD is never
+    retrieved and the OAC is not powered.
+  end note
+end
+
+group Step 2-3 — Configuration
+  Baseboard -> OAC: Query OAC Slot Configuration Data Definition (SCDD)
+  Baseboard -> Baseboard: Resolve cid_binding objects against the CID
+  Baseboard -> Baseboard: Derive Slot Configuration Data Assignment (SCDA)
+end
+
+group Step 4-5 — Delivery and validation
+  Baseboard -> OAC: Write Slot Configuration Data Assignment (SCDA)
+  OAC -> OAC: Validate SCDA against operational requirements
+  OAC -> OAC: Apply SCDA to OAC
+  OAC -> OAC: Update SCDA Acceptance State Sensor
+end
+
+group Step 6 — Acceptance gate
+  Baseboard -> OAC: Query SCDA Acceptance State Sensor
+  note right of Baseboard
+    The baseboard shall assert OAC_PWR_EN only on
+    State Set 15 state 1, Valid Configuration.
+  end note
+end
+
+@enduml

@@ -28,6 +28,13 @@ Platform Descriptor Record the three specifications require an OAC to publish �
 PDRs, the sensor PDRs, and the Entity Association PDRs that relate them. The three specifications'
 PLDM field value annexes point there rather than repeating the records.
 
+A fifth directory, [`tools/`](tools/), holds no specification and no artifact at all. It is where
+tooling goes when it spans the artifacts rather than serving one of them — currently the
+[Insertion Emulator](tools/interactive/oac-insertion-emulator/), which reads the metadata file, the
+CID and the Definition, composes an Assignment, and walks the PDR repository while it does so.
+Tooling that reads a single artifact stays with that artifact in `cid/tools/`, `scd/tools/` or
+`metadata/tools/`.
+
 ---
 
 ## Why the CID and the SCD Are Separate
@@ -356,6 +363,7 @@ configuration. Each exists because removing it breaks that case.
 | A BMC or baseboard implementer | [metadata/specification/](metadata/specification/) first — it is what you read first at runtime — then [cid/specification/](cid/specification/) and [scd/specification/](scd/specification/) |
 | Looking for worked examples | [scd/examples/](scd/examples/) — matched CID + Definition + Assignment triples |
 | Authoring a CID interactively | [cid/tools/interactive/](cid/tools/interactive/) |
+| Watching the sequence above run instead of reading it | [tools/interactive/oac-insertion-emulator/](tools/interactive/oac-insertion-emulator/) |
 | Validating what you wrote | [scd/tools/](scd/tools/) — `validate-scd.py` · [metadata/tools/](metadata/tools/) — `validate-metadata.py` |
 
 The SCD examples are the fastest way in. They are the only place the CID, Definition, and Assignment
@@ -378,3 +386,10 @@ The subdirectories are organized differently, deliberately:
 
 Do not harmonize these without raising it with the workstream. Each reflects a decision about how
 that specification expects to be consumed.
+
+One further rule governs tooling, and it is about scope rather than versioning: **a tool lives with
+the artifact whose rules it enforces, and `tools/` is for the ones that enforce no single
+artifact's.** `validate-scd.py` takes a `--cid` argument and still belongs in `scd/tools/`, because
+every check it performs is an SCD check and the CID is an input it measures against. The Insertion
+Emulator belongs in `tools/` because no one artifact's rules are the ones it is demonstrating. The
+test is whose rules, not how many files.

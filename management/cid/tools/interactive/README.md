@@ -1,14 +1,23 @@
 # OAC CID Interactive Tools
 
-Interactive HTML tools for authoring, validating, and visualizing OAC Connector Interface Definitions (CIDs). All tools are self-contained single-file HTML pages — open directly in any modern browser, no server or installation required.
+Interactive HTML tools for authoring, validating, and visualizing OAC Connector Interface Definitions (CIDs). Both tools are self-contained single-file HTML pages — open directly in any modern browser, no server or installation required.
 
-All tools use JSON format per the CID v0.9 schema and reflect the current OCP OAC Base Specification v0.9.
+Both read JSON per the CID v0.9 schema and reflect OCP OAC Base Specification v0.9.
 
-All three tools operate on a CID document that is already in hand. Locating it is the job of the
-**OAC Metadata file** — the first file the upstream management controller reads and the only one it
-finds by name. The Insertion Emulator and the Compliance Logic diagram both show that step in their
-sequence, but neither performs it: these are offline tools and there is no OAC to query. See
-[`../../../metadata/`](../../../metadata/) for what happens before the CID is opened.
+A CID does not arrive from nowhere. Locating it is the job of the **OAC Metadata file** — the first
+file the upstream management controller reads and the only one it finds by name. Both tools here
+take the CID as already in hand; the Compliance Logic diagram shows the discovery step but does not
+perform it. See [`../../../metadata/`](../../../metadata/) for what happens before the CID is
+opened.
+
+The tool that *does* perform discovery is the
+[OAC Insertion, Discovery and Initialization Emulator](../../../tools/interactive/oac-insertion-emulator/),
+which is no longer in this folder. It resolves the `cid` role out of a loaded metadata document,
+walks the fifteen-record PDR repository of the [OAC PDR Reference](../../../pdr/), evaluates the
+CID against a configured slot, and then runs the whole SCD configuration exchange. Because four
+documents cross its loaders and only one is the CID, it moved to
+[`../../../tools/interactive/`](../../../tools/interactive/) on 2026-12-15 — one level above the
+artifact folders, reaching each of them symmetrically. Links to the old path are stale.
 
 ---
 
@@ -17,7 +26,6 @@ sequence, but neither performs it: these are offline tools and there is no OAC t
 | Tool | File | Purpose |
 |------|------|---------|
 | [CID Editor](#cid-editor) | `oac-cid-editor/OAC-CID-Editor.html` | Guided form editor for authoring and exporting JSON CID documents |
-| [Insertion Emulator](#insertion-emulator) | `oac-cid-insertion-emulator/OAC-CID-Insertion-Emulator.html` | Animated simulation of OAC insertion with live compliance checking |
 | [Compliance Logic](#compliance-logic) | `oac-cid-compliance-logic/OAC-CID-Compliance-Logic.html` | Static reference diagram of the upstream management controller's CID compliance check sequence |
 
 ---
@@ -42,83 +50,38 @@ No external dependencies. See [oac-cid-editor/README.md](oac-cid-editor/README.m
 
 ---
 
-## Insertion Emulator
-
-Load a baseboard capability JSON and an OAC CID JSON, then click Insert to run a sequenced simulation. An animated card-insertion visualization plays while the compliance engine evaluates the two schemas against each other. The event log on the right panel records every check in real time.
-
-**Compliance checks:** input voltage, connector type (100A/125A), OPL-MAX power budget, OPL-EMG declaration, declared power excursion profile, connector impedance, high-speed lane parameters, lane pin assignments, reference clocking, required discrete signals, spec revision.
-
-The excursion check compares the OAC's declared transient demand against the slot's transient capability in **absolute watts**, not ratio against ratio, because each document's ratios are normalized to its own `opl_max_w`. A baseboard that declares no excursion profile is assumed to support the full Base Specification Section 10.1.4 envelope, since the specification requires it to tolerate any conformant OAC. A malformed OAC profile is rejected rather than budgeted against — the log says the transient budget was not evaluated rather than reporting a PASS it did not earn.
-
-**Verdicts:** BLOCKED (any failure — OAC_PWR_EN remains de-asserted), DEGRADED (warnings only — power enabled with reduced capability), NORMAL (all pass — full capability).
-
-No external dependencies.
-
----
-
 ## Compliance Logic
 
 A static reference diagram showing the full sequence of CID validation checks performed by the upstream management controller, their evaluated fields, and their possible outcomes (FAIL / WARN / PASS / SKIP). Thirteen checks, covering schema validation, power fields (`input_voltage`, `connector_type`, `opl_max_w`, `opl_emg_w`, `excursion`), connector profile resolution, high-speed lanes, clocking, discrete signals, and spec revision.
 
+This is the diagram the Insertion Emulator's step 1 implements. Where the two disagree, one of them
+is wrong and the disagreement is worth reporting.
+
 No external dependencies.
 
 ---
 
-## Baseboard Schema Format
+## The CID Itself
 
-The Insertion Emulator requires a **baseboard capability JSON** in addition to the OAC CID. The baseboard file uses the same `oac_cid` structure as an OAC CID but describes the slot's capabilities rather than the OAC's requirements. Any field the baseboard does not populate is treated as undeclared (generating a WARN rather than a FAIL where applicable).
+`high_speed_lanes` is polymorphic — a single object or an **array** of named protocol groups.
+`link_role` is not part of the v0.9 schema; it was removed because link topology has no bearing on
+the power decision. A CID that still carries it is ignored under the unrecognized-key rule of
+specification Section 7.1.
 
-Example minimal baseboard file:
-
-```json
-{
-  "oac_cid": {
-    "metadata": {
-      "schema_version": "0.9",
-      "oac_spec_revision": "0.9",
-      "description": "Example baseboard slot — 50V, 125A, 5000W"
-    },
-    "power": {
-      "primary": {
-        "input_voltage": "+50V",
-        "connector_type": "125A",
-        "opl_max_w": 5000.0,
-        "opl_emg_w": 500.0
-      }
-    },
-    "connectors": [
-      {
-        "id": "CONN0",
-        "populated": true,
-        "impedance_ohm": 85,
-        "high_speed_lanes": [
-          {
-            "name": "pcie_primary",
-            "protocol": "PCIe Gen6",
-            "link_direction": "INBOUND",
-            "total_lanes": 16,
-            "minimum_lanes": 4
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-Note that `high_speed_lanes` is an **array** of named protocol groups. `link_role` is not part of the
-v0.9 schema — it was removed because link topology has no bearing on the power decision.
+Protocol group names are unique **within a connector**, not across the document. Two connectors may
+each declare a group named `pcie_primary`, and both tools here accept that; the expected
+implementation error is over-enforcement.
 
 ---
 
 ## Version Alignment
 
-All three tools are v0.9 throughout, in their field sets and validation rules as well as in their
-displayed version strings. The stale `0.7` and `0.8` strings that previously survived in the
-Editor's About panel and export filenames and in the Insertion Emulator's header and log banner
-were corrected on 2026-11-09, in the same pass that added the power excursion support.
+Both tools are v0.9 throughout in their field sets and validation rules. The stale `0.7` and `0.8`
+strings that previously survived in the Editor's About panel and export filenames were corrected on
+2026-11-09, in the same pass that added the power excursion support.
 
 When these tools are revised for a future schema version, the version strings to check are: the
-Editor's header subtitle, its About panel rows, and the two export-filename fallbacks; the Insertion
-Emulator's subtitle and its `COMPLIANCE EVALUATION` log banner; and the Compliance Logic diagram's
-footer.
+Editor's header subtitle, its About panel rows, and its two export-filename fallbacks; and the
+Compliance Logic diagram's footer. The Insertion Emulator carries two independent versions of its
+own and is covered in
+[`../../../tools/interactive/README.md`](../../../tools/interactive/README.md).
