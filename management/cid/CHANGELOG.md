@@ -4,6 +4,104 @@ All notable changes to the OAC Connector Interface Definition (CID) specificatio
 
 ---
 
+## [0.9] — 2026-12-17 — A command-line CID validator, and two additions to the schema
+
+No change to the specification text and no change to any published CID, template, or profile. The
+schema gains one permission it should always have carried and two explanatory comments; everything
+else here is new tooling.
+
+### Added — `tools/validate-cid.py`
+
+The CID was the one management artifact with no command-line validator. Metadata had schema and
+semantic checks, the SCD had semantic checks, and a CID could only be checked by loading it into the
+[CID Editor](tools/interactive/oac-cid-editor/) — which validates well, and which nothing in a build
+can invoke. [`tools/validate-cid.py`](tools/validate-cid.py) closes that gap. It validates a CID, a
+standalone connector profile, or a profile embedded in a CID, and it is the tool to run before
+[`../scd/tools/validate-scd.py`](../scd/tools/validate-scd.py), which takes a CID as given.
+
+It runs two layers. The structural layer validates against
+[`OAC-CID-v0.9.schema.json`](OAC-CID-v0.9.schema.json) or
+[`OAC-ConnectorProfile-v0.9.schema.json`](OAC-ConnectorProfile-v0.9.schema.json) with a Draft
+2020-12 validator, loading the schema from disk and never dereferencing the URI in the document, so
+the tool behaves the same on a build machine and on a bench. The semantic layer carries the rules a
+schema cannot express: the Section 7.6 key and ordering conventions, lane index bounds and
+uniqueness against `total_lanes`, protocol group and connector identifier uniqueness, the
+differential pin pairing rules, the OPL ordering constraint and its connector-capacity ceiling, the
+Section 10.1.4 excursion envelope, the Table 8.3-1 identifier grammar, and the resolution of each
+`connector_profile` reference against the profiles it was given.
+
+Findings are named rather than numbered, which is the deliberate difference from `validate-scd.py`.
+The `0xNN` codes in the SCD tool are the remains of a rejection code table the SCD specification
+withdrew at revision 7; the CID specification never defined one, and inventing a numbering here
+would assert an authority no document grants. Three severities are reported — `ERROR` for a `shall`,
+`WARNING` for a `should` or for a document that is internally inconsistent without violating a
+requirement, and `NOTE` for something a reader should know about the check rather than about the
+document.
+
+The excursion check evaluates the Section 10.1.4 piecewise envelope rather than reading the
+tabulated values of Table 7.3.2-2, because those values are rounded down and a card declaring
+exactly the tabulated figure at 1,000 µs would otherwise be read as exceeding an envelope it sits
+under. All three branches are normative and all three are implemented.
+
+What it cannot check is stated in [`tools/README.md`](tools/README.md) and is worth repeating here:
+every rule requiring a slot, a baseboard capability declaration, or an SCD is out of scope. Those
+belong to the [Insertion, Discovery and Initialization Emulator](../tools/interactive/oac-insertion-discovery-initialization-emulator/).
+
+### Added — `tools/test-validate-cid.py`
+
+A self-test on the same pattern as the SCD harness. It asserts that every published CID, template,
+profile, minified twin, and embedded profile fragment is accepted with no error and no warning; then
+mutates them one defect at a time and asserts the expected finding comes back; then asserts a set of
+things that must **not** be reported; then checks the excursion envelope at its breakpoints against
+values computed independently of the implementation.
+
+The must-not-fire cases are the ones with the most history behind them. Absence of `minimum_lanes`
+is conformant per Table 7.4.3-1 and must stay silent. A `ratio_max` sitting exactly at the envelope
+is a legal declaration, not a suspicious one. And a four-group profile identifier must parse: the
+Section 8.3 grammar is written with two groups, Section 7.4.3 permits eight, and a published profile
+carries four — enforcing the grammar literally would have rejected a document this repository ships.
+
+### Added — `^vendor_` extension keys in the CID schema
+
+Section 7.1 permits additional keys within `oac_cid` carrying a `vendor_<name>_` prefix. The schema
+closed `oac_cid` with `unevaluatedProperties: false` and admitted no such key, so a conformant
+vendor extension was rejected. A `^vendor_[a-z0-9]+_` pattern property now admits it, with no
+constraint on the value. The grammar of `<name>` is not stated in Section 7.1; the schema reads it
+as one or more lowercase alphanumerics with the trailing underscore mandatory, which is the reading
+consistent with the snake_case convention of Section 7.6 item 5, and the `$comment` says so.
+
+The permission is scoped to `oac_cid` and to nothing else. Section 7.2 closes the `metadata` object,
+so vendor-specific metadata belongs a level up; and Section 8.4 defines no vendor extension rule for
+profiles, so the profile schema does not acquire one.
+
+### Added — the schema records why it is stricter than Section 7.1
+
+A root `$comment` now states the divergence plainly instead of leaving it to be rediscovered.
+Section 7.1 requires an upstream management controller to ignore unrecognized keys at any nesting
+level and not to treat them as an error; Table 10.1-1 restates that as Mandatory. This schema keeps
+`unevaluatedProperties: false` throughout anyway, because closure is what catches a misspelled field
+name before a card ships. Both statements are true at once: a CID carrying an unrecognized key is
+rejected by this schema and shall still be accepted by a conformant controller. The schema is an
+authoring-time instrument and the specification rule binds a controller at runtime.
+
+### Changed — Known Issues retired, and one recorded
+
+Three Known Issues entries across [`README.md`](README.md),
+[`profiles/README.md`](profiles/README.md) and [`examples/v0.9/README.md`](examples/v0.9/README.md)
+described signal-naming defects — `CLKREQ3`, `CLKREQ2#`, `PERST#` — that were already fixed in the
+JSON. The new validator reported none of them, which prompted a direct check of all 35 JSON files in
+the repository: zero disagreements between a `#` suffix and a declared `active_level`. The fixes
+landed in commit `472885c` and the entries had gone stale. All three are retired, with the reasoning
+kept in place so nothing is re-reported.
+
+One Known Issue is new. The Section 8.3 profile identifier grammar is written with exactly two
+protocol groups, while Section 7.4.3 permits up to eight and
+`OAC-PROF-CONN0-PCIeGen6-x4-IN-` (repeated four times) `v1` ships with four. The validator generalizes the grammar to one
+through eight, which is the only reading under which the repository's own documents are conformant,
+and the discrepancy is now recorded against the specification rather than worked around silently.
+
+---
+
 ## [0.9] — 2026-12-17 — Tooling only: the CID Editor's `$schema` field becomes editable
 
 No change to the specification, the schemas, or any published document. The `$schema` requirement,

@@ -548,11 +548,89 @@ def run_acceptance_state(rep):
               "got %s" % V.defaulted_required_fields(scdd, scda))
 
 
+def run_schema_layer(rep):
+    """The --schema layer, which is off by default.
+
+    Two things need asserting. That it accepts the published examples, which is
+    the same bar the semantic half is held to. And that it is complementary
+    rather than redundant: the case that earns the flag its keep is a defect
+    only one layer can see, in each direction. A structural defect the semantic
+    checks are silent about proves the layer adds reach; a semantic defect the
+    schema is silent about proves it is not a replacement.
+    """
+    print("\nJSON Schema layer (--schema)")
+
+    try:
+        import jsonschema  # noqa: F401
+    except ImportError:
+        rep.check("jsonschema is available", False,
+                  "install it to exercise the --schema layer")
+        return
+
+    for name, path in (("Definition", V.SCDD_SCHEMA_PATH),
+                       ("Assignment", V.SCDA_SCHEMA_PATH)):
+        rep.check("the default %s schema path resolves" % name,
+                  os.path.isfile(path), path)
+
+    for letter in "ABC":
+        cid, scdd, scda = triple(letter)
+        rows = V.schema_layer(scdd, scda, V.SCDD_SCHEMA_PATH, V.SCDA_SCHEMA_PATH)
+        rep.check("Triple %s validates against both schemas" % letter,
+                  not rows, "got %s" % rows)
+
+        rep.check("Triple %s Definition validates on its own" % letter,
+                  not V.schema_layer(scdd, None, V.SCDD_SCHEMA_PATH,
+                                     V.SCDA_SCHEMA_PATH))
+
+    _, scdd, scda = triple("A")
+
+    # Reach the semantic layer does not have. An unrecognized key at the root
+    # of oac_scdd is closed off by unevaluatedProperties and is exactly the
+    # misspelling a schema exists to catch; the semantic checks walk the keys
+    # they know and never notice it.
+    d = copy.deepcopy(scdd)
+    d["oac_scdd"]["typpo_field"] = "oops"
+    rep.check("an unrecognized root key is caught by the schema layer",
+              bool(V.schema_layer(d, None, V.SCDD_SCHEMA_PATH,
+                                  V.SCDA_SCHEMA_PATH)))
+    rep.expect_accept("  and is invisible to the semantic layer, as expected",
+                      V.validate(d, None, None, {}))
+
+    # Reach the schema does not have. A sentinel assigned by the controller is
+    # a well-formed integer in a well-formed object; only Section 7.9 rule 4
+    # makes it a defect.
+    d = copy.deepcopy(scda)
+    semantic_only = None
+    for fid, value in list(d["oac_scda"]["assignments"].items()):
+        declared = V._declared_default(scdd["oac_scdd"], fid)
+        if declared is not None:
+            d["oac_scda"]["assignments"][fid] = declared
+            semantic_only = fid
+            break
+    if semantic_only:
+        rep.check("a defect only the semantic layer sees is invisible to the "
+                  "schema",
+                  not V.schema_layer(None, d, V.SCDD_SCHEMA_PATH,
+                                     V.SCDA_SCHEMA_PATH))
+
+    # Both layers speak to a missing $schema, and they should: the semantic
+    # check names the revision it implements, the schema check names the
+    # keyword. Neither is redundant with the other.
+    d = copy.deepcopy(scdd)
+    del d["$schema"]
+    rep.expect_code("a missing $schema is reported by the semantic layer",
+                    V.validate(d, None, None, {}), 0x03)
+    rep.check("  and by the schema layer too",
+              bool(V.schema_layer(d, None, V.SCDD_SCHEMA_PATH,
+                                  V.SCDA_SCHEMA_PATH)))
+
+
 def main():
     rep = Report()
     run_positive(rep)
     run_negative(rep)
     run_acceptance_state(rep)
+    run_schema_layer(rep)
     print("\n%d/%d cases behaved as expected" % (rep.total - rep.failures, rep.total))
     return 1 if rep.failures else 0
 

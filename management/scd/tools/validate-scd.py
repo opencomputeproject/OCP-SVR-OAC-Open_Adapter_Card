@@ -19,9 +19,19 @@ every cid_binding against the OAC's Connector Interface Definition, and
 --profiles supplies the directory of ratified connector profiles needed to
 resolve a CID connector declared by connector_profile reference.
 
+--schema adds a second layer: each supplied document is validated against its
+Draft 2020-12 JSON Schema, loaded from the local file beside the specification
+and never from the network. It is off by default and changes nothing when
+omitted. Two layers are kept apart rather than merged because they answer
+different questions -- the schema says whether the document is well formed, the
+checks below say whether it means anything -- and because a build machine
+without the jsonschema package should still be able to run the semantic half.
+Schema violations print with no numeric code, for the reason given above: the
+withdrawn table never had one for them.
+
 Usage:
     validate-scd.py --scdd <scdd.json> [--scda <scda.json>]
-                    [--cid <cid.json>] [--profiles <dir>]
+                    [--cid <cid.json>] [--profiles <dir>] [--schema]
 
 Acceptance is not the same question as energization. Where an Assignment is
 supplied, the tool also reports the SCDA Acceptance State the OAC's sensor
@@ -32,8 +42,9 @@ Missing Configuration, and Section 11.1 step 6 forbids the upstream management
 controller to assert OAC_PWR_EN on that reading.
 
 Exit status is 0 when the documents would be accepted and, where an Assignment
-was supplied, the slot would be energized; 1 when they would be rejected, 2 on
-a usage or I/O error, and 3
+was supplied, the slot would be energized; 1 when they would be rejected --
+including on a schema violation under --schema -- 2 on a usage or I/O error,
+which is also where a missing jsonschema package lands, and 3
 when the Assignment would not be rejected but reports state 4, which is not a
 valid configuration and does not energize the slot.
 """
@@ -56,17 +67,26 @@ SPEC_REVISIONS = {"0.9"}
 
 # The structural schemas each document declares in its root $schema key, pinned
 # to a release tag rather than a mutable branch. Required in every instance as
-# of the 2026-12-16 revision. These are not loaded or fetched -- this tool performs no
-# network access and does no JSON Schema validation of its own; it checks only
-# that the document names the schema it is being checked against, so that a
-# file written for a different revision cannot be silently measured against
-# this one. Run the schemas themselves with any Draft 2020-12 validator.
+# of the 2026-12-16 revision. These URIs are compared as strings and are never
+# fetched -- this tool performs no network access. The comparison checks only
+# that a document names the schema it is being checked against, so that a file
+# written for a different revision cannot be silently measured against this
+# one's rules.
+#
+# Validating the document against the schema is a separate layer, off by
+# default, reached with --schema. It loads the schema from the local path
+# below, never from the URI, for the same reason: a tool that silently reached
+# the network would behave differently on a build machine than on a bench.
 SCDD_SCHEMA_URI = ("https://raw.githubusercontent.com/opencomputeproject/"
                    "OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/"
                    "management/scd/OAC-SCDD-v0.9.schema.json")
 SCDA_SCHEMA_URI = ("https://raw.githubusercontent.com/opencomputeproject/"
                    "OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/"
                    "management/scd/OAC-SCDA-v0.9.schema.json")
+
+_SCD_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCDD_SCHEMA_PATH = os.path.join(_SCD_DIR, "OAC-SCDD-v0.9.schema.json")
+SCDA_SCHEMA_PATH = os.path.join(_SCD_DIR, "OAC-SCDA-v0.9.schema.json")
 
 VALID_CONNECTOR_IDS = {"CONN0", "CONN1", "CONN2", "CONN3",
                        "CONN4", "CONN5", "CONN6", "CABLE"}
@@ -806,6 +826,49 @@ def check_schema_key(doc, expected, label, f):
               % (label, got, expected))
 
 
+def check_against_schema(doc, schema_path, label):
+    """Validate one document against its Draft 2020-12 schema, from disk.
+
+    Returns a list of (json_path, message) pairs, empty when the document is
+    well formed. Raising rather than returning on a missing or unreadable
+    schema is deliberate: --schema was asked for explicitly, and a layer that
+    quietly did nothing when it could not find its schema would report a clean
+    run on a document nobody had checked.
+
+    The pairs carry no numeric code. The codes elsewhere in this tool are the
+    remains of the rejection code table the specification withdrew at revision
+    7, and a schema violation never had one; printing these findings without a
+    code is the honest rendering, and the output marks the column accordingly.
+    """
+    import jsonschema
+
+    with open(schema_path, encoding="utf-8") as fh:
+        schema = json.load(fh)
+    jsonschema.Draft202012Validator.check_schema(schema)
+
+    out = []
+    for err in sorted(jsonschema.Draft202012Validator(schema).iter_errors(doc),
+                      key=lambda e: list(e.absolute_path)):
+        path = "$"
+        for part in err.absolute_path:
+            path += "[%d]" % part if isinstance(part, int) else "." + str(part)
+        out.append((path, err.message))
+    return out
+
+
+def schema_layer(scdd_doc, scda_doc, scdd_schema, scda_schema):
+    """Run the schema layer over whichever documents were supplied."""
+    rows = []
+    for doc, schema_path, label in (
+            (scdd_doc, scdd_schema, "Definition"),
+            (scda_doc, scda_schema, "Assignment")):
+        if doc is None:
+            continue
+        for path, message in check_against_schema(doc, schema_path, label):
+            rows.append((label, path, message))
+    return rows
+
+
 def validate(scdd_doc, scda_doc, cid_doc, profiles):
     f = Findings()
 
@@ -899,6 +962,16 @@ def main():
     ap.add_argument("--cid", default=None, help="path to the CID JSON document")
     ap.add_argument("--profiles", default=None,
                     help="directory of OCP-ratified OAC-PROF-*.json connector profiles")
+    ap.add_argument("--schema", action="store_true",
+                    help="additionally validate each document against its "
+                         "Draft 2020-12 JSON Schema, loaded from disk. Off by "
+                         "default; the semantic checks are unchanged either way.")
+    ap.add_argument("--scdd-schema", default=SCDD_SCHEMA_PATH,
+                    help="SCD Definition schema used by --schema "
+                         "(default: %s)" % os.path.basename(SCDD_SCHEMA_PATH))
+    ap.add_argument("--scda-schema", default=SCDA_SCHEMA_PATH,
+                    help="SCD Assignment schema used by --schema "
+                         "(default: %s)" % os.path.basename(SCDA_SCHEMA_PATH))
     args = ap.parse_args()
 
     try:
@@ -909,11 +982,34 @@ def main():
         print("error: %s" % exc, file=sys.stderr)
         return 2
 
+    # The schema layer runs first so that a structural defect is reported even
+    # when it also trips a semantic check, and so that a document too malformed
+    # for the semantic checks to say anything useful about still gets a precise
+    # diagnosis. A missing dependency or unreadable schema exits 2, the usage
+    # and environment code -- not 3, which this tool already spends on
+    # Acceptance State 4.
+    schema_rows = []
+    if args.schema:
+        try:
+            schema_rows = schema_layer(scdd_doc, scda_doc,
+                                       args.scdd_schema, args.scda_schema)
+        except ImportError:
+            print("error: --schema requires the 'jsonschema' package. Install "
+                  "it with: python -m pip install jsonschema", file=sys.stderr)
+            return 2
+        except (OSError, ValueError) as exc:
+            print("error: --schema could not load a schema: %s" % exc,
+                  file=sys.stderr)
+            return 2
+
     findings = validate(scdd_doc, scda_doc, cid_doc, load_profiles(args.profiles))
     label = os.path.basename(args.scda or args.scdd)
 
-    if findings:
+    if findings or schema_rows:
         print("REJECTED        %s" % label)
+        for doc_label, path, message in schema_rows:
+            print("  ----  %-32s %s: %s"
+                  % ("SCHEMA (" + doc_label + ")", path, message))
         for code, name, detail in findings.items:
             print("  0x%02X  %-32s %s" % (code, name, detail))
         print("  SCDA Acceptance State: 2 (Invalid Configuration)")

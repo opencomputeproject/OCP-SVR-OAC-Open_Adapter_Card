@@ -127,23 +127,30 @@ CONN1 through CONN6 share a pin field and would each accept any profile drawn fo
 
 ## Known Issues
 
-One open item against the shipped profiles, recorded so it is not rediscovered. It is a
-naming-versus-behaviour disagreement that no schema keyword catches — `signal_name` is free text
-and `active_level` is an independent enumeration, so the file is structurally valid and says two
-different things. It is present in both the readable file and its minified twin.
+**None open.** Every profile in this folder, and every minified twin, is accepted by
+[`../tools/validate-cid.py`](../tools/validate-cid.py) with no error and no warning.
 
-| Issue | Location |
-|-------|----------|
-| `CLKREQ3` declares `active_level` `ACTIVE_LOW` but carries no `#` suffix, while `CLKREQ0#`, `CLKREQ1#` and `CLKREQ2#` in the same array do. The three siblings and the `active_level` both point at `CLKREQ3#` being the intended name, but renaming a signal in a profile that a CID may already reference is not an editorial change | [x4x4x4x4](OAC-PROF-CONN0-PCIeGen6-x4-IN-PCIeGen6-x4-IN-PCIeGen6-x4-IN-PCIeGen6-x4-IN-v1.json), `discrete_signals`, `CLKREQ3` |
+**Resolved on 2026-12-16** and recorded here so they are not re-reported. All three were
+naming-versus-behaviour disagreements of the kind no schema keyword catches — `signal_name` is free
+text and `active_level` is an independent enumeration, so each file was structurally valid and said
+two different things — and each was present in both the readable file and its minified twin.
 
-The profile is not ratified, so the defect is not yet load-bearing on any conformant card. It should
-be settled before the file moves out of [Under Review](#under-review).
+Two signals declared `active_level` `ACTIVE_HIGH` while carrying the active-low `#` suffix, an
+`OPEN_DRAIN` driver, `default_state` `HIGH` and a required pull-up: `CLKREQ2#` in the x4x4x4x4
+profile, and `WAKE1#` in the x8x8 profile, whose sibling `WAKE0#` was identical in every respect
+except that it declared `ACTIVE_LOW`. Both now declare `ACTIVE_LOW`.
 
-**Resolved on 2026-12-16** and recorded here so they are not re-reported. Two signals declared
-`active_level` `ACTIVE_HIGH` while carrying the active-low `#` suffix, an `OPEN_DRAIN` driver,
-`default_state` `HIGH` and a required pull-up: `CLKREQ2#` in the x4x4x4x4 profile, and `WAKE1#` in
-the x8x8 profile, whose sibling `WAKE0#` was identical in every respect except that it declared
-`ACTIVE_LOW`. Both now declare `ACTIVE_LOW`.
+The third ran the other way. `CLKREQ3` in the
+[x4x4x4x4](OAC-PROF-CONN0-PCIeGen6-x4-IN-PCIeGen6-x4-IN-PCIeGen6-x4-IN-PCIeGen6-x4-IN-v1.json)
+profile declared `ACTIVE_LOW` but carried no `#` suffix, while `CLKREQ0#`, `CLKREQ1#` and
+`CLKREQ2#` in the same array did. Section 7.4.5 states that an active-low signal **shall** use the
+`#` suffix, so the name was the part that was wrong; it is now `CLKREQ3#`. The profile is not
+ratified, so renaming the signal cost nothing — a CID referencing a ratified profile could not have
+been treated so lightly.
+
+`validate-cid.py` now reports the first form as an error and the second as a warning, so neither
+class can return unnoticed. Section 7.4.5 states the rule only in the active-low direction, which
+is why the two carry different severities.
 
 Each correction had to be made in three places, not one: the readable file, its minified twin, and
 the copies embedded in the emulator baseboard capability declarations under

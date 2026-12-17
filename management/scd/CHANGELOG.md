@@ -8,6 +8,48 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-17 — Tooling only: an opt-in JSON Schema layer in the validator
+
+No change to the specification, to either schema, or to any published document. The revision 10
+entry below added `OAC-SCDD-v0.9.schema.json` and `OAC-SCDA-v0.9.schema.json`; this entry is about
+teaching the validator to use them.
+
+### Added — `validate-scd.py --schema`
+
+Since the two schemas were published, `tools/validate-scd.py` read the root `$schema` key as a
+string and went no further. That was deliberate and is documented in the function that does it: a
+tool which silently reached the network would behave differently on a build machine than on a bench.
+It also left a visible gap. An unrecognized key at the root of `oac_scdd` — a misspelled field name,
+the commonest authoring defect there is — was accepted, because the semantic checks walk the keys
+they know and never look for the ones they do not.
+
+`--schema` adds the second layer without taking the first argument back. The schemas are loaded from
+disk, beside the specification, and the URI in the document is still never dereferenced, so the
+behaviour on a build machine and on a bench remains identical. `--scdd-schema` and `--scda-schema`
+override the paths.
+
+The flag is **off by default**, and every existing invocation produces byte-identical output and the
+same exit status as before. The two layers answer different questions and a machine without
+`jsonschema` installed should still be able to run the semantic half; where the package is missing
+and the flag is given, the tool exits `2` with an install hint rather than degrading silently.
+
+Schema violations reject the document and print with `----` where a finding code would go. That
+blank column is deliberate: the `0xNN` codes are the remains of the rejection code table withdrawn
+at revision 7, that table never had an entry for a schema violation, and printing one would invent a
+code the workstream retired the authority to assign.
+
+### Added — thirteen self-test cases for the new layer
+
+`tools/test-validate-scd.py` now runs 81 cases, up from 68. The new ones hold the schema layer to
+the same bar as the semantic half — all three shipped triples validate against both schemas, and
+each Definition validates alone — and then prove the two layers are complementary in both
+directions. An unrecognized root key is rejected by the schema and accepted by the semantic checks;
+a controller assigning a sentinel value is a well-formed integer that only Section 7.9 rule 4 makes
+a defect, and the schema is silent on it. A missing `$schema` is reported by both, and two cases
+assert that both still do.
+
+---
+
 ## [0.9] — 2026-12-16 — Workstream review revision 10: document identity — a root `$schema`, two published JSON Schemas, and the revision fields renamed
 
 In-place revision of the v0.9 document; the version identifier is unchanged. **Breaking for an

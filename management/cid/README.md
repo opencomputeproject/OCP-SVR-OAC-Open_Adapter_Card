@@ -90,6 +90,8 @@ cid/
 │   └── v0.9/                              ← Reference CID documents
 ├── profiles/                              ← Connector profiles (OAC-PROF-…), none yet ratified
 └── tools/
+    ├── validate-cid.py                    ← Command-line validator, CIDs and connector profiles
+    ├── test-validate-cid.py               ← Self-test for the validator
     └── interactive/                       ← Self-contained browser tools, no build step
         ├── oac-cid-editor/
         └── oac-cid-compliance-logic/
@@ -267,15 +269,30 @@ documents appear side by side.
 
 ## Tooling
 
-The CID tools in [`tools/interactive/`](tools/interactive/) are single-file HTML with no
+[`tools/validate-cid.py`](tools/validate-cid.py) checks a CID or a connector profile from the
+command line, in two layers: Draft 2020-12 validation against the schemas in this folder, then the
+rules JSON Schema cannot express — key order, uniqueness, lane arithmetic, the Section 7.3.2
+excursion envelope, and `connector_profile` resolution. It reads from disk and never from the
+network. The whole published tree passes it:
+
+```
+python3 tools/validate-cid.py examples/v0.9/*.json templates/v0.9/*.json profiles/*.json \
+                              --profiles profiles
+```
+
+See [`tools/README.md`](tools/README.md) for the severity model, the exit codes, and the six checks
+a file cannot answer because they compare the CID against a physical slot.
+
+The browser tools in [`tools/interactive/`](tools/interactive/) are single-file HTML with no
 dependencies, no server, and no build step. Open them directly in a browser.
 
 | Tool | Purpose |
 |------|---------|
+| [`validate-cid.py`](tools/validate-cid.py) | Command-line conformance check for a CID or a connector profile; schema plus the semantic rules |
 | [CID Editor](tools/interactive/oac-cid-editor/) | Guided or manual CID and profile authoring, visual pin map, live JSON preview |
 | [Compliance Logic](tools/interactive/oac-cid-compliance-logic/) | Static reference diagram of the controller's check sequence and its failure outcomes |
 
-A third tool evaluates CIDs but is not a CID tool:
+One more tool evaluates CIDs but is not a CID tool:
 
 | Tool | Purpose |
 |------|---------|
@@ -354,7 +371,14 @@ Open items against the shipped v0.9 content, recorded so they are not rediscover
 | Issue | Location |
 |-------|----------|
 | Section 7.4.3 justifies the eight-protocol-group limit by "the uint32 SCD effecter encoding … one 4-bit nibble per protocol group" — a rationale inherited from a superseded SCD draft that no longer describes how SCD works. The limit itself is correct; only the justification is stale | `specification/`, Section 7.4.3 |
-| Two signals across the shipped content disagree with their own names: `CLKREQ3` in the x4x4x4x4 profile is `ACTIVE_LOW` without the `#` suffix its three siblings carry, and `PERST#` in the mixed-definition example declares `ACTIVE_HIGH` on an open-drain input with a pull-up. `signal_name` is free text and `active_level` is an independent enumeration, so no schema keyword catches either of them | `profiles/` and `examples/v0.9/`, see those folders' Known Issues |
+| Section 8.3 states the profile identifier grammar with at most two protocol groups, while Section 7.4.3 permits eight and a ratified-track four-group profile is published here. The grammar is the stale half; [`tools/validate-cid.py`](tools/validate-cid.py) reads it as one through eight, because enforcing the written cap would reject reference material this workstream publishes | `specification/`, Section 8.3 and `profiles/` |
+
+The two signal naming disagreements that stood here were **resolved on 2026-12-16**: `CLKREQ3` in
+the x4x4x4x4 profile gained the `#` suffix Section 7.4.5 requires of an active-low signal, and
+`PERST#` in the mixed-definition example now declares `ACTIVE_LOW`, matching the open-drain input
+and pull-up it was already described with. Both folders' Known Issues record the detail.
+[`tools/validate-cid.py`](tools/validate-cid.py) checks for both shapes, so neither can return
+unnoticed; no document in this tree now draws an error or a warning from it.
 
 One mechanism is still annotated **WORK IN PROGRESS** inside the specification itself and is
 expected to change before v0.9 is published as final: the Section 8.5 profile applicability cases.

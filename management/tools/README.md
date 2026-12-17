@@ -36,6 +36,7 @@ Definition, and the Assignment it composes itself — and walks the PDR reposito
 |------|------|-----|
 | [OAC CID Editor](../cid/tools/interactive/oac-cid-editor/) | `cid/tools/` | Authors CID documents and connector profiles. Reads and writes one artifact. |
 | [OAC CID Compliance Logic](../cid/tools/interactive/oac-cid-compliance-logic/) | `cid/tools/` | Draws the controller's CID compatibility check sequence. One artifact, one diagram. |
+| [`validate-cid.py`](../cid/tools/) | `cid/tools/` | Validates a CID or a connector profile. Resolves profile references, but a profile is part of the CID artifact, not a second one. |
 | [`validate-scd.py`](../scd/tools/) | `scd/tools/` | Validates a CID + Definition + Assignment triple. Reads a CID, but as the thing the SCD binds into — SCD is what it validates. |
 | [`validate-metadata.py`](../metadata/tools/) | `metadata/tools/` | Validates one metadata document against its schema. |
 

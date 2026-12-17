@@ -137,16 +137,22 @@ direct links.
 
 ## Known Issues
 
-Open items against the shipped examples, recorded so they are not rediscovered:
-
-| Issue | Location |
-|-------|----------|
-| `PERST#` declares `active_level` `ACTIVE_HIGH` while its name carries the active-low `#` suffix and it is configured as an open-drain input with `default_state` `HIGH` and a 10 kΩ pull-up to 3.3 V — the arrangement of an active-low reset. Nothing in the schema catches this: `signal_name` is free text and `active_level` is an independent enumeration, so the file is structurally valid and says two different things. Which of the two is wrong is a question about the card this example describes | `OAC-CID-0.9-50V-100A-2500W-MixedDefinition.json`, `connectors[0].discrete_signals` |
+**None open.**
 
 Every example in this folder validates against
 [`../../OAC-CID-v0.9.schema.json`](../../OAC-CID-v0.9.schema.json), declares the metadata
-Table 7.2-1 marks as required, and states nothing that contradicts its own data. The issue above is
-a naming-versus-behaviour disagreement, not a structural one.
+Table 7.2-1 marks as required, and states nothing that contradicts its own data. All are accepted
+by [`../../tools/validate-cid.py`](../../tools/validate-cid.py) with no error and no warning.
+
+**Resolved on 2026-12-16** and recorded here so it is not re-reported. In
+`OAC-CID-0.9-50V-100A-2500W-MixedDefinition.json`, `connectors[0].discrete_signals`, `PERST#`
+declared `active_level` `ACTIVE_HIGH` while its name carried the active-low `#` suffix and it was
+configured as an open-drain input with `default_state` `HIGH` and a 10 kΩ pull-up to 3.3 V — the
+arrangement of an active-low reset. Nothing in the schema caught it: `signal_name` is free text and
+`active_level` is an independent enumeration, so the file was structurally valid and said two
+different things. The signal now declares `ACTIVE_LOW` with `default_state` `LOW`, which is what the
+rest of its own description already implied. `validate-cid.py` reports this shape as a warning, so
+it cannot return unnoticed.
 
 **Resolved on 2026-12-16** and recorded here so it is not re-reported: `REFCLK1` in the
 mixed-definition example was declared `REFCLK_DIFF` with neither `pin_positive` nor `pin_negative`,

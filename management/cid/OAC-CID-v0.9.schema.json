@@ -3,6 +3,7 @@
   "$id": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json",
   "title": "OAC Connector Interface Definition (CID)",
   "description": "Structural schema for the OAC Connector Interface Definition, revision 0.9. The CID is a minified UTF-8 JSON document resident in OAC firmware and published as a PLDM FRU Data File. An upstream management controller reads it in Operational State O3 and uses it to decide whether the OAC may be energized. This schema checks document structure only. It cannot express the cross-document, cross-field, and derived rules of the OAC CID Specification -- notably the OPL ordering constraint, the Section 10.1.4 excursion envelope, protocol group name uniqueness, connector id uniqueness, lane index bounds against total_lanes, and the resolution of connector_profile identifiers against the ratified profile registry. A document that validates against this schema is well formed; it is not thereby conformant. Semantic conformance is established by the OAC CID Specification v0.9 and the repository validation tooling.",
+  "$comment": "On strictness: unevaluatedProperties is false throughout, including on nested objects. Section 7.1 requires an upstream management controller to ignore unrecognized keys at any level of nesting and not to treat their presence as an error, and Table 10.1-1 restates that as Mandatory. That rule binds the controller at runtime; it does not bind an authoring-time repository schema, and this schema is deliberately stricter, because closure is what catches a misspelled field name before a card ships. A CID carrying an unrecognized key is therefore rejected here and shall still be accepted by a conformant controller. The one case Section 7.1 affirmatively permits -- a vendor_<name>_ extension within oac_cid -- is admitted below.",
   "type": "object",
   "unevaluatedProperties": false,
   "required": [
@@ -23,6 +24,7 @@
     "oac_cid": {
       "type": "object",
       "unevaluatedProperties": false,
+      "description": "Section 7.1 fixes the section order as metadata, power, then connectors. Key order is not expressible in JSON Schema and is checked by the validation tooling.",
       "required": [
         "metadata",
         "power",
@@ -31,6 +33,10 @@
       "patternProperties": {
         "^\\$comment": {
           "$ref": "#/$defs/comment"
+        },
+        "^vendor_[a-z0-9]+_": {
+          "$comment": "Section 7.1: additional keys within oac_cid are permitted for vendor extensions and shall carry a prefix of the form vendor_<name>_. Section 7.1 does not state the grammar of <name>; this schema reads it as one or more lowercase alphanumerics with the trailing underscore mandatory, which is the reading consistent with the snake_case rule of Section 7.6 item 5. No constraint is placed on the value.",
+          "description": "Vendor extension key. Permitted only at this level: Section 7.2 closes the metadata object, so vendor-specific metadata belongs here rather than inside it. A profile document has no equivalent -- Section 8.4 defines no vendor extension rule for profiles, and this schema does not invent one."
         }
       },
       "properties": {
