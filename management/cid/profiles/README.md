@@ -127,26 +127,31 @@ CONN1 through CONN6 share a pin field and would each accept any profile drawn fo
 
 ## Known Issues
 
-Open items against the shipped profiles, recorded so they are not rediscovered. Both are
-naming-versus-behaviour disagreements that no schema keyword catches — `signal_name` is free text
-and `active_level` is an independent enumeration, so each file is structurally valid and says two
-different things. Each issue is present in both the readable file and its minified twin.
+One open item against the shipped profiles, recorded so it is not rediscovered. It is a
+naming-versus-behaviour disagreement that no schema keyword catches — `signal_name` is free text
+and `active_level` is an independent enumeration, so the file is structurally valid and says two
+different things. It is present in both the readable file and its minified twin.
 
 | Issue | Location |
 |-------|----------|
 | `CLKREQ3` declares `active_level` `ACTIVE_LOW` but carries no `#` suffix, while `CLKREQ0#`, `CLKREQ1#` and `CLKREQ2#` in the same array do. The three siblings and the `active_level` both point at `CLKREQ3#` being the intended name, but renaming a signal in a profile that a CID may already reference is not an editorial change | [x4x4x4x4](OAC-PROF-CONN0-PCIeGen6-x4-IN-PCIeGen6-x4-IN-PCIeGen6-x4-IN-PCIeGen6-x4-IN-v1.json), `discrete_signals`, `CLKREQ3` |
-| `WAKE1#` declares `active_level` `ACTIVE_HIGH` while its name carries the active-low `#` suffix, its `driver_type` is `OPEN_DRAIN`, its `default_state` is `HIGH` and `pullup_required` is true. `WAKE0#` in the same array is identical in every respect except that it declares `ACTIVE_LOW`, and the four other signals in the profile are all `ACTIVE_LOW`. Either the name or the level is wrong; which one is a question about the baseboard this profile was drawn against | [x8x8](OAC-PROF-CONN0-PCIeGen6-x8-IN-PCIeGen6-x8-IN-v1.json), `discrete_signals`, `WAKE1#` |
 
-Neither profile is ratified, so neither defect is yet load-bearing on any conformant card. Both
-should be settled before either file moves out of [Under Review](#under-review).
+The profile is not ratified, so the defect is not yet load-bearing on any conformant card. It should
+be settled before the file moves out of [Under Review](#under-review).
 
-**Resolved on 2026-12-16** and recorded here so it is not re-reported: `CLKREQ2#` in the x4x4x4x4
-profile declared `active_level` `ACTIVE_HIGH` while carrying the active-low `#` suffix, an
-`OPEN_DRAIN` driver, `default_state` `HIGH` and a required pull-up. It now declares `ACTIVE_LOW`,
-in the readable file, the minified twin, and the two copies embedded in the emulator baseboard
-capability declarations under
+**Resolved on 2026-12-16** and recorded here so they are not re-reported. Two signals declared
+`active_level` `ACTIVE_HIGH` while carrying the active-low `#` suffix, an `OPEN_DRAIN` driver,
+`default_state` `HIGH` and a required pull-up: `CLKREQ2#` in the x4x4x4x4 profile, and `WAKE1#` in
+the x8x8 profile, whose sibling `WAKE0#` was identical in every respect except that it declared
+`ACTIVE_LOW`. Both now declare `ACTIVE_LOW`.
+
+Each correction had to be made in three places, not one: the readable file, its minified twin, and
+the copies embedded in the emulator baseboard capability declarations under
 [`../../tools/interactive/oac-insertion-discovery-initialization-emulator/baseboards/`](../../tools/interactive/oac-insertion-discovery-initialization-emulator/baseboards/).
-The four embedded copies are byte-equivalent to the published profiles again.
+Each of the two baseboard files carries its own copy of all four published profiles, so the four
+profiles exist as eight embedded copies, and both of these defects were first corrected in the
+published file alone and left the embedded copies behind. **After editing any profile, verify all
+eight.** All eight are equal to their published counterparts as of this revision.
 
 ---
 

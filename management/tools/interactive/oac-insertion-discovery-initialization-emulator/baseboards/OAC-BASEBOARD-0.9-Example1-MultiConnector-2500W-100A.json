@@ -1658,7 +1658,7 @@
                 "signal_name": "WAKE1#",
                 "pin": "A3",
                 "direction": "OUTPUT",
-                "active_level": "ACTIVE_HIGH",
+                "active_level": "ACTIVE_LOW",
                 "voltage_level_v": 3.3,
                 "driver_type": "OPEN_DRAIN",
                 "default_state": "HIGH",

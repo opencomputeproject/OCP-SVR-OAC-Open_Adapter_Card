@@ -33,9 +33,19 @@ Tracking these rules manually while editing raw JSON is impractical. The editor 
 
 The editor operates in two distinct modes selectable from the header:
 
-**CID Mode** — for authoring a complete OAC CID. Covers the full schema: metadata, power (input voltage, connector type, all OPL levels, and the optional declared power excursion profile), and per-connector signal definitions for up to seven connectors (CONN0–CONN6). Each connector can reference an OCP-ratified Connector Profile by identifier, or define its signals explicitly — but not both.
+**CID Mode** — for authoring a complete OAC CID. Covers the full schema: document identity, metadata, power (input voltage, connector type, all OPL levels, and the optional declared power excursion profile), and per-connector signal definitions for up to seven connectors (CONN0–CONN6). Each connector can reference an OCP-ratified Connector Profile by identifier, or define its signals explicitly — but not both.
 
 **Connector Profile Mode** — for authoring a reusable, OCP-ratified connector profile. A profile defines standard `high_speed_lanes`, `clocking`, and `discrete_signals` assignments for one or more connector positions and a protocol configuration. The `applicable_conns` control is a row of checkboxes, one per position: `CONN0`, `CONN1` through `CONN6`, and `CABLE`. Select every position the profile is ratified for. The editor enforces the rule that one array may not mix geometry classes, so checking `CONN0` or `CABLE` clears the others and checking any of `CONN1` through `CONN6` clears `CONN0` and `CABLE`; the selection can never be emptied. Selecting all six of `CONN1` through `CONN6` emits the `"CONN1-6"` shorthand, and any other selection emits the positions it names. The selection drives the pin map column count — nine columns for `CONN0`, eight otherwise — and the connector segment of the suggested identifier, which is the position itself when exactly one of `CONN1` through `CONN6` is selected and `CONN` when more than one is. Once ratified by the OCP OAC workstream, OACs can reference a profile by its identifier rather than repeating full pin-level declarations in every CID. This keeps CIDs compact and consistent across vendors.
+
+### Document Identity
+
+Every document the editor emits opens with a root `$schema` naming the OAC JSON Schema it is validated against — `OAC-CID-v0.9.schema.json` in CID mode and `OAC-ConnectorProfile-v0.9.schema.json` in Connector Profile mode. It became required in the 2026-12-16 revision, it sits at the document root alongside `oac_cid` rather than inside `metadata`, and it is not the JSON Schema dialect URI, which appears only inside the schema files themselves.
+
+The editor shows it in a read-only **Document Identity** field — first card in CID mode, top of the Profile Identity card in profile mode — rather than emitting it invisibly. The value is not editable, because a document that claims to validate against a schema the editor did not write it to is worse than one that claims nothing. Both URIs are pinned to the `cid-v0.9` release tag rather than to `main`, so a document keeps validating against the schema it was authored for after the schema is revised.
+
+`$schema` is distinct from the two revision fields beneath it. `oac_cid_spec_revision` names the revision of the CID *specification* the document is written against, and `oac_base_spec_revision` names the OCP OAC Base Specification revision the OAC targets. Both were renamed in the 2026-12-16 revision, from `schema_version` and `oac_spec_revision`; the editor reads either spelling and writes the current one.
+
+A connector profile embedded in a baseboard capability declaration is a fragment rather than a document and correctly carries no `$schema`. The editor only emits one for a profile exported as a standalone file.
 
 ### Guided and Manual Editing — Live Two-Way Sync
 
@@ -69,6 +79,7 @@ A validation panel below the JSON preview shows errors and warnings as the docum
 
 Validation covers:
 
+- Root `$schema` presence, reported as an error when absent and as a warning when it names a schema other than the one the editor emits. Checked here rather than left to a JSON Schema validator, because a document with no `$schema` validates against nothing at all and so passes silently
 - Required field presence (metadata, power, connector ID)
 - Power field ordering constraints (OPL hierarchy)
 - `power.excursion` well-formedness — 2 to 8 entries, strictly ascending `interval_us`, `ratio_max` at or above 1.0 and at or below the piecewise Base Specification Section 10.1.4 envelope, and ratios monotonically non-increasing as the interval lengthens. The implied peak current is reported as an informational warning and never as an error
@@ -84,6 +95,8 @@ Validation covers:
 ### Import and Export
 
 **Import JSON** loads any existing CID or Connector Profile JSON file, auto-detects the document type, switches to the correct mode, and populates the form immediately — including in manual mode.
+
+A file written against an earlier identity convention raises a notice above the form naming each key that moved: a missing or divergent root `$schema`, `schema_version` in place of `oac_cid_spec_revision`, `oac_spec_revision` in place of `oac_base_spec_revision`, or `is_conn0` in place of `applicable_conns`. The notice is read off the raw file before the form is populated, because by the time the form holds the document the earlier spellings are no longer visible anywhere — in guided mode the validation panel is examining the document the editor has just rebuilt, in which the superseded keys are already gone. Saving from the editor rewrites them; the notice is what tells the author that saving will change something.
 
 **Export JSON** offers two formats:
 
@@ -103,11 +116,24 @@ OAC-PROF-<CONN0|CONN1..CONN6|CONN|CABLE>-<proto1>-x<lanes1>-<dir1>[-<proto2>-x<l
 A `?` button in the header opens a help modal with four tabs:
 
 - **Getting Started** — a six-step walkthrough from mode selection through firmware export
-- **Field Reference** — a searchable table of every CID and profile field with type, required/optional status, and description
-
-Documents written against the pre-2026-10-09 schema still load. `is_conn0` and the `presence_detect` wrapper object are read on input and reported as superseded, and re-saving the document emits `applicable_conns` and a flat `mpesti_capable` field in their place.
+- **Field Reference** — a searchable table of every CID and profile field with type, required/optional status, and description, including the root `$schema`
 - **Keyboard Shortcuts** — `?` (open help), `Esc` (close), `Alt+G`/`Alt+M` (mode switch), `Alt+I` (import), `Alt+E` (export)
-- **About** — schema version, spec revision, repository link, normative references, and last-modified date
+- **About** — CID specification revision, OCP OAC Base Specification revision, the JSON Schema dialect and the two schema filenames, repository link, normative references, and last-modified date
+
+### Backward Compatibility
+
+Documents written against earlier revisions still load, and re-saving brings them current:
+
+| Superseded | Current | Retired in |
+|---|---|---|
+| `is_conn0` | `applicable_conns` | 2026-10-09 |
+| `presence_detect` wrapper object | flat `mpesti_capable` | 2026-10-09 |
+| `metadata.schema_version` | `metadata.oac_cid_spec_revision` | 2026-12-16 |
+| `metadata.oac_spec_revision` | `metadata.oac_base_spec_revision` | 2026-12-16 |
+| `schema_version` (profile root) | `oac_cid_spec_revision` | 2026-12-16 |
+| no root `$schema` | root `$schema` required | 2026-12-16 |
+
+Where both the superseded and the current spelling appear in one file, the current one governs and the superseded one is dropped on save.
 
 ---
 

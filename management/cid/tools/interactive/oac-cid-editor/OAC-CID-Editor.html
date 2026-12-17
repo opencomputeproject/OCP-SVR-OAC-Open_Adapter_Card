@@ -21,6 +21,10 @@
       --yellow-bg:   #fdf6e3;
       --red:         #de3b3b;
       --red-bg:      #fef0f0;
+      /* Used by the tip icons, help tabs, help step numbers and About values.
+         It had been referenced in four rules without ever being declared, so
+         those elements fell back to transparent or to inherited colour. */
+      --ocp-accent:  #72a230;
       color-scheme: light;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -228,6 +232,41 @@
     }
     .field-row { display: flex; gap: 12px; }
     .field-row .field { flex: 1; min-width: 0; }
+
+    /* ── Document identity ── */
+    /* $schema is emitted from a constant rather than typed, so its input is
+       read-only. It is shown anyway: a document that validates against the
+       wrong schema, or against none, is the failure that otherwise goes
+       unnoticed until someone else runs a validator. */
+    input[readonly] {
+      background: var(--ocp-mid);
+      color: var(--ocp-muted);
+      cursor: default;
+      font-family: "Consolas", "Fira Code", "SF Mono", monospace;
+      font-size: 0.72rem;
+    }
+    .identity-banner {
+      display: none;
+      border: 1px solid var(--yellow);
+      background: var(--yellow-bg);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 0.74rem;
+      line-height: 1.55;
+    }
+    .identity-banner.show { display: block; }
+    .identity-banner .ib-title {
+      font-weight: 600;
+      color: var(--yellow);
+      margin-bottom: 4px;
+    }
+    .identity-banner ul { margin: 4px 0 0 18px; }
+    .identity-banner li { margin-bottom: 2px; }
+    .identity-banner code {
+      font-family: "Consolas", "Fira Code", "SF Mono", monospace;
+      font-size: 0.71rem;
+    }
 
     /* ── Toggle section ── */
     .toggle-section { border: 1px solid var(--ocp-border); border-radius: 6px; margin-bottom: 14px; }
@@ -695,7 +734,7 @@
     <div class="ocp-logo">OCP</div>
     <div class="header-titles">
       <span class="header-title">OAC CID Editor</span>
-      <span class="header-subtitle">Connector Interface Definition &mdash; JSON Schema v0.9</span>
+      <span class="header-subtitle">Connector Interface Definition &mdash; CID Specification Revision 0.9</span>
     </div>
     <div class="app-mode-toggle" style="margin-right:12px;">
       <button class="app-mode-btn active" id="appmode-cid-btn" onclick="setAppMode('cid')">CID</button>
@@ -727,7 +766,8 @@
       </div>
       <div id="guided-nav">
         <div class="nav-section-label">Sections</div>
-        <a class="nav-link active" id="navlink-sec-meta"       onclick="navScrollTo('sec-meta')">Metadata</a>
+        <a class="nav-link active" id="navlink-sec-identity"   onclick="navScrollTo('sec-identity')">Document Identity</a>
+        <a class="nav-link"        id="navlink-sec-meta"       onclick="navScrollTo('sec-meta')">Metadata</a>
         <a class="nav-link"        id="navlink-sec-power"      onclick="navScrollTo('sec-power')">Power</a>
         <a class="nav-link"        id="navlink-sec-connectors" onclick="navScrollTo('sec-connectors')">Connectors</a>
       </div>
@@ -735,6 +775,19 @@
 
     <!-- Center guided form -->
     <div class="form-area" id="guided-area">
+
+      <!-- Document Identity -->
+      <!-- $schema sits at the document root alongside oac_cid, not inside
+           metadata, so it gets its own card rather than a row in the one below. -->
+      <div class="form-card" id="sec-identity">
+        <div class="form-card-title">Document Identity</div>
+        <div class="identity-banner" id="cid-identity-banner"></div>
+        <div class="field">
+          <label>$schema <span class="tip-icon" style="margin-left:4px">?<span class="tip-bubble">URI of the OAC CID JSON Schema this document is validated against. It sits at the document root alongside oac_cid, not inside metadata, and became required in the 2026-12-16 revision. This is not the JSON Schema dialect URI &mdash; that appears only inside the schema file itself.</span></span> <span class="req">*</span></label>
+          <input type="text" id="f-schema" readonly />
+          <div class="hint">Emitted automatically and not editable here. The URI is pinned to the <code>cid-v0.9</code> release tag rather than to <code>main</code>, so a document keeps validating against the schema it was authored for even after the schema is revised. Importing a document that names a different schema leaves a note above; re-saving retargets it to this one.</div>
+        </div>
+      </div>
 
       <!-- Metadata -->
       <div class="form-card" id="sec-meta">
@@ -861,6 +914,12 @@
     <div id="profile-area" class="form-area">
       <div class="form-card">
         <div class="form-card-title">Profile Identity</div>
+        <div class="identity-banner" id="profile-identity-banner"></div>
+        <div class="field">
+          <label>$schema <span class="tip-icon" style="margin-left:4px">?<span class="tip-bubble">URI of the OAC connector profile JSON Schema this document is validated against. It sits at the document root alongside oac_connector_profile, and became required in the 2026-12-16 revision. A profile embedded in a baseboard capability declaration is a fragment rather than a document and correctly carries no $schema.</span></span> <span class="req">*</span></label>
+          <input type="text" id="pf-schema" readonly />
+          <div class="hint">Emitted automatically and not editable here. The connector profile schema is a standalone file, not a fragment of the CID schema, so a profile exported from this editor validates on its own.</div>
+        </div>
         <div class="field">
           <label>profile_id <span class="req">*</span></label>
           <div style="display:flex;gap:8px;align-items:center;">
@@ -975,10 +1034,21 @@
 
     // ── Init ──────────────────────────────────────────────────────────────────
     function init() {
+      showSchemaURIs();
       buildConnTabs();
       renderConnPanel(activeConn);
       renderExc();
       updatePreview();
+    }
+
+    // The two $schema inputs are read-only mirrors of the constants the
+    // exporters emit, so they are filled from those constants rather than
+    // hard-coded in the markup -- one place to change when the tag moves.
+    function showSchemaURIs() {
+      const c = document.getElementById('f-schema');
+      if (c) c.value = CID_SCHEMA_URI;
+      const p = document.getElementById('pf-schema');
+      if (p) p.value = PROFILE_SCHEMA_URI;
     }
 
     function buildConnTabs() {
@@ -1032,7 +1102,7 @@
         container.scrollTo({ top: target.offsetTop - 12, behavior: 'smooth' });
       }
       // Update active highlight
-      ['sec-meta','sec-power','sec-connectors'].forEach(id => {
+      ['sec-identity','sec-meta','sec-power','sec-connectors'].forEach(id => {
         const link = document.getElementById('navlink-' + id);
         if (link) link.classList.toggle('active', id === sectionId);
       });
@@ -1043,7 +1113,7 @@
       const fa = document.getElementById('guided-area');
       if (!fa) return;
       fa.addEventListener('scroll', () => {
-        const sections = ['sec-meta','sec-power','sec-connectors'];
+        const sections = ['sec-identity','sec-meta','sec-power','sec-connectors'];
         const faTop = fa.getBoundingClientRect().top;
         let active = sections[0];
         sections.forEach(id => {
@@ -2513,6 +2583,9 @@
     // ── App mode (CID / Connector Profile) ────────────────────────────────────
     function setAppMode(mode) {
       appMode = mode;
+      // The banner describes a file that was imported, so it does not survive a
+      // mode switch. handleImport renders it again after calling this.
+      clearIdentityBanner();
       document.getElementById('appmode-cid-btn').classList.toggle('active', mode === 'cid');
       document.getElementById('appmode-profile-btn').classList.toggle('active', mode === 'profile');
 
@@ -2832,6 +2905,68 @@
       renderProfilePanel();
     }
 
+    // ── Document identity on import ────────────────────────────────────────────
+    // The validation engine already knows about the missing $schema and the
+    // superseded field names, but in Guided mode it validates the object this
+    // editor has just rebuilt -- by then the legacy keys are gone and the
+    // $schema is correct, so those messages can never fire. The report below
+    // is taken from the raw imported object instead, and says plainly what the
+    // file declared and what saving it will rewrite.
+    function describeImportedIdentity(obj, mode) {
+      const items = [];
+      const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const want = mode === 'profile' ? PROFILE_SCHEMA_URI : CID_SCHEMA_URI;
+
+      if (obj.$schema === undefined) {
+        items.push('The file declares no root <code>$schema</code>. It became required in the ' +
+                   '2026-12-16 revision; saving from here adds it.');
+      } else if (obj.$schema !== want) {
+        items.push('The file declares <code>$schema</code> <code>' + esc(obj.$schema) + '</code>, ' +
+                   'which is not the URI this editor emits. Saving from here retargets it; ' +
+                   'keep the file with the tooling that authored it if that is not what you want.');
+      }
+
+      // renamed(oldKey, newKey, container, label) -- one entry per key that moved
+      const renamed = (oldK, newK, c, prefix) => {
+        if (!c || c[oldK] === undefined) return;
+        if (c[newK] === undefined)
+          items.push('<code>' + prefix + oldK + '</code> was renamed to <code>' + prefix + newK +
+                     '</code> in the 2026-12-16 revision. The value <code>' + esc(c[oldK]) +
+                     '</code> has been carried over; saving writes the current name.');
+        else
+          items.push('<code>' + prefix + oldK + '</code> appears alongside <code>' + prefix + newK +
+                     '</code>. The current name governs and the superseded one is dropped on save.');
+      };
+
+      if (mode === 'profile') {
+        const p = obj.oac_connector_profile || {};
+        renamed('schema_version', 'oac_cid_spec_revision', p, '');
+        if (p.is_conn0 !== undefined && p.applicable_conns === undefined)
+          items.push('<code>is_conn0</code> was superseded by <code>applicable_conns</code>. It has ' +
+                     'been read as <code>' + (p.is_conn0 ? '["CONN0"]' : '["CONN1-6"]') +
+                     '</code>; confirm that is the set of positions this profile is drawn for.');
+      } else {
+        const meta = (obj.oac_cid || obj).metadata || {};
+        renamed('schema_version',   'oac_cid_spec_revision',  meta, 'metadata.');
+        renamed('oac_spec_revision','oac_base_spec_revision', meta, 'metadata.');
+      }
+      return items;
+    }
+
+    function renderIdentityBanner(mode, items) {
+      const cid = document.getElementById('cid-identity-banner');
+      const prof = document.getElementById('profile-identity-banner');
+      [cid, prof].forEach(b => { if (b) { b.className = 'identity-banner'; b.innerHTML = ''; } });
+      const target = mode === 'profile' ? prof : cid;
+      if (!target || !items.length) return;
+      target.innerHTML =
+        '<div class="ib-title">Imported document uses an earlier identity convention</div>' +
+        '<ul>' + items.map(i => '<li>' + i + '</li>').join('') + '</ul>';
+      target.className = 'identity-banner show';
+    }
+
+    function clearIdentityBanner() { renderIdentityBanner('cid', []); }
+
     // ── Import / Export ────────────────────────────────────────────────────────
     function importJSON() { document.getElementById('import-file').click(); }
 
@@ -2842,7 +2977,11 @@
       reader.onload = e => {
         try {
           const obj = JSON.parse(e.target.result);
-          if (obj.oac_connector_profile) {
+          // Read the identity off the raw file before anything repopulates the
+          // form from it -- afterwards the legacy spellings are no longer visible.
+          const impMode = obj.oac_connector_profile ? 'profile' : 'cid';
+          const identity = describeImportedIdentity(obj, impMode);
+          if (impMode === 'profile') {
             // Auto-switch to profile mode and populate
             setAppMode('profile');
             populateProfileFromObj(obj);
@@ -2850,6 +2989,7 @@
             setAppMode('cid');
             populateFromObj(obj);
           }
+          renderIdentityBanner(impMode, identity);
           // Always refresh the manual textarea with the newly imported content
           // regardless of current mode, so manual mode shows the imported JSON immediately
           const ta = document.getElementById('manual-textarea');
@@ -3011,6 +3151,7 @@
     function clearAll() {
       if (!confirm('Clear all fields?')) return;
       suppressPreview = true;
+      clearIdentityBanner();
       if (appMode === 'profile') {
         // The two version fields clear to their defaults rather than to empty:
         // the CID specification revision is 0.9 and a fresh profile definition
@@ -3269,7 +3410,7 @@
         <!-- Getting Started -->
         <div class="help-panel active" id="hp-gs">
           <div class="help-step"><div class="help-step-num">1</div><div class="help-step-body"><h4>Choose a mode</h4><p>Use the <strong>CID</strong> / <strong>Connector Profile</strong> toggle in the header to select what you're authoring. A CID describes a complete OAC. A Connector Profile defines a reusable, OCP-ratified pinout for a single connector position.</p></div></div>
-          <div class="help-step"><div class="help-step-num">2</div><div class="help-step-body"><h4>Fill in Metadata &amp; Power</h4><p>In CID mode, start with the Metadata section (schema version, spec revision, OAC description), then complete the Power section (input voltage, connector type, and all required OPL fields).</p></div></div>
+          <div class="help-step"><div class="help-step-num">2</div><div class="help-step-body"><h4>Fill in Metadata &amp; Power</h4><p>In CID mode, the Document Identity section shows the <code>$schema</code> the file will declare &mdash; it is emitted for you and is not editable. Start with the Metadata section (<code>oac_cid_spec_revision</code>, <code>oac_base_spec_revision</code>, OAC description), then complete the Power section (input voltage, connector type, and all required OPL fields).</p></div></div>
           <div class="help-step"><div class="help-step-num">3</div><div class="help-step-body"><h4>Configure Connectors</h4><p>Use the left nav to jump to each connector (CONN0–CONN6). Mark a connector as Populated to unlock its signal sections. For each connector, either reference an OCP-ratified Connector Profile, or define High-Speed Lanes, Clocking, and Discrete Signals explicitly — not both.</p></div></div>
           <div class="help-step"><div class="help-step-num">4</div><div class="help-step-body"><h4>Assign Pins</h4><p>Expand the Visual Pin Map for each connector to assign physical pins to lane signals, clock signals, and discrete signals by clicking on pin cells. The map enforces position constraints automatically.</p></div></div>
           <div class="help-step"><div class="help-step-num">5</div><div class="help-step-body"><h4>Validate &amp; Export</h4><p>Watch the validation badge in the JSON Preview panel for errors and warnings. When the badge shows ✓ Valid, use <strong>Export JSON</strong> to save your CID as a formatted or minified JSON file ready for firmware integration.</p></div></div>
@@ -3301,7 +3442,8 @@
           <div class="help-about-row"><span>Last Modified</span><span class="help-about-val" id="help-last-modified">—</span></div>
           <div class="help-about-row"><span>CID Specification Revision</span><span class="help-about-val">0.9</span></div>
           <div class="help-about-row"><span>OCP OAC Base Spec Revision</span><span class="help-about-val">0.9</span></div>
-          <div class="help-about-row"><span>Repository</span><span class="help-about-val"><a href="https://github.com/ocp-oac/cid" target="_blank" style="color:var(--ocp-accent)">github.com/ocp-oac/cid</a></span></div>
+          <div class="help-about-row"><span>JSON Schema</span><span class="help-about-val">Draft 2020-12 &mdash; OAC-CID-v0.9.schema.json, OAC-ConnectorProfile-v0.9.schema.json</span></div>
+          <div class="help-about-row"><span>Repository</span><span class="help-about-val"><a href="https://github.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card" target="_blank" style="color:var(--ocp-accent)">opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card</a></span></div>
           <div class="help-about-row"><span>Normative references</span><span class="help-about-val">DMTF DSP0220, DSP0257, DSP0242</span></div>
           <div style="margin-top:16px;font-size:0.74rem;color:var(--ocp-muted);line-height:1.6;">
             This tool is provided as a convenience for authoring and validating OAC CID documents. It does not replace the normative OAC CID Specification. All field definitions, constraints, and compliance requirements are defined in the specification document.

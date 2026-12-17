@@ -90,6 +90,46 @@ file still opens, and warns on the superseded ones. The
 [compliance logic reference](tools/interactive/oac-cid-compliance-logic/) retitles check 1 from
 "Schema Validation" to "Document Identity" and shows both members it now reads.
 
+### Changed — the CID Editor shows the document identity instead of emitting it silently
+
+The editor had been writing a correct `$schema` and reading both the new and the superseded revision
+field names since earlier in this revision, but none of it was visible. The URI came from a constant
+and appeared nowhere in the form, and the three "superseded by" messages could not fire in Guided
+mode at all: Guided mode validates the document the editor has just rebuilt, and by that point the
+`$schema` is correct and the superseded keys are gone. An author loading a revision 4 file saw a
+clean validation panel, saved, and got a different document back with no indication that anything
+had been rewritten.
+
+Two changes close that. A read-only **Document Identity** field now shows the `$schema` the file
+will declare — its own card ahead of Metadata in CID mode, since `$schema` sits at the document root
+rather than inside `metadata`, and the top of the Profile Identity card in profile mode. It is
+read-only because the value is not the author's to choose: a document claiming a schema the editor
+did not write it to is worse than one claiming nothing.
+
+And importing a file now reports what that file actually said. The report is taken from the raw JSON
+before the form is populated, and names each key that moved — a missing or divergent root `$schema`,
+`schema_version`, `oac_spec_revision`, `is_conn0` — along with the value carried over. Where a
+superseded and a current spelling both appear, it says which one governs.
+
+Three stale descriptions went with them: the header subtitle read "JSON Schema v0.9" where it means
+the CID specification revision, the Getting Started walkthrough still called the metadata fields
+"schema version, spec revision", and the About panel linked to a repository that does not exist. The
+About panel gains a row naming the dialect and the two schema files. A CSS custom property used by
+the tip icons, help tabs, help step numbers and About values had been referenced in four rules
+without ever being declared, which left the step-number circles transparent; it is now defined.
+
+### Fixed — a Known Issues row that had stopped describing anything
+
+`README.md` carried a row claiming the three interactive HTML tools "still say *adapter* where the
+specification now says *the OAC*, and the compliance logic diagram labels the validation clause 8.3,
+which the 2026-10-08 revision renumbered to 9.3," and that the tool READMEs recorded the problem.
+None of it still held. The only occurrences of the word in any of the three tools are in the product
+name *Open Adapter Card*; the compliance logic diagram labels the validation clause 9.3; the CID
+Editor's three references to Section 8.3 are to *Profile Identifiers*, which is the section it
+means; and no tool README ever recorded it. The row is removed and the correction recorded in its
+place. The compliance logic header subtitle, which read "JSON Schema", now names the specification
+revision, matching the editor.
+
 ### Changed — the authoring template ships valid
 
 `templates/v0.9/OAC-CID-TEMPLATE.json` previously carried bracketed tokens such as
@@ -100,7 +140,7 @@ exactly as it ships. An editor squiggle in a copied template is therefore always
 rather than the template's own noise. The `$comment` keys that carry the authoring guidance remain,
 and remain to be deleted before publication.
 
-### Fixed — seven conformance defects found while the schemas were being written
+### Fixed — eight conformance defects found while the schemas were being written
 
 These are what a machine-readable schema is for. Each had been in the tree since publication and
 none was reported by any existing tool.
@@ -130,17 +170,25 @@ none was reported by any existing tool.
 - **`CLKREQ2#` in the x4x4x4x4 profile declared `ACTIVE_HIGH`.** The name carries the active-low
   `#` suffix and the signal is an `OPEN_DRAIN` output with `default_state` `HIGH` and a required
   pull-up — the configuration of an active-low signal. It now declares `ACTIVE_LOW`, in the
-  readable file, the minified twin, and the two emulator baseboard profile libraries. Every
-  connector profile embedded in a baseboard file is content-identical to its published counterpart
-  again; before this correction, two of the eight had drifted.
+  readable file, the minified twin, and the two emulator baseboard profile libraries.
 
-Three further defects were found and are **deliberately left open**, because fixing any of them
-means deciding something about the hardware rather than about the document. All three are the same
-kind — a `signal_name` and an `active_level` that disagree, which no schema keyword catches because
-`signal_name` is free text and `active_level` is an independent enumeration — and all three are now
+- **`WAKE1#` in the x8x8 profile declared `ACTIVE_HIGH`.** Same shape as `CLKREQ2#` above, and
+  sharper: `WAKE0#` sat in the same array identical in every respect except that it declared
+  `ACTIVE_LOW`, and the four other signals in the profile were `ACTIVE_LOW` too. It now declares
+  `ACTIVE_LOW` in all three places.
+
+  Both of these corrections were first made in the published profile alone and had to be chased
+  into the embedded copies afterwards — the second one only turned up in the verification sweep
+  that followed. The four published profiles exist as **eight** embedded copies, two per baseboard
+  file, and nothing in the tree keeps them in step. After editing any profile, verify all eight.
+  All eight are content-identical to their published counterparts as of this revision.
+
+Two further defects were found and are **deliberately left open**, because fixing either means
+deciding something about the hardware rather than about the document. Both are the same kind — a
+`signal_name` and an `active_level` that disagree, which no schema keyword catches because
+`signal_name` is free text and `active_level` is an independent enumeration — and both are now
 recorded in Known Issues: the x4x4x4x4 profile names a signal `CLKREQ3` while declaring it
-`ACTIVE_LOW`, the x8x8 profile names one `WAKE1#` while declaring it `ACTIVE_HIGH`, and the
-mixed-definition example names one `PERST#` while declaring it `ACTIVE_HIGH`.
+`ACTIVE_LOW`, and the mixed-definition example names one `PERST#` while declaring it `ACTIVE_HIGH`.
 
 ### Migration
 

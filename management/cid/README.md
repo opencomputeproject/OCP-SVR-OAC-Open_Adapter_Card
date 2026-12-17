@@ -341,8 +341,8 @@ required root `$schema` member naming the tag-pinned URI of the schema it valida
 both metadata revision fields were renamed: `schema_version` became `oac_cid_spec_revision` and
 `oac_spec_revision` became `oac_base_spec_revision`, matching the renames the SCD and the OAC
 Metadata file took in the same revision. Two JSON Schemas were published alongside the
-specification, and writing them surfaced seven conformance defects in the shipped examples and
-profiles, all corrected, and three naming-versus-behaviour disagreements left open in Known Issues.
+specification, and writing them surfaced eight conformance defects in the shipped examples and
+profiles, all corrected, and two naming-versus-behaviour disagreements left open in Known Issues.
 No CID semantics changed. See [CHANGELOG.md](CHANGELOG.md).
 
 ---
@@ -354,8 +354,7 @@ Open items against the shipped v0.9 content, recorded so they are not rediscover
 | Issue | Location |
 |-------|----------|
 | Section 7.4.3 justifies the eight-protocol-group limit by "the uint32 SCD effecter encoding … one 4-bit nibble per protocol group" — a rationale inherited from a superseded SCD draft that no longer describes how SCD works. The limit itself is correct; only the justification is stale | `specification/`, Section 7.4.3 |
-| The three interactive HTML tools still say "adapter" where the specification now says "the OAC", and the compliance logic diagram labels the validation clause 8.3, which the 2026-10-08 revision renumbered to 9.3. The tool READMEs record this; the tools themselves have not been regenerated | `tools/interactive/` |
-| Three signals across the shipped content disagree with their own names: `CLKREQ3` in the x4x4x4x4 profile is `ACTIVE_LOW` without the `#` suffix its three siblings carry, `WAKE1#` in the x8x8 profile declares `ACTIVE_HIGH` while its identically configured sibling `WAKE0#` declares `ACTIVE_LOW`, and `PERST#` in the mixed-definition example declares `ACTIVE_HIGH` on an open-drain input with a pull-up. `signal_name` is free text and `active_level` is an independent enumeration, so no schema keyword catches any of them | `profiles/` and `examples/v0.9/`, see those folders' Known Issues |
+| Two signals across the shipped content disagree with their own names: `CLKREQ3` in the x4x4x4x4 profile is `ACTIVE_LOW` without the `#` suffix its three siblings carry, and `PERST#` in the mixed-definition example declares `ACTIVE_HIGH` on an open-drain input with a pull-up. `signal_name` is free text and `active_level` is an independent enumeration, so no schema keyword catches either of them | `profiles/` and `examples/v0.9/`, see those folders' Known Issues |
 
 One mechanism is still annotated **WORK IN PROGRESS** inside the specification itself and is
 expected to change before v0.9 is published as final: the Section 8.5 profile applicability cases.
@@ -364,10 +363,23 @@ OAC Metadata file. See [specification/README.md](specification/README.md#open-it
 
 Resolved on 2026-12-16 and recorded here so they are not re-reported: `REFCLK1` in the
 mixed-definition example now declares the pin pair `J9` / `I9`, so every file under `examples/v0.9/`
-validates against `OAC-CID-v0.9.schema.json`; and `CLKREQ2#` in the x4x4x4x4 profile now declares
-`ACTIVE_LOW`, in the readable file, its minified twin, and the two copies embedded in the emulator
-baseboard capability declarations. Every connector profile embedded in a baseboard file is
-content-identical to its published counterpart again.
+validates against `OAC-CID-v0.9.schema.json`; and `CLKREQ2#` in the x4x4x4x4 profile and `WAKE1#` in
+the x8x8 profile now declare `ACTIVE_LOW`, in the readable file, its minified twin, and the two
+copies embedded in the emulator baseboard capability declarations. Every connector profile embedded
+in a baseboard file is content-identical to its published counterpart again.
+
+Both of those corrections were first made in the published profile alone and had to be chased into
+the embedded copies afterwards. The four published profiles exist as eight embedded copies, two per
+baseboard file, and nothing in the tree keeps them in step — **after editing any profile, verify all
+eight.**
+
+Also resolved on 2026-12-16: the claim that the three interactive HTML tools "still say *adapter*
+where the specification now says *the OAC*, and the compliance logic diagram labels the validation
+clause 8.3". Neither half of it still holds. The only occurrences of the word in any of the three
+are in the product name *Open Adapter Card*, which is correct; the compliance logic diagram labels
+the validation clause 9.3; and the CID Editor's three references to Section 8.3 are to *Profile
+Identifiers*, which is the section it means. The row claimed the tool READMEs recorded the problem,
+and none of them did.
 
 Resolved on 2026-12-15 and recorded here so they are not re-reported: the two original reference
 examples in `examples/v0.9/` now declare the two revision fields as `0.9`, which
