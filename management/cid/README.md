@@ -91,7 +91,6 @@ cid/
 ├── profiles/                              ← Connector profiles (OAC-PROF-…), none yet ratified
 └── tools/
     ├── validate-cid.py                    ← Command-line validator, CIDs and connector profiles
-    ├── test-validate-cid.py               ← Self-test for the validator
     └── interactive/                       ← Self-contained browser tools, no build step
         ├── oac-cid-editor/
         └── oac-cid-compliance-logic/

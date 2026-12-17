@@ -45,8 +45,9 @@ Findings carry three severities:
 
 Unlike validate-scd.py, findings here carry no numeric codes. The SCD tool's
 codes are the remains of a rejection code table the SCD specification used to
-define and withdrew at revision 7; it kept them because its self-test asserts
-on them. The CID specification never defined such a table, and inventing one
+define and withdrew at revision 7, kept there because a diagnostic tool needs
+a stable way to name a finding. The CID specification never defined such a
+table, and inventing one
 here would imply a vocabulary a conformant OAC is expected to report. Findings
 are named instead.
 

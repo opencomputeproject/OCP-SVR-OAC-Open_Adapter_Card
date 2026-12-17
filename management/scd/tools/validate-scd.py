@@ -11,7 +11,7 @@ not a citation of the specification. They were the specification's rejection
 code table until the workstream withdrew it at revision 7; it now defines
 no rejection reporting at all and leaves it to the OAC vendor, per Section
 11.3.4. The codes were kept here because a diagnostic tool needs a stable way
-to name a finding and the self-test suite asserts on them. Read a code as "this
+to name a finding. Read a code as "this
 tool's name for this defect," never as "what a conformant OAC reports."
 
 A Definition may be checked on its own. Supplying --cid additionally resolves

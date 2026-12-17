@@ -5,7 +5,6 @@
 | File | Description |
 |------|-------------|
 | [validate-metadata.py](validate-metadata.py) | Validates an OAC Metadata document against the schema and the specification's semantic rules |
-| [test-validate-metadata.py](test-validate-metadata.py) | Self-test for the validator — 37 cases, positive and negative |
 
 ## Requirements
 
@@ -39,14 +38,6 @@ The schema defaults to the sibling `../OAC-Metadata-v0.9.schema.json`, so `--sch
 | 2 | The schema or an input file could not be processed |
 | 3 | The `jsonschema` dependency is missing |
 
-Running the self-test:
-
-```
-python3 test-validate-metadata.py
-```
-
-Exit status is 0 when every case behaves as expected, 1 otherwise.
-
 ---
 
 ## Why there is a semantic layer
@@ -69,24 +60,16 @@ Findings from both layers are reported in the same format, as a JSON path and a 
 
 ---
 
-## The self-test
+## Behaviours Worth Stating
 
-Two halves, on the model of the SCD's `test-validate-scd.py`.
+**Every published example in `../examples/` and the template in `../templates/` is accepted.** A validator that rejects its own reference material is wrong about the specification, not about the material, so that is the standing bar. It has already caught exactly that failure twice: an early template used `file_identifier: 0` for all three roles and tripped the duplicate-identifier rule, and a later schema revision closing `additionalProperties` would have rejected the templates' `$comment` annotations.
 
-**The positive half** asserts that every published example in `../examples/`, and the template in `../templates/`, is accepted. A validator that rejects its own reference material is wrong about the specification, not about the material — and this half has already caught exactly that: an early template used `file_identifier: 0` for all three roles and tripped the duplicate-identifier rule, and a later schema revision closing `additionalProperties` would have rejected the templates' `$comment` annotations had the test not been there to object.
+**Two document shapes that were conformant at initial publication are now rejected.** A CID-only document was the published Example C and was described there as the conformance case; a `pen.<PEN>.<name>` role was the published Example B. Revision 2 withdrew both rules. This is the thing to check first when a tool disagrees with this one, because a validator still carrying the earlier rules behaves correctly on every other document and quietly accepts these two.
 
-**The negative half** mutates a published example in memory, one defect at a time, and asserts a rejection comes back. This is the load-bearing half; a validator that accepts everything passes the positive half perfectly.
+**Multi-digit revision components are accepted.** `oac_metadata_spec_revision` of `"11.31"` is a well-formed value. The source package this artifact derives from shipped an example carrying it purely to exercise the pattern; that is not reference material a vendor should copy, so every published example here reads `0.9` and the permission is recorded in prose instead.
 
-Six cases are named in the source because they carry more than their own weight.
+**A document whose two revision fields differ is accepted.** `oac_metadata_spec_revision` and `oac_base_spec_revision` read `0.9` in every document in this tree, which makes it look as though one could be derived from the other or checked against it. They are properties of different things — the document and the card — and Specification Section 5.3 says they move independently. The first time either specification moves without the other, this tool will not reject a conformant card.
 
-`DUPLICATE_IDENTIFIER` is the defect described above — the one no schema keyword catches and no transport reports.
+**Both legacy field spellings are rejected.** The 2026-12-16 rename made `schema_version` into `oac_metadata_spec_revision` and `oac_spec_revision` into `oac_base_spec_revision`, bringing the metadata file into line with the CID and SCD. A document carrying either old spelling is simultaneously missing a required member and carrying an unrecognized one, and both halves are reported — a validator that quietly accepted the old name would let a card ship a revision declaration no controller reads.
 
-`CID_ONLY_REJECTED` and `PEN_ROLE_REJECTED` pin the two rule changes of revision 2. Both documents were conformant at initial publication — a CID-only card was the published Example C and was described there as the conformance case, and a `pen.<PEN>.<name>` role was the published Example B — so a validator still carrying the earlier rules passes every other case in this suite and quietly accepts two documents the specification no longer permits. These two cases are the only thing standing between that validator and silence, which is precisely the situation the negative half exists for.
-
-`MULTI_DIGIT_VERSION_OK` exists because the source package this artifact derives from shipped an example with `oac_metadata_spec_revision` `"11.31"`, purely to exercise the multi-digit pattern. That belongs in a test and not in reference material a vendor might copy, so the published examples all read `0.9` and the pattern is exercised here instead.
-
-`SPEC_REVISION_INDEPENDENT` guards a rule that is easy to get wrong in the tightening direction. `oac_metadata_spec_revision` and `oac_base_spec_revision` read `0.9` in every document in this tree, which makes it look as though one could be derived from the other or checked against it. They are properties of different things — the document and the card — and Specification Section 5.3 says they move independently. The case asserts that a document whose two revisions differ is accepted, so the first time either specification moves without the other, this tool does not reject a conformant card.
-
-`LEGACY_FIELD_NAMES_REJECTED` pins the 2026-12-16 rename. `schema_version` became `oac_metadata_spec_revision` and `oac_spec_revision` became `oac_base_spec_revision`, bringing the metadata file into line with the CID and SCD. A document carrying either old spelling is simultaneously missing a required member and carrying an unrecognized one, and the case asserts both halves bite — a validator that quietly accepted the old name would let a card ship a revision declaration no controller reads.
-
-The positive half also asserts that `$comment` is accepted at all four levels of the document. It is permitted by the specification and it is the kind of permission that gets closed off by accident when a schema is tightened — which revision 2 tightened it considerably.
+**`$comment` is accepted at all four levels of the document.** It is permitted by the specification and it is the kind of permission that gets closed off by accident when a schema is tightened, which revision 2 tightened considerably.

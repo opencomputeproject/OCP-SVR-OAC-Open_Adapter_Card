@@ -8,6 +8,30 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-17 — Tooling only: the validator's self-test withdrawn
+
+No change to the specification, the schema, the template, the example, or `tools/validate-metadata.py`.
+Every check the validator makes, every exit status, and every message is exactly as it was.
+
+### Removed — `tools/test-validate-metadata.py`
+
+The self-test is withdrawn, together with the equivalent harnesses beside the CID and SCD
+validators. The workstream does not publish tools whose only purpose is to test the repository's own
+tools. A self-test is an authoring instrument: it has no reader outside the people who maintain the
+validator, it doubles the surface a consumer has to read before trusting the directory, and it
+invites the mistake of treating an assertion as a statement of the specification.
+
+Nothing it recorded is lost. The behaviours a reader would not otherwise infer are now written in
+prose under *Behaviours Worth Stating* in [`tools/README.md`](tools/README.md) — that the published
+example and template are accepted and why that is the standing bar, that two document shapes
+conformant at initial publication are now rejected, that multi-digit revision components are legal,
+that a document whose two revision fields differ is accepted, that both legacy field spellings are
+rejected, and that `$comment` is accepted at all four levels. Earlier entries in this changelog
+describe the harness as it stood at the time and are left as written; they are accurate statements
+about the past, and the file itself remains retrievable from git history.
+
+---
+
 ## [0.9] — 2026-12-16 — Workstream review revision 7: document identity — a root `$schema`, and the revision fields renamed
 
 In-place revision of the v0.9 document; the version identifier is unchanged. **Breaking for an

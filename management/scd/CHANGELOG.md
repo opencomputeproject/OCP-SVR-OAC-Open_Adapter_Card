@@ -8,11 +8,11 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
-## [0.9] — 2026-12-17 — Tooling only: an opt-in JSON Schema layer in the validator
+## [0.9] — 2026-12-17 — Tooling only: an opt-in JSON Schema layer, and the self-test withdrawn
 
 No change to the specification, to either schema, or to any published document. The revision 10
 entry below added `OAC-SCDD-v0.9.schema.json` and `OAC-SCDA-v0.9.schema.json`; this entry is about
-teaching the validator to use them.
+teaching the validator to use them, and about what the `tools/` directory now publishes.
 
 ### Added — `validate-scd.py --schema`
 
@@ -38,15 +38,28 @@ blank column is deliberate: the `0xNN` codes are the remains of the rejection co
 at revision 7, that table never had an entry for a schema violation, and printing one would invent a
 code the workstream retired the authority to assign.
 
-### Added — thirteen self-test cases for the new layer
+All three shipped triples validate against both schemas, and each Definition validates alone. The
+two layers are complementary in both directions, which is why neither replaces the other: an
+unrecognized root key is rejected by the schema and accepted by the semantic checks, while a
+controller assigning a sentinel value is a well-formed integer in a well-formed object that only
+Section 7.9 rule 4 makes a defect. A missing `$schema` is reported by both.
 
-`tools/test-validate-scd.py` now runs 81 cases, up from 68. The new ones hold the schema layer to
-the same bar as the semantic half — all three shipped triples validate against both schemas, and
-each Definition validates alone — and then prove the two layers are complementary in both
-directions. An unrecognized root key is rejected by the schema and accepted by the semantic checks;
-a controller assigning a sentinel value is a well-formed integer that only Section 7.9 rule 4 makes
-a defect, and the schema is silent on it. A missing `$schema` is reported by both, and two cases
-assert that both still do.
+### Removed — `tools/test-validate-scd.py`
+
+The validator's self-test is withdrawn, together with the equivalent harnesses beside the CID and
+metadata validators. The workstream does not publish tools whose only purpose is to test the
+repository's own tools. A self-test is an authoring instrument: it has no reader outside the people
+who maintain the validator, it doubles the surface a consumer has to read before trusting the
+directory, and it invites the mistake of treating an assertion as a statement of the specification —
+a live risk here, where the `0xNN` codes are a tool-internal vocabulary and not the specification's.
+
+Nothing the harness recorded is lost. The behaviours it asserted that a reader would not otherwise
+infer — cross-connector group name reuse drawing no finding, a differing or omitted
+`definition_revision` echo drawing none, an `optional` field carrying `"sentinel_default": false`
+drawing none, and the absence of a separate Section 11.4 sentinel check — are now written in prose
+under *What It Deliberately Does Not Report* in [`tools/README.md`](tools/README.md), which is where
+a reader would look for them in the first place. The withdrawn file remains retrievable from git
+history.
 
 ---
 

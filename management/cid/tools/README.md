@@ -7,7 +7,6 @@ This folder contains the tooling for authoring, validating, and visualizing OAC 
 ```
 tools/
 ├── validate-cid.py       ← Command-line validator for CID and connector profile documents
-├── test-validate-cid.py  ← Self-test for the validator
 └── interactive/          ← Self-contained browser-based tools (open HTML directly)
     ├── oac-cid-editor/            ← Guided JSON CID authoring and editing tool
     └── oac-cid-compliance-logic/  ← Static reference diagram of the controller compliance check sequence
@@ -66,7 +65,7 @@ half alone, which is the mode a machine without the package can run.
 
 Findings are named, not numbered. [`validate-scd.py`](../../scd/tools/validate-scd.py) prints `0xNN`
 codes because the SCD specification defined a rejection code table until the workstream withdrew it
-at revision 7, and its self-test asserts on them. The CID specification never defined such a table,
+at revision 7. The CID specification never defined such a table,
 so numbering findings here would imply a vocabulary a conformant OAC is expected to report.
 
 ### What it cannot check
@@ -76,19 +75,16 @@ available lane count, the baseboard's power budget, keying, and the rest. A file
 those. For a CID evaluated against a configured baseboard, use the
 [Insertion Emulator](../../tools/interactive/oac-insertion-discovery-initialization-emulator/).
 
-### Self-test
+### Two behaviours worth stating
 
-```
-python3 tools/test-validate-cid.py
-```
+**Every published CID, template and profile in this repository is accepted with no ERROR and no
+WARNING**, as are all eight profile copies embedded in the emulator baseboards, which are read as
+fragments. A validator that rejects its own reference material is wrong about the specification
+rather than about the material, so that is the standing bar.
 
-Asserts that every published CID, template and profile is accepted with no ERROR and no WARNING,
-that all eight profile copies embedded in the emulator baseboards are read as fragments and accepted,
-that each check fires on a document mutated in memory to break it, and that the checks the
-specification does *not* support stay silent — most importantly that a protocol group omitting
-`minimum_lanes` draws no finding of any kind, which Table 7.4.3-1 makes conformant and complete.
-The Section 7.3.2 envelope is tested directly at both breakpoints, because it is piecewise and the
-likeliest implementation error is permissive below 100 µs.
+**A protocol group omitting `minimum_lanes` draws no finding of any kind.** Table 7.4.3-1 makes the
+field optional and its absence conformant and complete; required lane counts are derived. The
+expected implementation error here is over-enforcement, and a warning on absence would be wrong.
 
 ## Scope
 

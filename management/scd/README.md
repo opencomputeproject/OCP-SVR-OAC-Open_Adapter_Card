@@ -64,8 +64,7 @@ scd/
 │   └── OAC-SCDA-TEMPLATE.json                  ← Annotated Assignment template
 ├── examples/                                   ← Matched CID + SCDD + SCDA triples (A, B, C)
 └── tools/
-    ├── validate-scd.py                         ← Validator
-    └── test-validate-scd.py                    ← Self-test, positive and negative cases
+    └── validate-scd.py                         ← Validator
 ```
 
 Each of the four directories carries its own `README.md`, omitted above; those are where the authoring guidance lives.
@@ -158,7 +157,7 @@ python3 tools/validate-scd.py \
     --scda examples/OAC-SCDA-0.9-TripleC-Slot1-PartialSubdivision.json
 ```
 
-Exit status is `0` for accepted, and energizable where an Assignment was supplied, `1` for rejected, `2` for a tool or input error, and `3` for an Assignment that was not rejected but reports State Set 15 state 4 and therefore does not energize the slot. `tools/test-validate-scd.py` runs the shipped examples plus a suite of deliberate mutations; see [tools/README.md](tools/README.md).
+Exit status is `0` for accepted, and energizable where an Assignment was supplied, `1` for rejected, `2` for a tool or input error, and `3` for an Assignment that was not rejected but reports State Set 15 state 4 and therefore does not energize the slot. Every shipped example validates clean; see [tools/README.md](tools/README.md).
 
 ---
 

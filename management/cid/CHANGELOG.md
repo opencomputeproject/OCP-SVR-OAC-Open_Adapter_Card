@@ -47,19 +47,25 @@ What it cannot check is stated in [`tools/README.md`](tools/README.md) and is wo
 every rule requiring a slot, a baseboard capability declaration, or an SCD is out of scope. Those
 belong to the [Insertion, Discovery and Initialization Emulator](../tools/interactive/oac-insertion-discovery-initialization-emulator/).
 
-### Added — `tools/test-validate-cid.py`
+Two behaviours are worth recording because the expected implementation error in each is
+over-enforcement. Every published CID, template, profile, minified twin, and embedded profile
+fragment is accepted with no error and no warning — a validator that rejects its own reference
+material is wrong about the specification rather than about the material. And a protocol group
+omitting `minimum_lanes` draws no finding of any kind: Table 7.4.3-1 makes the field optional and
+its absence conformant, and required lane counts are derived. Both are stated in
+[`tools/README.md`](tools/README.md).
 
-A self-test on the same pattern as the SCD harness. It asserts that every published CID, template,
-profile, minified twin, and embedded profile fragment is accepted with no error and no warning; then
-mutates them one defect at a time and asserts the expected finding comes back; then asserts a set of
-things that must **not** be reported; then checks the excursion envelope at its breakpoints against
-values computed independently of the implementation.
+### Removed — `tools/test-validate-cid.py`
 
-The must-not-fire cases are the ones with the most history behind them. Absence of `minimum_lanes`
-is conformant per Table 7.4.3-1 and must stay silent. A `ratio_max` sitting exactly at the envelope
-is a legal declaration, not a suspicious one. And a four-group profile identifier must parse: the
-Section 8.3 grammar is written with two groups, Section 7.4.3 permits eight, and a published profile
-carries four — enforcing the grammar literally would have rejected a document this repository ships.
+The validator's self-test was published earlier the same day in commit `2bd218b` and is withdrawn
+here, together with the two older harnesses beside the SCD and metadata validators. The workstream
+does not publish tools whose only purpose is to test the repository's own tools. A self-test is an
+authoring instrument: it has no reader outside the people who maintain the validator, it doubles the
+surface a consumer has to read before trusting the directory, and it invites the mistake of treating
+an assertion as a statement of the specification. Where a case recorded a decision about how a
+clause is read, that decision is now written in prose in the tool's `README.md`, which is where a
+reader would look for it in the first place. The withdrawn file remains retrievable from git history
+at the commit named above.
 
 ### Added — `^vendor_` extension keys in the CID schema
 

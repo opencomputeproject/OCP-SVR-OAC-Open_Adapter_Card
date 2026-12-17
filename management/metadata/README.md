@@ -83,8 +83,7 @@ metadata/
 │   └── OAC-METADATA-TEMPLATE.json              ← Annotated authoring template
 ├── examples/                                   ← One reference document (A)
 └── tools/
-    ├── validate-metadata.py                    ← Validator
-    └── test-validate-metadata.py               ← Self-test, positive and negative cases
+    └── validate-metadata.py                    ← Validator
 ```
 
 Each of the four directories carries its own `README.md`, omitted above; those are where the authoring guidance lives.
@@ -154,7 +153,7 @@ One document ships here. The full write-up is in [examples/README.md](examples/R
 |---------|-----------|
 | **A** | The conformant document. All three roles, distinct identifiers, the fixed names |
 
-There is one because there is one legal shape — all three roles required, no others permitted — so the only thing that varies between cards is the three `file_identifier` values. Two examples were withdrawn in revision 2 along with the rules that permitted them: a vendor-role document and a CID-only document. Both now appear in the negative half of the self-test, as `PEN_ROLE_REJECTED` and `CID_ONLY_REJECTED`, because a validator left at the old rules still accepts them.
+There is one because there is one legal shape — all three roles required, no others permitted — so the only thing that varies between cards is the three `file_identifier` values. Two examples were withdrawn in revision 2 along with the rules that permitted them: a vendor-role document and a CID-only document. Both are now rejected by `tools/validate-metadata.py`, which is worth knowing because a validator left at the old rules still accepts them and behaves correctly on everything else.
 
 ---
 
@@ -168,7 +167,7 @@ python3 tools/validate-metadata.py examples/OAC-METADATA-0.9-ExampleA-Minimal.js
 
 The schema defaults to the sibling `OAC-Metadata-v0.9.schema.json`, so `--schema` is rarely needed. `--resolve DIR` additionally checks that every advertised `file_name` exists in `DIR`; that is useful against a staged firmware image and meaningless against this repository, where the artifacts carry repository names rather than `FileName` values.
 
-Exit status is `0` for valid, `1` for a failed instance, `2` for a schema or input error, `3` for a missing `jsonschema` dependency. `tools/test-validate-metadata.py` runs the shipped examples and template plus a suite of deliberate mutations; see [tools/README.md](tools/README.md).
+Exit status is `0` for valid, `1` for a failed instance, `2` for a schema or input error, `3` for a missing `jsonschema` dependency. Every shipped example and the template validate clean; see [tools/README.md](tools/README.md).
 
 ---
 
