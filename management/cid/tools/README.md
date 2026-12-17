@@ -90,15 +90,8 @@ specification does *not* support stay silent — most importantly that a protoco
 The Section 7.3.2 envelope is tested directly at both breakpoints, because it is piecewise and the
 likeliest implementation error is permissive below 100 µs.
 
-## The emulator is no longer here
+## Scope
 
-The Insertion Emulator lived in `interactive/` until 2026-12-15 and now lives in
-[`../../tools/interactive/oac-insertion-discovery-initialization-emulator/`](../../tools/interactive/oac-insertion-discovery-initialization-emulator/).
-It reads an [OAC Metadata file](../../metadata/), a CID, and an [SCD Definition](../../scd/),
-composes an Assignment, and walks the [PDR repository](../../pdr/) while it does so. One of those
-four documents is the CID, which is why it sits above the artifact folders rather than inside this
-one. Links to the old path are stale.
-
-Every tool that remains here operates on a CID document that is already in hand. Locating it is the job of the OAC Metadata file, which the upstream management controller reads first; the Compliance Logic diagram shows that step in its sequence, but none of these tools performs it. See [`../../metadata/`](../../metadata/).
+Every tool here operates on a CID document that is already in hand. Locating it is the job of the OAC Metadata file, which the upstream management controller reads first; the Compliance Logic diagram shows that step in its sequence, but none of these tools performs it. See [`../../metadata/`](../../metadata/).
 
 See [interactive/README.md](interactive/README.md) for full tool descriptions.
