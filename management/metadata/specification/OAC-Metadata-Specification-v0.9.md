@@ -23,7 +23,7 @@ This document is a Draft specification. Contents are subject to revision by the 
 4. Symbols and Abbreviated Terms
 5. Metadata Overview
    - 5.1 Purpose
-   - 5.2 Schema Version and Compatibility
+   - 5.2 Specification Revision and Compatibility
    - 5.3 Base Specification Revision
 6. Metadata as a PLDM File
    - 6.1 General
@@ -138,13 +138,13 @@ The two rules are not in tension, because they govern different parties at diffe
 
 The metadata file is read before the CID. This ordering is load-bearing and is stated normatively in Section 8.1.
 
-### 5.2 Schema Version and Compatibility
+### 5.2 Specification Revision and Compatibility
 
-The `schema_version` field declares the revision of this specification the document conforms to, as `major.minor`. Both components may carry multiple digits.
+The `oac_metadata_spec_revision` field declares the revision of this specification the document conforms to, as `major.minor`. Both components may carry multiple digits.
 
 An upstream management controller shall accept a metadata document whose `major` component matches a revision the controller implements, and shall ignore any file role within it that the controller does not recognize. A controller shall reject a document whose `major` component it does not implement.
 
-This rule deliberately differs from the SCD, where a document declaring a `schema_version` the OAC does not support is rejected outright, with no tolerance for a differing minor component. The difference is intentional and follows from what each document is. The SCD Definition describes a configuration contract whose field semantics a controller must understand exactly or not at all; a partially understood Definition could produce a configuration both sides believe is valid and that is not. The metadata file describes only where files are. A role a controller does not recognize is a file it will not open, and because every conformant document carries the three roles of Table 7.3-1 — which no revision of this specification removes — a controller passing over an unfamiliar role still holds everything the energization sequence requires. The unopened file is one the controller had no use for. Minor-version tolerance here therefore costs nothing and is the mechanism by which the extensibility described in Section 5.1 is actually realized.
+This rule deliberately differs from the SCD, where a document declaring an `oac_scd_spec_revision` the OAC does not support is rejected outright, with no tolerance for a differing minor component. The difference is intentional and follows from what each document is. The SCD Definition describes a configuration contract whose field semantics a controller must understand exactly or not at all; a partially understood Definition could produce a configuration both sides believe is valid and that is not. The metadata file describes only where files are. A role a controller does not recognize is a file it will not open, and because every conformant document carries the three roles of Table 7.3-1 — which no revision of this specification removes — a controller passing over an unfamiliar role still holds everything the energization sequence requires. The unopened file is one the controller had no use for. Minor-version tolerance here therefore costs nothing and is the mechanism by which the extensibility described in Section 5.1 is actually realized.
 
 This is not the same as a role being absent, and the two shall not be conflated. An absent role is a malformed document and stops the sequence, per Section 8.2; an unrecognized role is a well-formed document from a revision the controller has not caught up with, and is passed over.
 
@@ -152,13 +152,13 @@ An implementation shall not infer from this rule that minor revisions may change
 
 ### 5.3 Base Specification Revision
 
-The `oac_spec_revision` field declares the revision of the OCP Open Adapter Card Base Specification the OAC was designed against, as `major.minor`. It is the same field, carrying the same value, that the OAC declares in the CID at `metadata.oac_spec_revision` and in the SCD Definition at the same path.
+The `oac_base_spec_revision` field declares the revision of the OCP Open Adapter Card Base Specification the OAC was designed against, as `major.minor`. It is the same field, carrying the same value, that the OAC declares in the CID at `metadata.oac_base_spec_revision` and in the SCD Definition at the same path.
 
-`schema_version` and `oac_spec_revision` are different things and are not interchangeable. `schema_version` is a property of the *document* — which revision of this specification its structure conforms to. `oac_spec_revision` is a property of the *card* — which revision of the Base Specification its pinout, power behavior, and operational state machine were designed to. The two move independently: a revision of this specification that adds a file role implies nothing about the Base Specification, and a Base Specification revision that changes a power envelope implies nothing about this document's structure. An implementation shall not derive either value from the other, and a reader shall not assume they match because they happen to read alike in this revision.
+`oac_metadata_spec_revision` and `oac_base_spec_revision` are different things and are not interchangeable. `oac_metadata_spec_revision` is a property of the *document* — which revision of this specification its structure conforms to. `oac_base_spec_revision` is a property of the *card* — which revision of the Base Specification its pinout, power behavior, and operational state machine were designed to. The two move independently: a revision of this specification that adds a file role implies nothing about the Base Specification, and a Base Specification revision that changes a power envelope implies nothing about this document's structure. An implementation shall not derive either value from the other, and a reader shall not assume they match because they happen to read alike in this revision.
 
-An OAC shall declare the same `oac_spec_revision` in the metadata file as it declares in its CID. The two are statements about one card, and a card that makes two different statements about which specification it was built to has published a defect. Where a controller does compare them and finds them in disagreement, the CID governs. The CID is the document the energization decision is made on, and the metadata file is a pointer document that carries no connector or power data against which its claim could be checked.
+An OAC shall declare the same `oac_base_spec_revision` in the metadata file as it declares in its CID. The two are statements about one card, and a card that makes two different statements about which specification it was built to has published a defect. Where a controller does compare them and finds them in disagreement, the CID governs. The CID is the document the energization decision is made on, and the metadata file is a pointer document that carries no connector or power data against which its claim could be checked.
 
-An upstream management controller shall not withhold energization on the basis of `oac_spec_revision` alone, and shall not reject a metadata document because the value is a revision the controller does not implement. The purpose of the field here is to let a controller learn the card's design generation from the first file it reads, before it has opened anything else — useful for logging, inventory, and for selecting among retrieval behaviors. The compatibility decision itself is made on the CID, per OAC-CID-SPEC Section 9, and this specification adds no energization criterion.
+An upstream management controller shall not withhold energization on the basis of `oac_base_spec_revision` alone, and shall not reject a metadata document because the value is a revision the controller does not implement. The purpose of the field here is to let a controller learn the card's design generation from the first file it reads, before it has opened anything else — useful for logging, inventory, and for selecting among retrieval behaviors. The compatibility decision itself is made on the CID, per OAC-CID-SPEC Section 9, and this specification adds no energization criterion.
 
 ---
 
@@ -220,11 +220,13 @@ An OAC shall associate a Device File State Sensor with the metadata file, on DSP
 
 ### 7.1 General
 
-The OAC Metadata file is a single JSON object. The root key of the JSON document shall be `"oac_metadata"`. The value associated with `"oac_metadata"` shall be a JSON object containing three members: `"schema_version"`, `"oac_spec_revision"`, and `"files"`.
+The OAC Metadata file is a single JSON object. The document root shall contain exactly two members: `"$schema"` and `"oac_metadata"`. The value associated with `"oac_metadata"` shall be a JSON object containing three members: `"oac_metadata_spec_revision"`, `"oac_base_spec_revision"`, and `"files"`.
 
-The root key alone identifies the document. This specification defines no separate file-type member, and an implementation shall not add one. A document carrying both a root key and a redundant type declaration admits the case in which the two disagree, and this specification would then have to arbitrate between them.
+The `"$schema"` member shall be present and shall be a string naming the JSON Schema document this metadata file is written against. Its purpose is to let an editor, a repository check, or any general-purpose JSON Schema validator find the schema without being told where to look. It plays no part in the validation sequence of Section 8.2 and an upstream management controller shall ignore it. The value shall name a specific published revision of the schema rather than a mutable branch, so that a document continues to validate against the schema it was authored for. The schema for this revision is published as `OAC-Metadata-v0.9.schema.json`.
 
-`oac_spec_revision` is a declared exception to that reasoning rather than a contradiction of it. It does restate a value the CID also carries, and the two can therefore disagree — so Section 5.3 arbitrates the disagreement explicitly, naming the CID as governing. The field is kept despite the redundancy because the metadata file is read first, and a controller that must open the CID before it can learn the card's design generation cannot use that generation to decide how to read anything. A file-type member buys no equivalent ordering advantage, which is why it is prohibited and this is not.
+The root key alone identifies the document, and `"$schema"` does not change that. This specification defines no separate file-type member, and an implementation shall not add one. A document carrying both a root key and a redundant type declaration admits the case in which the two disagree, and this specification would then have to arbitrate between them. `"$schema"` is not such a member: it names a validation document, not a document type, and a controller is forbidden from reading it at all.
+
+`oac_base_spec_revision` is a declared exception to that reasoning rather than a contradiction of it. It does restate a value the CID also carries, and the two can therefore disagree — so Section 5.3 arbitrates the disagreement explicitly, naming the CID as governing. The field is kept despite the redundancy because the metadata file is read first, and a controller that must open the CID before it can learn the card's design generation cannot use that generation to decide how to read anything. A file-type member buys no equivalent ordering advantage, which is why it is prohibited and this is not.
 
 A `"$comment"` member of type string is permitted within any object defined by this specification, including the root object. It is an authoring aid. An upstream management controller shall ignore it. A production metadata file is minified and would not normally carry one.
 
@@ -236,8 +238,8 @@ An upstream management controller shall ignore unrecognized keys wherever they a
 
 | Field | Type | Required | Constraints | Description |
 |-------|------|----------|-------------|-------------|
-| `schema_version` | string | Required | Pattern `^[0-9]+\.[0-9]+$` | Revision of this specification the document conforms to, as `major.minor`. See Section 5.2. |
-| `oac_spec_revision` | string | Required | Pattern `^[0-9]+\.[0-9]+$` | OAC Base Specification revision the OAC was designed against. The same value the OAC declares in its CID. See Section 5.3. |
+| `oac_metadata_spec_revision` | string | Required | Pattern `^[0-9]+\.[0-9]+$` | Revision of this specification the document conforms to, as `major.minor`. See Section 5.2. |
+| `oac_base_spec_revision` | string | Required | Pattern `^[0-9]+\.[0-9]+$` | OAC Base Specification revision the OAC was designed against. The same value the OAC declares in its CID. See Section 5.3. |
 | `files` | object | Required | Exactly the three roles of Table 7.3-1; see Section 7.3 | The management files this OAC exposes, keyed by role. |
 
 ### 7.3 files Object
@@ -320,8 +322,8 @@ An upstream management controller shall verify the following before using the co
 
 1. The document is syntactically valid JSON per ECMA-404 and is encoded in UTF-8 with no byte order mark.
 2. The root key is `oac_metadata`.
-3. `schema_version` is present, matches the pattern `^[0-9]+\.[0-9]+$`, and declares a `major` component the controller implements, per Section 5.2.
-4. `oac_spec_revision` is present and matches the pattern `^[0-9]+\.[0-9]+$`.
+3. `oac_metadata_spec_revision` is present, matches the pattern `^[0-9]+\.[0-9]+$`, and declares a `major` component the controller implements, per Section 5.2.
+4. `oac_base_spec_revision` is present and matches the pattern `^[0-9]+\.[0-9]+$`.
 5. `files` is present and declares all three roles of Table 7.3-1.
 6. Every declared role carries both `file_identifier` and `file_name`.
 7. Every `file_identifier` is in the range 0 to 65535 inclusive.
@@ -334,7 +336,7 @@ Check 5 is the whole of the role-presence rule as of this revision. A controller
 
 Check 5 concerns only the roles this specification defines. A role key the controller does not recognize is not a failure of check 5 and shall not be treated as one; per Section 5.2 the controller ignores it and validates the roles it does recognize. The distinction matters because the two cases look alike in a conformance tool and are opposite in consequence: a missing `scdd` is a card the controller cannot configure, and an unfamiliar role is a card built to a revision the controller has not caught up with.
 
-Check 4 is a presence and syntax check only. A controller shall not extend it into a comparison against a list of revisions it implements, and shall not fail a document whose `oac_spec_revision` it does not recognize; per Section 5.3 the compatibility decision is made on the CID.
+Check 4 is a presence and syntax check only. A controller shall not extend it into a comparison against a list of revisions it implements, and shall not fail a document whose `oac_base_spec_revision` it does not recognize; per Section 5.3 the compatibility decision is made on the CID.
 
 A controller shall additionally verify, as it resolves each role, that a File Descriptor PDR exists carrying the `file_identifier` the metadata declared. A role naming an identifier the PDR repository does not contain is a malformed document, not a missing file.
 
@@ -366,8 +368,9 @@ An upstream management controller shall not fall back to matching a `FileName` o
 | Set `SuperiorDirectoryFileIdentifier` to `0xFFFF`, absent a directory | Mandatory | 6.3 |
 | Associate a Device File State Sensor on DSP0249 State Set 68 with the metadata file | Mandatory | 6.3 |
 | Use `oac_metadata` as the root key | Mandatory | 7.1 |
-| Declare `schema_version`, `oac_spec_revision`, and `files` | Mandatory | 7.2 |
-| Declare the same `oac_spec_revision` in the metadata file as in the CID | Mandatory | 5.3 |
+| Declare `$schema` at the document root | Mandatory | 7.1 |
+| Declare `oac_metadata_spec_revision`, `oac_base_spec_revision`, and `files` | Mandatory | 7.2 |
+| Declare the same `oac_base_spec_revision` in the metadata file as in the CID | Mandatory | 5.3 |
 | Declare the `cid`, `scdd`, and `scda` roles | Mandatory | 7.3 |
 | Declare no role other than the three of Table 7.3-1 | Mandatory | 7.3 |
 | Use the `file_name` values of Table 7.4-2 | Mandatory | 7.4 |
@@ -385,10 +388,11 @@ An upstream management controller shall not fall back to matching a `FileName` o
 | Open the metadata file using the `FileIdentifier` from its File Descriptor PDR | Mandatory | 6.3 |
 | Retrieve the metadata file before the CID | Mandatory | 8.1 |
 | Resolve the CID and SCD files through the metadata file rather than by assuming a `FileName` | Mandatory | 8.1 |
-| Accept a document whose `schema_version` major component the controller implements | Mandatory | 5.2 |
-| Reject a document whose `schema_version` major component the controller does not implement | Mandatory | 5.2 |
-| Refrain from withholding `OAC_PWR_EN` on the basis of `oac_spec_revision` alone | Mandatory | 5.3 |
-| Treat the CID's `oac_spec_revision` as governing where the two documents disagree | Mandatory | 5.3 |
+| Accept a document whose `oac_metadata_spec_revision` major component the controller implements | Mandatory | 5.2 |
+| Reject a document whose `oac_metadata_spec_revision` major component the controller does not implement | Mandatory | 5.2 |
+| Ignore the `$schema` member | Mandatory | 7.1 |
+| Refrain from withholding `OAC_PWR_EN` on the basis of `oac_base_spec_revision` alone | Mandatory | 5.3 |
+| Treat the CID's `oac_base_spec_revision` as governing where the two documents disagree | Mandatory | 5.3 |
 | Ignore unrecognized file roles | Mandatory | 5.1, 5.2 |
 | Ignore unrecognized keys at any level of nesting | Mandatory | 7.1 |
 | Ignore `$comment` members | Mandatory | 7.1 |
@@ -417,9 +421,10 @@ A template for authoring is provided at `../templates/OAC-METADATA-TEMPLATE.json
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/metadata-v0.9/management/metadata/OAC-Metadata-v0.9.schema.json",
   "oac_metadata": {
-    "schema_version": "0.9",
-    "oac_spec_revision": "0.9",
+    "oac_metadata_spec_revision": "0.9",
+    "oac_base_spec_revision": "0.9",
     "files": {
       "cid":  { "file_identifier": 3, "file_name": "OAC_CID.json"  },
       "scdd": { "file_identifier": 4, "file_name": "OAC_SCDD.json" },

@@ -1,12 +1,13 @@
 {
-  "$comment": "OAC SCD Definition (SCDD) authoring template, schema v0.9. Published BY THE OAC as a PLDM Device File with FileClassification OtherFile, and read by the upstream management controller via PLDM for File Transfer (DSP0242). It is not FRU data -- a negotiation template is not an inventory record. This is the template of settable fields -- it declares what the OAC will accept, not what it is currently set to. Replace every <placeholder>, delete every $comment key, delete every field descriptor that does not apply, and minify before publication. See OAC-SCD-Specification-v0.9.md Sections 6 and 7.",
+  "$comment": "OAC SCD Definition (SCDD) authoring template, SCD Specification revision 0.9. Published BY THE OAC as a PLDM Device File with FileClassification OtherFile, and read by the upstream management controller via PLDM for File Transfer (DSP0242). It is not FRU data -- a negotiation template is not an inventory record. This is the template of settable fields: it declares what the OAC will accept, not what it is currently set to. Every value below is a working placeholder rather than a bracketed token, so this file validates against OAC-SCDD-v0.9.schema.json exactly as it ships. Replace the values with this OAC's own, delete every $comment key, delete every field descriptor that does not apply, and minify before publication. The vendor fields below use IANA Private Enterprise Number 32473, which is reserved for examples -- substitute your own. See OAC-SCD-Specification-v0.9.md Sections 6 and 7.",
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/management/scd/OAC-SCDD-v0.9.schema.json",
   "oac_scdd": {
     "metadata": {
-      "$comment": "schema_version and oac_spec_revision are required; definition_revision and description are optional. Declare no metadata key beyond these four -- vendor metadata belongs in a pen.<IANA PEN>. prefixed top-level key. definition_revision is informational only and carries no normative weight: the controller does not validate it, and an OAC is not obliged to maintain it. Definition currency is established instead by the management controller reset model of Specification Section 6.4 -- an OAC whose firmware update changes Definition content resets its management controller, deasserting OAC_MC_RDY, and the controller re-reads the Definition when it comes back.",
-      "schema_version": "0.9",
-      "oac_spec_revision": "0.9",
+      "$comment": "oac_scd_spec_revision and oac_base_spec_revision are required; definition_revision and description are optional. The first two were renamed in the 2026-12-16 revision, from schema_version and oac_spec_revision respectively. Declare no metadata key beyond these four -- vendor metadata belongs in a pen.<IANA PEN>. prefixed top-level key within oac_scdd, not inside this object. definition_revision is informational only and carries no normative weight: the controller does not validate it, and an OAC is not obliged to maintain it. Definition currency is established instead by the management controller reset model of Specification Section 6.4 -- an OAC whose firmware update changes Definition content resets its management controller, deasserting OAC_MC_RDY, and the controller re-reads the Definition when it comes back.",
+      "oac_scd_spec_revision": "0.9",
+      "oac_base_spec_revision": "0.9",
       "definition_revision": 1,
-      "description": "<free text -- human-readable summary of this OAC's configurable surface; never used for any configuration decision>"
+      "description": "REPLACE: human-readable summary of this OAC's configurable surface. Never used for any configuration decision."
     },
     "fields": [
       {
@@ -71,16 +72,16 @@
       },
       {
         "$comment": "LINK SUBDIVISION. Declare ONE descriptor per subdividable PCIe or CXL protocol group, and none for groups that cannot be subdivided. The id embeds the CID connector identifier LOWERCASED followed by the group name; the cid_binding carries the connector in canonical CID casing. Both segments are required -- a two-segment id collides as soon as two connectors reuse a group name, which per-connector scoping explicitly permits. Every mode's segments must sum to the bound CID group's total_lanes, in positional order over ascending lane indices. See Specification Section 10.5.",
-        "id": "ocp.link_subdivision.<connector lowercased, e.g. conn0>.<CID group name, e.g. pcie_primary>",
-        "display_name": "<short human label, 1-64 chars>",
-        "description": "<human-facing explanation; must not restate min/max/values>",
+        "id": "ocp.link_subdivision.conn0.pcie_primary",
+        "display_name": "CONN0 Primary Link Subdivision",
+        "description": "How the CONN0 primary link is divided among independent links presented to the platform.",
         "type": "enumeration",
         "response": "required",
-        "default": "<one of the value strings below>",
+        "default": "x16",
         "cid_binding": {
           "cid_object": "protocol_group",
-          "cid_connector": "<CONN0|CONN1|CONN2|CONN3|CONN4|CONN5|CONN6|CABLE>",
-          "cid_group_name": "<name of the target group WITHIN that connector>"
+          "cid_connector": "CONN0",
+          "cid_group_name": "pcie_primary"
         },
         "values": [
           { "value": "x16", "description": "Single x16 link, lanes 0-15" },
@@ -90,27 +91,29 @@
       },
       {
         "$comment": "VENDOR-DEFINED FIELD. Any field outside the ocp. registry uses the pen.<IANA PEN>. prefix, where <IANA PEN> is the vendor's decimal Private Enterprise Number. No OCP registration is required. A vendor field is as much a first-class SCD field as an OCP one. CLASSIFY IT optional UNLESS YOU HAVE A REASON NOT TO. A controller that does not recognize a pen. field omits it, and if the field is optional the OAC applies this declared default and the slot is energized normally. If the field is required, that same omission is still not rejected, but it is reported as State Set 15 state 4 and the slot is NOT energized -- so a required vendor field that a generic controller cannot know about will keep the card from powering on. Mark a pen. field required only where every controller that will ever host this OAC can be expected to supply the value. See Specification Section 7.7. There are three types and no more -- integer, boolean, enumeration -- because a value the OAC cannot validate is a value it cannot act on; text that labels rather than configures belongs in display_name and description. Copy this descriptor once per vendor field, or delete it if the OAC defines none.",
-        "id": "pen.<IANA PEN>.<field_name in snake_case>",
-        "display_name": "<short human label, 1-64 chars>",
-        "description": "<human-facing explanation; must not restate machine-readable constraints>",
-        "type": "<integer|boolean|enumeration>",
-        "response": "<optional, unless every controller can be expected to supply a value>",
-        "default": "<value satisfying this descriptor's own type and constraints>",
+        "id": "pen.32473.thermal_profile",
+        "display_name": "Thermal Profile",
+        "description": "Selects the fan and throttling behaviour this OAC applies once it is operational.",
+        "type": "enumeration",
+        "response": "optional",
+        "default": "balanced",
         "values": [
-          { "value": "<literal that may appear in an Assignment>", "description": "<what selecting it does>" }
+          { "value": "balanced", "description": "Default behaviour, trading acoustics against sustained clocks." },
+          { "value": "acoustic", "description": "Caps fan speed, accepting earlier thermal throttling." },
+          { "value": "performance", "description": "Prioritizes sustained clocks, allowing maximum fan speed." }
         ]
       },
       {
         "$comment": "OPTIONAL GATING. Add applies_when to any descriptor above to declare that it is relevant only when another declared field holds a particular value. It is deliberately a single-field equality test and not an expression language; if a real case cannot be expressed with it, raise it with the OCP OAC workstream rather than generalizing. The governing field named here must not itself carry applies_when -- a chain would make the predicate depend on a second predicate, and Section 7.9 forbids it. OAC-side validation remains the backstop for anything the Definition cannot express. This stub descriptor is illustrative -- DELETE it. See Specification Sections 7.9 and 11.3.3.",
-        "id": "pen.<IANA PEN>.<dependent_field>",
-        "display_name": "<short human label>",
-        "description": "<human-facing explanation>",
+        "id": "pen.32473.acoustic_fan_ceiling_enabled",
+        "display_name": "Acoustic Fan Ceiling",
+        "description": "Applies the stricter of the two acoustic fan ceilings. Relevant only under the acoustic thermal profile.",
         "type": "boolean",
         "response": "optional",
         "default": false,
         "applies_when": {
-          "field": "<id of the governing field, declared in this same Definition>",
-          "equals": "<value the governing field must hold>"
+          "field": "pen.32473.thermal_profile",
+          "equals": "acoustic"
         }
       }
     ]

@@ -55,6 +55,8 @@ The Assignment is written and accepted while the OAC is in Operational State **O
 scd/
 ├── README.md                                   ← This file
 ├── CHANGELOG.md                                ← Revision history and porting notes
+├── OAC-SCDD-v0.9.schema.json                   ← JSON Schema, Draft 2020-12
+├── OAC-SCDA-v0.9.schema.json                   ← JSON Schema, Draft 2020-12
 ├── specification/
 │   └── OAC-SCD-Specification-v0.9.md
 ├── templates/
@@ -68,29 +70,35 @@ scd/
 
 Each of the four directories carries its own `README.md`, omitted above; those are where the authoring guidance lives.
 
+The schemas sit at the top of this directory rather than in a `schema/` subfolder, so that each `$id` — a raw GitHub URL pointing at this path — stays short and stable. They state structure only. The cross-document rules — that an Assignment key names a declared field, that a value falls inside that field's bounds, that the power triple is self-consistent — are beyond what JSON Schema can express and remain the work of [`tools/validate-scd.py`](tools/validate-scd.py).
+
 Only the current revision is carried in the tree. Superseded revisions remain retrievable from git history; CHANGELOG.md names the commit. The companion [CID directory](../cid/) is organized differently — it keeps revision-named subfolders for templates and examples. Neither layout should be harmonized to the other without raising it with the workstream.
 
 ---
 
 ## Document Structure
 
-An SCD Definition is a JSON object with the root key `"oac_scdd"` and two sections:
+An SCD Definition is a JSON object with two root members — `"$schema"` and `"oac_scdd"` — and two
+sections inside `"oac_scdd"`:
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/management/scd/OAC-SCDD-v0.9.schema.json",
   "oac_scdd": {
-    "metadata": { "schema_version": "0.9", "definition_revision": 1, ... },
+    "metadata": { "oac_scd_spec_revision": "0.9", "definition_revision": 1, ... },
     "fields":   [ { "id": "ocp.slot_id", "type": "integer", "default": 255, ... } ]
   }
 }
 ```
 
-An SCD Assignment is a JSON object with the root key `"oac_scda"`, also two sections, with the assignments keyed by field identifier:
+An SCD Assignment is a JSON object with the same two root members — `"$schema"` and `"oac_scda"` —
+also two sections, with the assignments keyed by field identifier:
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/management/scd/OAC-SCDA-v0.9.schema.json",
   "oac_scda": {
-    "metadata":    { "schema_version": "0.9", "definition_revision": 1 },
+    "metadata":    { "oac_scd_spec_revision": "0.9", "definition_revision": 1 },
     "assignments": { "ocp.slot_id": 5, "ocp.max_power_w": 2000 }
   }
 }
@@ -156,7 +164,11 @@ Exit status is `0` for accepted, and energizable where an Assignment was supplie
 
 ## Revision History
 
-See [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md). The most recent revision, **2026-12-16**, is the first that is
+breaking for an implementation: both documents gained a required root `$schema` member, and the
+metadata revision fields were renamed — `schema_version` became `oac_scd_spec_revision` and, in the
+Definition, `oac_spec_revision` became `oac_base_spec_revision`. Two JSON Schemas were published
+alongside. No negotiation behaviour changed.
 
 ---
 
@@ -184,4 +196,5 @@ DSP0247 is cited in the specification as informative precedent for the Definitio
 
 ## License
 
-See [LICENSE](../../LICENSE) at the repository root.
+Everything in this repository is licensed under the Apache License, Version 2.0. See
+[LICENSE](../../LICENSE) at the repository root for the full text.

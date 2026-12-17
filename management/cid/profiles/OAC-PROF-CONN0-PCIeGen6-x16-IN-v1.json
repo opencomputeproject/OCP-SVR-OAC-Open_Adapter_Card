@@ -1,11 +1,13 @@
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-ConnectorProfile-v0.9.schema.json",
   "oac_connector_profile": {
     "profile_id": "OAC-PROF-CONN0-PCIeGen6-x16-IN-v1",
-    "schema_version": "0.9",
+    "oac_cid_spec_revision": "0.9",
     "profile_version": "1.0",
     "applicable_conns": ["CONN0"],
     "description": "CONN0 PCIe Gen6 x16 pin mapping",
     "high_speed_lanes": {
+      "name": "pcie_port0",
       "protocol": "PCIe Gen6",
       "link_direction": "INBOUND",
       "total_lanes": 16,

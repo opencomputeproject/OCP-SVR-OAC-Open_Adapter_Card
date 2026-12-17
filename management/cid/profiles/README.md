@@ -89,7 +89,7 @@ The profiles listed under [Under Review](#under-review) are the expected first e
 
 ## Controller Support Requirement
 
-An upstream management controller that claims conformance with the OAC CID Specification shall have built-in knowledge of the OCP-ratified profiles that the baseboard supports, published at or before the declared `schema_version`. No runtime fetch is required. A controller that encounters a `connector_profile` it does not recognize shall handle the reference robustly and shall not energize the slot on the strength of an unresolved profile. See [OAC-CID-Specification-v0.9.md](../specification/OAC-CID-Specification-v0.9.md) Section 8.3.
+An upstream management controller that claims conformance with the OAC CID Specification shall have built-in knowledge of the OCP-ratified profiles that the baseboard supports, published at or before the declared `oac_cid_spec_revision`. No runtime fetch is required. A controller that encounters a `connector_profile` it does not recognize shall handle the reference robustly and shall not energize the slot on the strength of an unresolved profile. See [OAC-CID-Specification-v0.9.md](../specification/OAC-CID-Specification-v0.9.md) Section 8.3.
 
 Because the [OAC OCP Ratified](#oac-ocp-ratified) category is empty, a controller has nothing it is obliged to recognize today. The [Under Review](#under-review) profiles are the expected first entries in that set; the [Example](#example) files are not, and a controller shall treat the identifiers of both categories as unrecognized until ratification moves a profile into the ratified set.
 
@@ -101,9 +101,11 @@ If an OAC's connector configuration does not match any available OCP-ratified pr
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/.../refs/tags/cid-v0.9/management/cid/OAC-ConnectorProfile-v0.9.schema.json",
   "oac_connector_profile": {
-    "profile_id":     "OAC-PROF-...",
-    "schema_version": "0.9",
+    "profile_id":            "OAC-PROF-...",
+    "oac_cid_spec_revision": "0.9",
+    "profile_version":       "1.0",
     "applicable_conns": ["CONN0"],
     "description":    "...",
     "high_speed_lanes": { ... },
@@ -120,6 +122,31 @@ All tokens in one array shall be drawn from a single geometry class — CONN0, t
 The connector segment of `profile_id` is derived from this field and shall agree with it. `["CONN0"]` gives `CONN0`; a single-token array naming one of CONN1 through CONN6 gives that position, so `["CONN6"]` gives `CONN6`; any array naming more than one of CONN1 through CONN6, including `["CONN1-6"]`, gives `CONN`; and `["CABLE"]` gives `CABLE`.
 
 CONN1 through CONN6 share a pin field and would each accept any profile drawn for that field, so naming one position is not an electrical claim. It records where the profile is ratified — or, before ratification, proposed — for use, which is a property of the baseboard the profile was drawn up against rather than of the connector. A profile that is genuinely position-agnostic says so with `["CONN1-6"]`. A profile is not required to define all three signal sections.
+
+---
+
+## Known Issues
+
+Open items against the shipped profiles, recorded so they are not rediscovered. Both are
+naming-versus-behaviour disagreements that no schema keyword catches — `signal_name` is free text
+and `active_level` is an independent enumeration, so each file is structurally valid and says two
+different things. Each issue is present in both the readable file and its minified twin.
+
+| Issue | Location |
+|-------|----------|
+| `CLKREQ3` declares `active_level` `ACTIVE_LOW` but carries no `#` suffix, while `CLKREQ0#`, `CLKREQ1#` and `CLKREQ2#` in the same array do. The three siblings and the `active_level` both point at `CLKREQ3#` being the intended name, but renaming a signal in a profile that a CID may already reference is not an editorial change | [x4x4x4x4](OAC-PROF-CONN0-PCIeGen6-x4-IN-PCIeGen6-x4-IN-PCIeGen6-x4-IN-PCIeGen6-x4-IN-v1.json), `discrete_signals`, `CLKREQ3` |
+| `WAKE1#` declares `active_level` `ACTIVE_HIGH` while its name carries the active-low `#` suffix, its `driver_type` is `OPEN_DRAIN`, its `default_state` is `HIGH` and `pullup_required` is true. `WAKE0#` in the same array is identical in every respect except that it declares `ACTIVE_LOW`, and the four other signals in the profile are all `ACTIVE_LOW`. Either the name or the level is wrong; which one is a question about the baseboard this profile was drawn against | [x8x8](OAC-PROF-CONN0-PCIeGen6-x8-IN-PCIeGen6-x8-IN-v1.json), `discrete_signals`, `WAKE1#` |
+
+Neither profile is ratified, so neither defect is yet load-bearing on any conformant card. Both
+should be settled before either file moves out of [Under Review](#under-review).
+
+**Resolved on 2026-12-16** and recorded here so it is not re-reported: `CLKREQ2#` in the x4x4x4x4
+profile declared `active_level` `ACTIVE_HIGH` while carrying the active-low `#` suffix, an
+`OPEN_DRAIN` driver, `default_state` `HIGH` and a required pull-up. It now declares `ACTIVE_LOW`,
+in the readable file, the minified twin, and the two copies embedded in the emulator baseboard
+capability declarations under
+[`../../tools/interactive/oac-insertion-discovery-initialization-emulator/baseboards/`](../../tools/interactive/oac-insertion-discovery-initialization-emulator/baseboards/).
+The four embedded copies are byte-equivalent to the published profiles again.
 
 ---
 

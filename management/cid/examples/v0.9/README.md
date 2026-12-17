@@ -1,9 +1,9 @@
 # CID Reference Examples — v0.9
 
-**Schema Version:** 0.9
+**JSON Schema:** Draft 2020-12 — [`../../OAC-CID-v0.9.schema.json`](../../OAC-CID-v0.9.schema.json)
 **Specification Reference:** [OAC-CID-Specification-v0.9.md](../../specification/OAC-CID-Specification-v0.9.md)
 
-Reference OAC Connector Interface Definition documents for CID schema version 0.9. All are shown in
+Reference OAC Connector Interface Definition documents for CID specification revision 0.9. All are shown in
 expanded form for readability. A production OAC may publish either form; the minified equivalent is recommended, and is the same document with optional whitespace removed.
 
 The first two illustrate the two ways a connector's signal assignment may be expressed. The three
@@ -40,7 +40,7 @@ on that connector, because a profile reference and explicit declarations are mut
 
 This is the shortest conformant CID shape. Where a ratified profile matches the card's pinout, the
 per-lane pin map need not be repeated — the controller already has built-in knowledge of every
-profile ratified at or before the declared `schema_version`, so there is no runtime fetch.
+profile ratified at or before the declared `oac_cid_spec_revision`, so there is no runtime fetch.
 
 It also declares `power.excursion` on the recommended interval grid, peaking at 2.00 at 10 µs. That
 peak implies exactly 100 A at the +50V input, which is the BK125 connector's derated continuous
@@ -110,7 +110,7 @@ regardless of what the file says, per Section 7.3.2.
 Every file in this folder is named to the same pattern, adopted **2026-12-16**:
 
 ```
-OAC-CID-<schema>-<rail>-<connector class>-<OPL-MAX>-<what it demonstrates>.json
+OAC-CID-<cid spec revision>-<rail>-<connector class>-<OPL-MAX>-<what it demonstrates>.json
 ```
 
 The three facts ahead of the descriptor are the ones that decide whether a card and a slot can be
@@ -137,13 +137,28 @@ direct links.
 
 ## Known Issues
 
-**None.** Every example in this folder declares the metadata Table 7.2-1 marks as required and
-states nothing that contradicts its own data.
+Open items against the shipped examples, recorded so they are not rediscovered:
+
+| Issue | Location |
+|-------|----------|
+| `PERST#` declares `active_level` `ACTIVE_HIGH` while its name carries the active-low `#` suffix and it is configured as an open-drain input with `default_state` `HIGH` and a 10 kΩ pull-up to 3.3 V — the arrangement of an active-low reset. Nothing in the schema catches this: `signal_name` is free text and `active_level` is an independent enumeration, so the file is structurally valid and says two different things. Which of the two is wrong is a question about the card this example describes | `OAC-CID-0.9-50V-100A-2500W-MixedDefinition.json`, `connectors[0].discrete_signals` |
+
+Every example in this folder validates against
+[`../../OAC-CID-v0.9.schema.json`](../../OAC-CID-v0.9.schema.json), declares the metadata
+Table 7.2-1 marks as required, and states nothing that contradicts its own data. The issue above is
+a naming-versus-behaviour disagreement, not a structural one.
+
+**Resolved on 2026-12-16** and recorded here so it is not re-reported: `REFCLK1` in the
+mixed-definition example was declared `REFCLK_DIFF` with neither `pin_positive` nor `pin_negative`,
+which made it the one file in the folder the schema rejected. It now declares the pin pair `J9` /
+`I9`, alongside `REFCLK0`'s `M9` / `L9`; no pin in the file is used twice.
 
 The two original examples — the profile-reference and mixed-definition files — previously carried
 two conformance defects against the v0.9 specification, both confined to the `metadata` object and
-both **corrected on 2026-12-15**. Their `metadata` objects held only a `description`, with no
-`schema_version` and no `oac_spec_revision`, though Table 7.2-1 marks both as Required; they now
+both **corrected on 2026-12-15**. Their `metadata` objects held only a `description`, with neither
+of the two revision fields Table 7.2-1 marks as Required — at the time spelled `schema_version` and
+`oac_spec_revision`, renamed in the 2026-12-16 revision to `oac_cid_spec_revision` and
+`oac_base_spec_revision`; they now
 declare `0.9` for each, which is the revision the rest of the folder is built to and the revision
 CID check 12 compares a slot against. Their descriptions also read "645W OPL-EMG" while the declared
 `opl_emg_w` was `625`; the free text now states 625, which is the value that always governed.

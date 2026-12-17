@@ -23,9 +23,10 @@ The file carries a mapping from file role to the `FileIdentifier` and `FileName`
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/metadata-v0.9/management/metadata/OAC-Metadata-v0.9.schema.json",
   "oac_metadata": {
-    "schema_version": "0.9",
-    "oac_spec_revision": "0.9",
+    "oac_metadata_spec_revision": "0.9",
+    "oac_base_spec_revision": "0.9",
     "files": {
       "cid":  { "file_identifier": 3, "file_name": "OAC_CID.json"  },
       "scdd": { "file_identifier": 4, "file_name": "OAC_SCDD.json" },
@@ -112,21 +113,21 @@ So the validator in this directory enforces today's closed set, and the specific
 
 ### Version compatibility
 
-`schema_version` is `major.minor`, both components permitting multiple digits. A controller accepts a document whose **major** component it implements and ignores roles it does not recognize; it rejects a document whose major component it does not implement.
+`oac_metadata_spec_revision` is `major.minor`, both components permitting multiple digits. A controller accepts a document whose **major** component it implements and ignores roles it does not recognize; it rejects a document whose major component it does not implement.
 
-This is deliberately looser than the SCD, where an Assignment declaring a `schema_version` the OAC does not support is rejected outright, with no minor-version tolerance. The reason is what each document is. A partially understood SCD Definition can produce a configuration both sides believe is valid and that is not. A role a controller does not recognize is simply a file it will not open, and since every conformant document carries all three defined roles, the controller still holds everything the sequence needs. Minor-version tolerance costs nothing here and is the mechanism by which the extensibility is actually realized.
+This is deliberately looser than the SCD, where an Assignment declaring an `oac_scd_spec_revision` the OAC does not support is rejected outright, with no minor-version tolerance. The reason is what each document is. A partially understood SCD Definition can produce a configuration both sides believe is valid and that is not. A role a controller does not recognize is simply a file it will not open, and since every conformant document carries all three defined roles, the controller still holds everything the sequence needs. Minor-version tolerance costs nothing here and is the mechanism by which the extensibility is actually realized.
 
 Unrecognized is not the same as absent, and the two should not be collapsed. An absent role is a malformed document and the slot is not energized; an unrecognized role is a valid document from a later revision, and the controller carries on.
 
 ### Two revisions, not one
 
-`schema_version` and `oac_spec_revision` are both `major.minor` strings, both required, and both read `0.9` everywhere in this tree — which is exactly why the distinction is worth stating before someone writes code that conflates them.
+`oac_metadata_spec_revision` and `oac_base_spec_revision` are both `major.minor` strings, both required, and both read `0.9` everywhere in this tree — which is exactly why the distinction is worth stating before someone writes code that conflates them.
 
-`schema_version` is a property of the **document**: which revision of the OAC Metadata specification its structure conforms to. `oac_spec_revision` is a property of the **card**: which revision of the OAC Base Specification its pinout, power behavior, and operational state machine were designed to. The two move independently, and the validator has a test case asserting a document in which they differ is accepted.
+`oac_metadata_spec_revision` is a property of the **document**: which revision of the OAC Metadata specification its structure conforms to. `oac_base_spec_revision` is a property of the **card**: which revision of the OAC Base Specification its pinout, power behavior, and operational state machine were designed to. The two move independently, and the validator has a test case asserting a document in which they differ is accepted.
 
-`oac_spec_revision` is the same field, carrying the same value, that the OAC declares in its CID and SCD Definition. Carrying it here as well means a controller learns the card's design generation from the first file it reads, before it has opened anything else. The redundancy is deliberate and the disagreement case is arbitrated rather than left open: **where the metadata file and the CID disagree, the CID governs** (Specification Section 5.3), because the CID is the document the energization decision is made on.
+`oac_base_spec_revision` is the same field, carrying the same value, that the OAC declares in its CID and SCD Definition. Carrying it here as well means a controller learns the card's design generation from the first file it reads, before it has opened anything else. The redundancy is deliberate and the disagreement case is arbitrated rather than left open: **where the metadata file and the CID disagree, the CID governs** (Specification Section 5.3), because the CID is the document the energization decision is made on.
 
-A controller does **not** withhold power on the strength of this field. It is not an energization criterion, and a controller shall not reject a metadata document because `oac_spec_revision` names a revision it does not implement — compatibility is decided on the CID.
+A controller does **not** withhold power on the strength of this field. It is not an energization criterion, and a controller shall not reject a metadata document because `oac_base_spec_revision` names a revision it does not implement — compatibility is decided on the CID.
 
 ---
 
@@ -173,7 +174,10 @@ Exit status is `0` for valid, `1` for a failed instance, `2` for a schema or inp
 
 ## Revision History
 
-See [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md). The most recent revision, **2026-12-16**, is breaking for an
+implementation: the document gained a required root `$schema` member, `schema_version` became
+`oac_metadata_spec_revision`, and `oac_spec_revision` became `oac_base_spec_revision`, matching the
+renames the CID and the SCD took in the same revision. Nothing the file does changed.
 
 ---
 
@@ -199,4 +203,5 @@ These are the normative references of Specification Section 2.
 
 ## License
 
-See [LICENSE](../../LICENSE) at the repository root.
+Everything in this repository is licensed under the Apache License, Version 2.0. See
+[LICENSE](../../LICENSE) at the repository root for the full text.

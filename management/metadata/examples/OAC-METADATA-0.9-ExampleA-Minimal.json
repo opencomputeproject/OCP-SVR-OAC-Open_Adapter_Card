@@ -1,7 +1,8 @@
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/metadata-v0.9/management/metadata/OAC-Metadata-v0.9.schema.json",
   "oac_metadata": {
-    "schema_version": "0.9",
-    "oac_spec_revision": "0.9",
+    "oac_metadata_spec_revision": "0.9",
+    "oac_base_spec_revision": "0.9",
     "files": {
       "cid": {
         "file_identifier": 3,

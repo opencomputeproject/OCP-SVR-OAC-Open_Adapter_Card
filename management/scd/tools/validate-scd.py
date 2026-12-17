@@ -44,7 +44,30 @@ import os
 import re
 import sys
 
-SCHEMA_VERSIONS = {"0.9"}
+# Specification revisions this tool implements. Exactly one, with no
+# compatibility path: Section 11.3.1 check 2 requires an exact match, major and
+# minor both, because a partially understood Definition can produce a
+# configuration both sides believe is valid and that is not. The metadata file
+# deliberately differs and tolerates a differing minor component; see
+# OAC-Metadata-Specification-v0.9.md Section 5.2 for why the two rules diverge.
+#
+# Renamed from SCHEMA_VERSIONS in the 2026-12-16 revision, following the field it reads.
+SPEC_REVISIONS = {"0.9"}
+
+# The structural schemas each document declares in its root $schema key, pinned
+# to a release tag rather than a mutable branch. Required in every instance as
+# of the 2026-12-16 revision. These are not loaded or fetched -- this tool performs no
+# network access and does no JSON Schema validation of its own; it checks only
+# that the document names the schema it is being checked against, so that a
+# file written for a different revision cannot be silently measured against
+# this one. Run the schemas themselves with any Draft 2020-12 validator.
+SCDD_SCHEMA_URI = ("https://raw.githubusercontent.com/opencomputeproject/"
+                   "OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/"
+                   "management/scd/OAC-SCDD-v0.9.schema.json")
+SCDA_SCHEMA_URI = ("https://raw.githubusercontent.com/opencomputeproject/"
+                   "OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/"
+                   "management/scd/OAC-SCDA-v0.9.schema.json")
+
 VALID_CONNECTOR_IDS = {"CONN0", "CONN1", "CONN2", "CONN3",
                        "CONN4", "CONN5", "CONN6", "CABLE"}
 
@@ -136,9 +159,16 @@ SUBDIV_PREFIX = "ocp.link_subdivision."
 # key this table does not define." A key outside these sets is reported rather
 # than ignored, which is what catches a document still carrying a field a
 # previous revision defined.
-SCDD_METADATA_KEYS = {"schema_version", "oac_spec_revision",
+#
+# Both revision keys were renamed in the 2026-12-16 revision: schema_version became
+# oac_scd_spec_revision and oac_spec_revision became oac_base_spec_revision.
+# The old names are therefore no longer in these sets and a document still
+# carrying one is reported twice -- once as an unknown metadata key and once as
+# a missing required one. That is the intended outcome and not a double count.
+SCDD_METADATA_KEYS = {"oac_scd_spec_revision", "oac_base_spec_revision",
                       "definition_revision", "description"}
-SCDA_METADATA_KEYS = {"schema_version", "definition_revision", "description"}
+SCDA_METADATA_KEYS = {"oac_scd_spec_revision", "definition_revision",
+                      "description"}
 
 # Specification Section 10 -- the complete ocp. registry. Section 7.4 reserves
 # the ocp. prefix for fields this specification defines, so an ocp. identifier
@@ -487,12 +517,13 @@ def check_scdd(scdd, f):
     if not isinstance(md, dict):
         f.add(0x03, "MISSING_SECTION", "oac_scdd.metadata is absent")
     else:
-        if md.get("schema_version") not in SCHEMA_VERSIONS:
-            f.add(0x0C, "UNSUPPORTED_SCHEMA_VERSION",
-                  "metadata.schema_version is %r; recognized versions are %s"
-                  % (md.get("schema_version"), sorted(SCHEMA_VERSIONS)))
-        if "oac_spec_revision" not in md:
-            f.add(0x03, "MISSING_SECTION", "metadata.oac_spec_revision is required")
+        if md.get("oac_scd_spec_revision") not in SPEC_REVISIONS:
+            f.add(0x0C, "UNSUPPORTED_SPEC_REVISION",
+                  "metadata.oac_scd_spec_revision is %r; recognized revisions are %s"
+                  % (md.get("oac_scd_spec_revision"), sorted(SPEC_REVISIONS)))
+        if "oac_base_spec_revision" not in md:
+            f.add(0x03, "MISSING_SECTION",
+                  "metadata.oac_base_spec_revision is required")
         if "definition_revision" in md:
             dr = md.get("definition_revision")
             if not _is_int(dr) or dr < 1:
@@ -654,10 +685,10 @@ def check_scda(scda, declared, scdd, f):
     if not isinstance(md, dict):
         f.add(0x03, "MISSING_SECTION", "oac_scda.metadata is absent")
     else:
-        if md.get("schema_version") not in SCHEMA_VERSIONS:
-            f.add(0x0C, "UNSUPPORTED_SCHEMA_VERSION",
-                  "metadata.schema_version is %r; recognized versions are %s"
-                  % (md.get("schema_version"), sorted(SCHEMA_VERSIONS)))
+        if md.get("oac_scd_spec_revision") not in SPEC_REVISIONS:
+            f.add(0x0C, "UNSUPPORTED_SPEC_REVISION",
+                  "metadata.oac_scd_spec_revision is %r; recognized revisions are %s"
+                  % (md.get("oac_scd_spec_revision"), sorted(SPEC_REVISIONS)))
         if "definition_revision" in md:
             got = md.get("definition_revision")
             if not _is_int(got) or got < 1:
@@ -751,6 +782,30 @@ def check_size(doc, label, section, f):
               % (label, len(minified), section, MAX_TRANSFERRED_BYTES))
 
 
+def check_schema_key(doc, expected, label, f):
+    """The root $schema declaration, required in every instance since the 2026-12-16 revision.
+
+    This is a string comparison and nothing more. The tool neither fetches the
+    schema nor validates against it -- that is a separate step with a Draft
+    2020-12 validator, and keeping the two apart is deliberate, since a tool
+    that silently reached the network would behave differently on a build
+    machine than on a bench. What the comparison buys is that a document
+    written for another revision cannot be checked against this one's rules
+    without saying so.
+    """
+    if not isinstance(doc, dict):
+        return
+    got = doc.get("$schema")
+    if got is None:
+        f.add(0x03, "MISSING_SECTION",
+              "the %s declares no root '$schema'; it is required as of "
+              "the 2026-12-16 revision and shall be %r" % (label, expected))
+    elif got != expected:
+        f.add(0x0C, "UNSUPPORTED_SPEC_REVISION",
+              "the %s declares $schema %r; this tool implements %r"
+              % (label, got, expected))
+
+
 def validate(scdd_doc, scda_doc, cid_doc, profiles):
     f = Findings()
 
@@ -759,6 +814,7 @@ def validate(scdd_doc, scda_doc, cid_doc, profiles):
         f.add(0x02, "WRONG_ROOT_KEY", "Definition root key 'oac_scdd' is absent")
         return f
 
+    check_schema_key(scdd_doc, SCDD_SCHEMA_URI, "Definition", f)
     find_nulls(scdd, f, "oac_scdd", 0x0B, "NULL_VALUE")
     check_size(scdd_doc, "Definition", "13.1", f)
     declared = check_scdd(scdd, f)
@@ -775,6 +831,7 @@ def validate(scdd_doc, scda_doc, cid_doc, profiles):
         if not isinstance(scda, dict):
             f.add(0x02, "WRONG_ROOT_KEY", "Assignment root key 'oac_scda' is absent")
         else:
+            check_schema_key(scda_doc, SCDA_SCHEMA_URI, "Assignment", f)
             check_size(scda_doc, "Assignment", "13.2", f)
             check_scda(scda, declared, scdd, f)
 

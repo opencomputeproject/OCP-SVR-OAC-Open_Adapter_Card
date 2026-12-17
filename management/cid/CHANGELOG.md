@@ -4,6 +4,153 @@ All notable changes to the OAC Connector Interface Definition (CID) specificatio
 
 ---
 
+## [0.9] — 2026-12-16 — Workstream review revision 5: document identity — a root `$schema`, two published JSON Schemas, and the revision fields renamed
+
+In-place revision of the v0.9 document; the version identifier is unchanged. **Breaking for an
+implementation.** Every CID and every standalone connector profile changes shape at the root, and
+both revision fields change name, so a document conformant to revision 4 is not conformant to this
+one and a tool that reads `metadata.schema_version` finds nothing. The migration is four
+substitutions and is mechanical, but there is no tolerance window: the new names are required and
+the old ones are now unrecognized keys. `oac_cid_spec_revision` still reads `0.9` — this revision
+renames the field, it does not move the specification version.
+
+Nothing about what a CID *means* changes. No connector declaration, pin map, protocol group rule,
+power envelope, profile applicability case, or validation check changed its behaviour. This revision
+is about how a document says which specification it was written against and which schema will check
+it.
+
+### Added — `OAC-CID-v0.9.schema.json` and `OAC-ConnectorProfile-v0.9.schema.json`
+
+Two JSON Schema Draft 2020-12 documents now sit at the root of this tree, one per document type.
+Until now the CID had no machine-readable schema at all: the specification was the only statement of
+structure, and the only things that checked a CID were the interactive tools and a reader. An editor
+could not tell an author that `opl_max_w` had been misspelled.
+
+Both schemas use `unevaluatedProperties: false` rather than `additionalProperties: false`, so a
+subschema composed in with `allOf` can still contribute properties without the outer object
+rejecting them, and both admit vendor extension through `patternProperties` on `^vendor_` — the
+namespace Section 7.1 already defined. The profile schema duplicates the CID schema's signal-section
+`$defs` rather than referencing them across files, so that a profile can be validated on its own
+without resolving a second document; **the duplicated definitions must be kept in step by hand.**
+
+### Added — a `$schema` member at the document root, required
+
+A CID is now an object with exactly two members, `"$schema"` and `"oac_cid"`. A standalone connector
+profile is likewise `"$schema"` and `"oac_connector_profile"`.
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json",
+  "oac_cid": { "...": "..." }
+}
+```
+
+The URI is **pinned to a release tag, never to `main`**, so that a document keeps validating against
+the schema it was authored against rather than against whatever the branch holds on the day someone
+opens the file. A validator does not fetch it; the member is a pointer for editors, CI, and anyone
+reading the file cold.
+
+`$schema` is **not** a version declaration. It names the schema a document is checked against;
+`oac_cid_spec_revision` names the specification revision the document was written to. The two move
+for different reasons, and Section 7.1 now says so explicitly.
+
+An **embedded** profile — one appearing inside another document, such as a controller profile
+library — is a fragment rather than a document. It carries the `oac_connector_profile` object alone
+and correctly has no `$schema`.
+
+### Changed — the two metadata revision fields are renamed
+
+| Was | Is | Where |
+|---|---|---|
+| `metadata.schema_version` | `metadata.oac_cid_spec_revision` | CID `metadata` |
+| `metadata.oac_spec_revision` | `metadata.oac_base_spec_revision` | CID `metadata` |
+| `schema_version` | `oac_cid_spec_revision` | Connector profile root |
+
+`schema_version` was the wrong name twice over. It did not name a schema version — there was no
+schema — and with a real `$schema` member now present the word would name the wrong thing. What the
+field has always carried is the revision of *this* specification the document conforms to, so it now
+says that. `oac_spec_revision` is renamed for symmetry: it is the OAC **Base** Specification revision,
+and in a document that declares two revisions the unqualified name was the ambiguous one. The SCD and
+the OAC Metadata file take the same two renames in the same revision, so all three documents now
+spell the Base Specification field identically.
+
+### Changed — specification, examples, profiles, template, and tools
+
+Specification Section 7.1 gains the two-member root rule and the `$schema` paragraphs; Table 7.2-1
+carries the new names; Section 8.4 gains a Profile Document Structure preamble with its own JSON
+block and four new rows in Table 8.4-1 for `profile_id`, `oac_cid_spec_revision`, `profile_version`
+and `description`, which the table had never listed; Section 9.3 check 4 now reads on the root
+`$schema` and the renamed field; and the Section 10 conformance table follows.
+
+Both appendix examples, all five files in `examples/v0.9/`, all eight files in `profiles/` (four
+profiles, each with its minified twin), and the authoring template carry the new root member and the
+new names. The [CID Editor](tools/interactive/oac-cid-editor/) emits `$schema` as the first member of
+every document it builds, reads both the new and the superseded names when loading so an existing
+file still opens, and warns on the superseded ones. The
+[compliance logic reference](tools/interactive/oac-cid-compliance-logic/) retitles check 1 from
+"Schema Validation" to "Document Identity" and shows both members it now reads.
+
+### Changed — the authoring template ships valid
+
+`templates/v0.9/OAC-CID-TEMPLATE.json` previously carried bracketed tokens such as
+`"<placeholder>"` in every value position, which meant the file could not validate — the tokens are
+not integers, not enumeration members, and not pin designators. Every value is now a working sample
+of the right type and within range, so the template validates against `OAC-CID-v0.9.schema.json`
+exactly as it ships. An editor squiggle in a copied template is therefore always a real problem
+rather than the template's own noise. The `$comment` keys that carry the authoring guidance remain,
+and remain to be deleted before publication.
+
+### Fixed — seven conformance defects found while the schemas were being written
+
+These are what a machine-readable schema is for. Each had been in the tree since publication and
+none was reported by any existing tool.
+
+- **Protocol groups had no `name`.** Section 7.4 requires one on every protocol group — it is the
+  identifier an SCD `cid_binding.cid_group_name` resolves against — and nine groups across the tree
+  declared none: one in each of the CONN0 x16 and Eth200G profiles, four in the x4x4x4x4 profile,
+  two in the x8x8 profile, and one in the mixed-definition example. They are now named
+  `pcie_port0` through `pcie_port3`, `eth_port0`, and `pcie_primary` respectively. The same nine
+  groups appear in the two emulator baseboard profile libraries and are corrected there to match.
+
+- **`"minimum_lanes": 0` in the Eth200G profile.** Zero is not a lane count, and the field is not
+  the right way to say "no minimum" — an absent `minimum_lanes` already means that, and the required
+  lane count is derived rather than declared. The key is deleted.
+
+- **Two discrete signals declared `"active_level": ""`.** `CLKREQ3` in the x4x4x4x4 profile and
+  `PERST1#` in the x8x8 profile carried an empty string where the specification allows only
+  `ACTIVE_HIGH` or `ACTIVE_LOW`. Both are now `ACTIVE_LOW`, which is what their names, their
+  `OPEN_DRAIN` driver type, and their pull-up requirements had always implied. Corrected in the
+  minified twins and the two baseboard libraries as well.
+
+- **`REFCLK1` in the mixed-definition example had no pin pair.** It was declared `REFCLK_DIFF`
+  with neither `pin_positive` nor `pin_negative`, while `REFCLK0` in the same array declared
+  `M9` / `L9`. It was the one document in the tree the new schema rejected. The pin pair `J9` /
+  `I9` is now declared; no pin in the file is used twice.
+
+- **`CLKREQ2#` in the x4x4x4x4 profile declared `ACTIVE_HIGH`.** The name carries the active-low
+  `#` suffix and the signal is an `OPEN_DRAIN` output with `default_state` `HIGH` and a required
+  pull-up — the configuration of an active-low signal. It now declares `ACTIVE_LOW`, in the
+  readable file, the minified twin, and the two emulator baseboard profile libraries. Every
+  connector profile embedded in a baseboard file is content-identical to its published counterpart
+  again; before this correction, two of the eight had drifted.
+
+Three further defects were found and are **deliberately left open**, because fixing any of them
+means deciding something about the hardware rather than about the document. All three are the same
+kind — a `signal_name` and an `active_level` that disagree, which no schema keyword catches because
+`signal_name` is free text and `active_level` is an independent enumeration — and all three are now
+recorded in Known Issues: the x4x4x4x4 profile names a signal `CLKREQ3` while declaring it
+`ACTIVE_LOW`, the x8x8 profile names one `WAKE1#` while declaring it `ACTIVE_HIGH`, and the
+mixed-definition example names one `PERST#` while declaring it `ACTIVE_HIGH`.
+
+### Migration
+
+For a CID: add the `$schema` member at the root, rename `schema_version` to `oac_cid_spec_revision`
+and `oac_spec_revision` to `oac_base_spec_revision` inside `metadata`. For a standalone profile: add
+`$schema`, rename `schema_version` to `oac_cid_spec_revision`. Embedded profiles take the rename
+only. Nothing else moves.
+
+---
+
 ## [0.9] — 2026-12-16 — Emulator layout: the drawing's caption collapses, the verdict moves under the drawing
 
 **No specification change, no schema change, no behavioural change.** Two layout changes in

@@ -2,7 +2,7 @@
 
 **File:** `OAC-CID-Compliance-Logic.html`
 **Type:** Static reference diagram — no interactivity, no dependencies
-**Schema Version:** 0.9
+**JSON Schema:** Draft 2020-12 — [`../../../OAC-CID-v0.9.schema.json`](../../../OAC-CID-v0.9.schema.json)
 
 ## Purpose
 
@@ -21,7 +21,7 @@ is prohibited. See [`../../../../metadata/`](../../../../metadata/).
 
 | # | Check | Fields Evaluated |
 |---|-------|-----------------|
-| 1 | Schema Validation | `metadata.schema_version` |
+| 1 | Document Identity | `$schema` &middot; `metadata.oac_cid_spec_revision` |
 | 2 | Input Voltage | `power.primary.input_voltage` |
 | 3 | Connector Type | `power.primary.connector_type` |
 | 4 | OPL-MAX Power Budget | `power.primary.opl_max_w` |
@@ -33,7 +33,7 @@ is prohibited. See [`../../../../metadata/`](../../../../metadata/).
 | 10 | Lane Pin Assignments | `lanes[0 … minimum_lanes-1]`, both directions |
 | 11 | Reference Clocking | `clocking[required=true].*` |
 | 12 | Required Discrete Signals | `discrete_signals[required=true].*` |
-| 13 | Spec Revision | `metadata.oac_spec_revision` |
+| 13 | Spec Revision | `metadata.oac_base_spec_revision` |
 
 ## Notes on Individual Checks
 

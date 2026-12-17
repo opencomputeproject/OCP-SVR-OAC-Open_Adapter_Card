@@ -1,14 +1,15 @@
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-ConnectorProfile-v0.9.schema.json",
   "oac_connector_profile": {
     "profile_id": "OAC-PROF-CONN-Eth200G-x16-OUT-v1",
-    "schema_version": "0.9",
+    "oac_cid_spec_revision": "0.9",
     "profile_version": "1.0",
     "applicable_conns": ["CONN1-6"],
     "description": "CONN1-6 200G Ethernet 16L mapping",
     "high_speed_lanes": {
+      "name": "eth_port0",
       "protocol": "Ethernet 200G",
       "total_lanes": 16,
-      "minimum_lanes": 0,
       "lanes": [
         {
           "lane_index": 0,

@@ -191,4 +191,5 @@ All documents here are **Draft** status and subject to revision prior to final p
 
 ## License
 
-See [LICENSE](LICENSE) at the repository root.
+Everything in this repository is licensed under the Apache License, Version 2.0. See
+[LICENSE](LICENSE) at the repository root for the full text.

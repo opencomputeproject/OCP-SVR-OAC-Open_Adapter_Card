@@ -1,8 +1,9 @@
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json",
   "oac_cid": {
     "metadata": {
-      "schema_version": "0.9",
-      "oac_spec_revision": "0.9",
+      "oac_cid_spec_revision": "0.9",
+      "oac_base_spec_revision": "0.9",
       "description": "Triple B CID (v0.9): Double Wide, +50V, 2500W OPL-MAX, 625W OPL-EMG, full OPL set including a configurable OPL-SET band. PCIe Gen6 x16 inbound on CONN0, explicitly defined and named pcie_primary. link_subdivision is no longer carried here -- the mode menu moved to the SCD Definition as ocp.link_subdivision.conn0.pcie_primary."
     },
     "power": {

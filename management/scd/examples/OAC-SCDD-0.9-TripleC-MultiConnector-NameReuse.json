@@ -1,8 +1,9 @@
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/management/scd/OAC-SCDD-v0.9.schema.json",
   "oac_scdd": {
     "metadata": {
-      "schema_version": "0.9",
-      "oac_spec_revision": "0.9",
+      "oac_scd_spec_revision": "0.9",
+      "oac_base_spec_revision": "0.9",
       "definition_revision": 3,
       "description": "Triple C SCD Definition: two subdividable groups on two different connectors, both named pcie_primary in the CID. The field identifiers differ only in their connector segment, which is the whole reason that segment exists. Also exercises applies_when. definition_revision is 3 to show that the value, where an OAC chooses to declare it, is an opaque counter and not a restatement of the schema version; it is informational and the OAC does not validate what an Assignment echoes back."
     },

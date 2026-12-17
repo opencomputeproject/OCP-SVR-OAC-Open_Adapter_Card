@@ -16,9 +16,10 @@ There is one example because there is one legal shape. All three roles are manda
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/metadata-v0.9/management/metadata/OAC-Metadata-v0.9.schema.json",
   "oac_metadata": {
-    "schema_version": "0.9",
-    "oac_spec_revision": "0.9",
+    "oac_metadata_spec_revision": "0.9",
+    "oac_base_spec_revision": "0.9",
     "files": {
       "cid":  { "file_identifier": 3, "file_name": "OAC_CID.json"  },
       "scdd": { "file_identifier": 4, "file_name": "OAC_SCDD.json" },
@@ -30,7 +31,7 @@ There is one example because there is one legal shape. All three roles are manda
 
 What every conformant OAC publishes. There is no metadata entry for the metadata file itself; it is located by the reserved `FileName` `OAC_METADATA.json`, and an entry describing it would describe a file that is already open.
 
-The two revisions both read `0.9` here, and that coincidence is the one thing in this example most likely to mislead. `schema_version` says which revision of the metadata specification this *document* conforms to; `oac_spec_revision` says which revision of the OAC Base Specification the *card* was designed against, and is the same value the card's CID carries. They are equal in every document in this repository only because both specifications currently sit at 0.9. Specification Section 5.3 states they move independently, and the self-test has a `SPEC_REVISION_INDEPENDENT` case asserting a document in which they differ is accepted.
+The two revisions both read `0.9` here, and that coincidence is the one thing in this example most likely to mislead. `oac_metadata_spec_revision` says which revision of the metadata specification this *document* conforms to; `oac_base_spec_revision` says which revision of the OAC Base Specification the *card* was designed against, and is the same value the card's CID carries. They are equal in every document in this repository only because both specifications currently sit at 0.9. Specification Section 5.3 states they move independently, and the self-test has a `SPEC_REVISION_INDEPENDENT` case asserting a document in which they differ is accepted.
 
 The three identifiers are `3`, `4` and `5` because those are the values the [OAC PDR Reference](../../pdr/) carries on the File Descriptor PDRs it writes out for these same files, and the two documents are easier to read side by side when they agree. They are consecutive here for that reason and for no other. Nothing in the model gives the management files adjacent numbering: they are drawn from an OAC's own PDR repository alongside whatever other device files it publishes, and the metadata file's own identifier — `6` in the Reference — does not even appear in this document. A controller that assumes `cid + 1` is the Definition will work against this example and fail against a card.
 
@@ -62,6 +63,6 @@ The structural rules are all visible above. Three requirements are not, because 
 
 **Every `file_name` must match the `FileName` in that same PDR.** The validator checks all three roles against Table 7.4-2, which catches a typo in the document. It cannot catch a PDR that disagrees with a document that is correct.
 
-**`oac_spec_revision` must match the value the card declares in its CID.** The metadata validator checks the field's presence and syntax, which is all Specification Section 8.2 asks of it, and it never opens the CID. A card declaring `0.9` here and `0.8` there produces two documents that each validate cleanly and that cannot both be true. Section 5.3 names the CID as governing so a controller meeting the pair has a defined answer, but the disagreement is a defect in the card and should be caught before it ships.
+**`oac_base_spec_revision` must match the value the card declares in its CID.** The metadata validator checks the field's presence and syntax, which is all Specification Section 8.2 asks of it, and it never opens the CID. A card declaring `0.9` here and `0.8` there produces two documents that each validate cleanly and that cannot both be true. Section 5.3 names the CID as governing so a controller meeting the pair has a defined answer, but the disagreement is a defect in the card and should be caught before it ships.
 
 All three are checked on hardware, or against a staged firmware image with `--resolve`.

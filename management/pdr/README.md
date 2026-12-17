@@ -124,4 +124,5 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-See [LICENSE](../../LICENSE) at the repository root.
+Everything in this repository is licensed under the Apache License, Version 2.0. See
+[LICENSE](../../LICENSE) at the repository root for the full text.

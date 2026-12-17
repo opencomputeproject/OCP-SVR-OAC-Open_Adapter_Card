@@ -43,15 +43,27 @@ DEFAULT_SCHEMA = Path(__file__).resolve().parent.parent / "OAC-Metadata-v0.9.sch
 SUPPORTED_MAJOR = "0"
 
 # Table 7.4-2. All three roles are required and all three carry fixed names, so
-# this mapping is both the name table and the complete role set. The schema
-# enforces presence; this tool checks that each one names the right file.
+# this mapping is both the name table and the complete role set.
+#
+# NOTHING BELOW READS THESE ANY MORE, and that is deliberate rather than an
+# oversight. Both the Table 7.4-2 name check (Section 8.2 check 11) and the
+# reserved-name check (check 10) MOVED INTO THE SCHEMA in the 2026-12-16 revision: the
+# schema now pins file_name with a const on each of the three roles and forbids
+# the reserved OAC_METADATA.json on every file descriptor. A document violating
+# either is therefore rejected before this layer runs, and re-checking it here
+# would report one defect twice. The constants are kept because this file is
+# where a reader looks for the vocabulary, and because a later revision that
+# opens the role set will need the name table back -- a role the schema has no
+# const for is a role only this layer can check.
 CANONICAL_FILE_NAMES = {
     "cid": "OAC_CID.json",
     "scdd": "OAC_SCDD.json",
     "scda": "OAC_SCDA.json",
 }
 
-# Section 6.3. The one reserved name in the OAC management model.
+# Section 6.3. The one reserved name in the OAC management model. Enforced by
+# the schema as of the 2026-12-16 revision; kept here as the single place the name is
+# written down.
 RESERVED_METADATA_FILE_NAME = "OAC_METADATA.json"
 
 
@@ -92,13 +104,13 @@ def semantic_errors(instance, resolve_dir: Path = None):
     if not isinstance(root, dict):
         return errors
 
-    version = root.get("schema_version")
+    version = root.get("oac_metadata_spec_revision")
     if isinstance(version, str) and "." in version:
         major = version.split(".", 1)[0]
         if major != SUPPORTED_MAJOR:
             errors.append(
                 (
-                    "$.oac_metadata.schema_version",
+                    "$.oac_metadata.oac_metadata_spec_revision",
                     f"major version {major!r} is not supported by this tool "
                     f"(supports major {SUPPORTED_MAJOR!r}); see Specification Section 5.2",
                 )
@@ -107,33 +119,6 @@ def semantic_errors(instance, resolve_dir: Path = None):
     files = root.get("files")
     if not isinstance(files, dict):
         return errors
-
-    # Table 7.4-2 -- every defined role carries a fixed name. The role set is
-    # closed in this revision, so this loop covers the whole document.
-    for role, expected in CANONICAL_FILE_NAMES.items():
-        entry = files.get(role)
-        if isinstance(entry, dict):
-            actual = entry.get("file_name")
-            if actual is not None and actual != expected:
-                errors.append(
-                    (
-                        f'$.oac_metadata.files["{role}"].file_name',
-                        f"shall be {expected!r} for the {role} role, found {actual!r} "
-                        f"(Specification Table 7.4-2)",
-                    )
-                )
-
-    # Section 6.3 -- the metadata file is located by a reserved name and is not
-    # one of its own entries. A self-reference is a bootstrap loop.
-    for role, entry in files.items():
-        if isinstance(entry, dict) and entry.get("file_name") == RESERVED_METADATA_FILE_NAME:
-            errors.append(
-                (
-                    f'$.oac_metadata.files["{role}"].file_name',
-                    f"{RESERVED_METADATA_FILE_NAME!r} is reserved for the metadata file "
-                    f"itself and shall not appear as an entry (Specification Section 7.4)",
-                )
-            )
 
     # Section 7.4 -- FileIdentifier is unique relative to the PLDM Terminus ID,
     # so two roles cannot share one. This is the error that silently sends a

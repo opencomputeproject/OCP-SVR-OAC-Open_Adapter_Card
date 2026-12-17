@@ -246,7 +246,11 @@ A sensor is associated with the CID by carrying the same entity identification a
 
 ### 7.1 General
 
-The CID is a single JSON object. The root key of the JSON document shall be `"oac_cid"`. The value associated with `"oac_cid"` shall be a JSON object containing three sections: `"metadata"`, `"power"`, and `"connectors"`. These three sections shall appear in this order within the `"oac_cid"` object. Additional top-level keys within `"oac_cid"` are permitted for vendor extensions but shall use a vendor-namespaced prefix of the form `"vendor_<name>_"`.
+The CID is a single JSON object. The document root shall contain exactly two members: `"$schema"` and `"oac_cid"`. The value associated with `"oac_cid"` shall be a JSON object containing three sections: `"metadata"`, `"power"`, and `"connectors"`. These three sections shall appear in this order within the `"oac_cid"` object. Additional top-level keys within `"oac_cid"` are permitted for vendor extensions but shall use a vendor-namespaced prefix of the form `"vendor_<name>_"`.
+
+The `"$schema"` member shall be present and shall be a string naming the JSON Schema document this CID is written against. Its purpose is to let an editor, a repository check, or any general-purpose JSON Schema validator find the schema without being told where to look; it is not a substitute for the compatibility evaluation defined in Section 9.3, and an upstream management controller performing that evaluation shall ignore it. The value shall name a specific published revision of the schema rather than a mutable branch, so that a CID continues to validate against the schema it was authored for. The schema for this revision is published as `OAC-CID-v0.9.schema.json`.
+
+`"$schema"` is distinct from `"oac_cid_spec_revision"` and the two are not interchangeable. `"$schema"` names a machine-readable validation document; `"oac_cid_spec_revision"` names a revision of this specification, most of which no schema can express.
 
 The upstream management controller shall ignore unrecognized keys wherever they appear in this document, at any level of nesting, and shall not treat their presence as an error. The rule is stated for every level deliberately. Scoped to the top level alone, it would leave undefined the behavior of a controller that encounters an unfamiliar member inside `"power"`, inside a connector object, or inside any object nested within them — which is precisely where this specification's own extensions arrive. A controller built against an earlier revision shall remain able to read a CID written to a later one, and ignoring what it does not recognize, at whatever depth it appears, is how that holds.
 
@@ -256,6 +260,7 @@ The complete CID document structure is:
 
 ```json
 {
+  "$schema": "<URI of OAC-CID-v0.9.schema.json>",
   "oac_cid": {
     "metadata": { ... },
     "power": { ... },
@@ -266,19 +271,19 @@ The complete CID document structure is:
 
 ### 7.2 metadata Object
 
-The `"metadata"` object shall be present. It contains fields that identify the schema version and the OAC specification revision the OAC was designed against.
+The `"metadata"` object shall be present. It contains fields that identify the revision of this specification the document is written against and the OAC Base Specification revision the OAC was designed against.
 
 **Table 7.2-1: metadata Object Fields**
 
 | Field Name | JSON Type | Required | Constraints | Description |
 |------------|-----------|----------|-------------|-------------|
-| `schema_version` | string | Required | e.g. `"0.9"` | Version of the CID schema this document conforms to. Shall match a published or draft version identifier of this specification. |
-| `oac_spec_revision` | string | Required | e.g. `"0.9"` | OAC Base Specification revision the OAC was designed against. |
+| `oac_cid_spec_revision` | string | Required | e.g. `"0.9"` | Revision of this specification the document is written against. Shall match a published or draft revision identifier of this specification. |
+| `oac_base_spec_revision` | string | Required | e.g. `"0.9"` | OAC Base Specification revision the OAC was designed against. |
 | `description` | string | Optional | Free text | Human-readable summary of OAC function, protocol mix, and power profile. Shall not be relied upon by automated systems for compatibility evaluation. |
 | `iana_pen` | integer | Optional | > 0 | The IANA Private Enterprise Number (PEN) of the organization responsible for the CID and any associated `platform_token` value. When declared, `platform_token` shall only be present if `iana_pen` is also present. See Section 7.2.1. |
 | `platform_token` | string | Optional | Vendor-defined | A vendor-defined identifier used as a simplified interoperability validation token for tightly coupled, pre-validated baseboard and OAC pairings. Requires `iana_pen` to be declared in the same metadata object. See Section 7.2.2. |
 
-The value of `schema_version` shall be a string recognized by the upstream management controller. If a upstream management controller receives a CID with a `schema_version` value it does not recognize, it shall log a compatibility warning and may decline to enable primary power.
+The value of `oac_cid_spec_revision` shall be a string recognized by the upstream management controller. If a upstream management controller receives a CID with an `oac_cid_spec_revision` value it does not recognize, it shall log a compatibility warning and may decline to enable primary power.
 
 #### 7.2.1 iana_pen (Optional)
 
@@ -693,7 +698,7 @@ Section 6.2. It does not alter the meaning of the profile.
 Connector profiles are published in the OAC CID project repository under `profiles/`. An upstream
 management controller that claims conformance with this specification shall have built-in knowledge
 of every OCP-ratified profile that the baseboard it is installed in can actually support, published
-at or before the specification version declared in the CID `schema_version` field, and shall not
+at or before the specification revision declared in the CID `oac_cid_spec_revision` field, and shall not
 require a runtime fetch to resolve those profiles. It is neither required nor expected to recognize
 profiles describing configurations the baseboard cannot support. It shall, however, handle a
 reference to any other profile identifier robustly: an identifier it does not recognize, or
@@ -712,10 +717,38 @@ registry shall be treated as unrecognized.
 
 ### 8.4 Profile Document Structure
 
+A profile is a single JSON object. The document root shall contain exactly two members: `"$schema"`
+and `"oac_connector_profile"`. The `"$schema"` member shall be present and shall name a specific
+published revision of the connector profile JSON Schema, which for this revision is published as
+`OAC-ConnectorProfile-v0.9.schema.json`. It carries the same meaning and the same constraints as the
+CID's `"$schema"` member defined in Section 7.1.
+
+A profile embedded in another document rather than published as a standalone file — for example in a
+baseboard-local profile library — carries the `"oac_connector_profile"` object alone. `"$schema"`
+identifies a document and has no meaning on a fragment of one.
+
+The complete profile document structure is:
+
+```json
+{
+  "$schema": "<URI of OAC-ConnectorProfile-v0.9.schema.json>",
+  "oac_connector_profile": {
+    "profile_id": "...",
+    "oac_cid_spec_revision": "...",
+    "profile_version": "...",
+    "applicable_conns": [ ... ]
+  }
+}
+```
+
 **Table 8.4-1: Connector Profile Document Fields**
 
 | Field Name | JSON Type | Required | Constraints | Description |
 |------------|-----------|----------|-------------|-------------|
+| `profile_id` | string | Required | Formed per Section 8.3 | The profile identifier. This is the value a CID connector object names in its `connector_profile` field, and it is how the profile is resolved. |
+| `oac_cid_spec_revision` | string | Required | e.g. `"0.9"` | Revision of this specification the profile document is written against. It carries the same meaning as the CID metadata field of the same name defined in Section 7.2, and shall match the value declared by any CID that references the profile. |
+| `profile_version` | string | Required | e.g. `"1.0"` | Revision of this profile definition. It is incremented when the signal assignment the profile declares changes, and it moves independently of `oac_cid_spec_revision`: the two track different things and shall not be assumed equal. |
+| `description` | string | Optional | Free text | Human-readable summary of the signal assignment the profile declares. Shall not be relied upon by automated systems. |
 | `applicable_conns` | array of strings | Required | Non-empty array drawn from `"CONN0"`, `"CONN1"` through `"CONN6"`, `"CONN1-6"`, and `"CABLE"`; each token appearing at most once; all tokens drawn from a single geometry class | Declares the connector position or positions the profile was ratified against. `"CONN0"` — the CONN0 position, which has nine assignable pin columns (columns 1–9). `"CONN1"` through `"CONN6"` — one specific position among CONN1 through CONN6, each of which has eight assignable pin columns (columns 1–8). `"CONN1-6"` — shorthand that shall be interpreted as exactly equivalent to naming all six of CONN1 through CONN6, and that shall not be combined with any individual `"CONN1"` through `"CONN6"` token. `"CABLE"` — the CABLE connector position. The three geometry classes are CONN0, the CONN1 through CONN6 set, and CABLE; an array naming positions from more than one class shall be treated as unrecognized, because the assignable column count of the profile would be undefined. See Section 8.5. |
 | `high_speed_lanes` | object or array of objects | Optional | Per Section 7.4.3 | High-speed differential lane definition for the connector position. |
 | `clocking` | array of objects | Optional | Per Section 7.4.4 | Reference clock definition for the connector position. |
@@ -830,7 +863,7 @@ The upstream management controller shall perform at minimum the following valida
 1. The JSON document is syntactically valid per ECMA-404.
 2. The root key `"oac_cid"` is present.
 3. The `"metadata"`, `"power"`, and `"connectors"` sections are all present.
-4. The `schema_version` value is a recognized CID schema version.
+4. The root `$schema` member is present and the `oac_cid_spec_revision` value is a recognized revision of this specification.
 5. CONN0 is present in the `"connectors"` array with `populated` set to `true`.
 6. The `input_voltage` value matches the mechanical keying configuration detected for the slot.
 7. The `connector_type` value is compatible with the host slot (e.g., a `"125A"` OAC shall not be enabled in a slot that only supports the `"100A"` variant).
@@ -915,7 +948,7 @@ An upstream management controller implementation that claims conformance with th
 | upstream management controller shall not enable primary busbar power if CID retrieval or validation fails | Mandatory | Section 9.2 |
 | upstream management controller shall apply a retrieval timeout and handle timeout without enabling power | Mandatory | Section 9.4 |
 | upstream management controller shall evaluate `connector_type` against host slot capability and declared OPL values against provisioned slot power capacity | Mandatory | Section 9.3 |
-| upstream management controller shall recognize, without runtime fetch, every OCP-ratified profile identifier (`OAC-PROF-` prefix) the baseboard can support, published at or before the declared `schema_version`, and shall handle every other profile identifier robustly | Mandatory | Section 8.3 |
+| upstream management controller shall recognize, without runtime fetch, every OCP-ratified profile identifier (`OAC-PROF-` prefix) the baseboard can support, published at or before the declared `oac_cid_spec_revision`, and shall handle every other profile identifier robustly | Mandatory | Section 8.3 |
 | upstream management controller shall reject any connector object that contains both `connector_profile` and any of `high_speed_lanes`, `clocking`, or `discrete_signals` | Mandatory | Section 8.2 |
 | upstream management controller shall not enable primary power when `connector_profile` references a profile identifier that is unrecognized or that the baseboard cannot support | Mandatory | Section 8.3 |
 | upstream management controller shall reject a profile applied to a connector position not covered by the profile's `applicable_conns` value | Mandatory | Section 8.5 |
@@ -951,10 +984,11 @@ document.
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json",
   "oac_cid": {
     "metadata": {
-      "schema_version": "0.9",
-      "oac_spec_revision": "0.9",
+      "oac_cid_spec_revision": "0.9",
+      "oac_base_spec_revision": "0.9",
       "description": "Example OAC -- PCIe Gen6 x16 inbound on CONN0, Ethernet 200G outbound on CONN1, both from ratified profiles"
     },
     "power": {
@@ -1030,10 +1064,11 @@ It therefore declares `high_speed_lanes`, `clocking`, and `discrete_signals` inl
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json",
   "oac_cid": {
     "metadata": {
-      "schema_version": "0.9",
-      "oac_spec_revision": "0.9",
+      "oac_cid_spec_revision": "0.9",
+      "oac_base_spec_revision": "0.9",
       "description": "Example OAC -- PCIe Gen5 x4 inbound on CONN0 with a vendor alert signal",
       "iana_pen": 32473
     },

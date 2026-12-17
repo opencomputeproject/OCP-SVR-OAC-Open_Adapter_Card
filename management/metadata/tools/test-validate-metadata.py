@@ -9,7 +9,7 @@ material. The negative half mutates those examples in memory, one defect at a
 time, and asserts a rejection comes back. The negative half is the load-bearing
 one, because a validator that accepts everything is worth nothing.
 
-Five cases deserve naming.
+Six cases deserve naming.
 
 DUPLICATE_IDENTIFIER is the defect this artifact exists to prevent. The whole
 point of the metadata file is that a controller opens a file by the identifier
@@ -25,15 +25,29 @@ file and still accepts two documents the specification no longer permits.
 These two cases are the only thing standing between that validator and silence.
 
 MULTI_DIGIT_VERSION_OK is here because the source package shipped an example
-with schema_version "11.31" purely to exercise the multi-digit pattern. That
-belongs in a test, not in reference material a vendor might copy, so the
-pattern is exercised here and the published examples all read 0.9.
+with oac_metadata_spec_revision "11.31" purely to exercise the multi-digit
+pattern. That belongs in a test, not in reference material a vendor might copy,
+so the pattern is exercised here and the published examples all read 0.9.
 
-SPEC_REVISION_INDEPENDENT guards against a tempting wrong rule. schema_version
-and oac_spec_revision both read 0.9 in every published document, which invites
-a tool to treat one as derivable from the other. They are properties of
-different things -- the document and the card -- and Specification Section 5.3
-says so. The case asserts a document whose two revisions differ is accepted.
+SPEC_REVISION_INDEPENDENT guards against a tempting wrong rule.
+oac_metadata_spec_revision and oac_base_spec_revision both read 0.9 in every
+published document, which invites a tool to treat one as derivable from the
+other. They are properties of different things -- the document and the card --
+and Specification Section 5.3 says so. The case asserts a document whose two
+revisions differ is accepted.
+
+LEGACY_FIELD_NAMES_REJECTED pins the 2026-12-16 rename. schema_version
+became oac_metadata_spec_revision and oac_spec_revision became
+oac_base_spec_revision, matching the CID and SCD. A document carrying either
+old name is missing a required member and carrying an unrecognized one, and
+both halves of that must bite -- a tool that silently accepted the old spelling
+would let a card ship a revision declaration no controller reads.
+
+Note on where checks live. As of the 2026-12-16 revision the Table 7.4-2 file-name rule
+and the reserved-name rule are enforced BY THE SCHEMA rather than by
+validate-metadata.py's semantic layer, so the cases exercising them now expect
+a schema finding. The cases themselves did not change, because what is checked
+did not change -- only which layer checks it.
 
 Usage:
     python3 tools/test-validate-metadata.py
@@ -72,6 +86,12 @@ def load(path):
 
 SCHEMA_DOC = load(SCHEMA)
 VALIDATOR = Draft202012Validator(SCHEMA_DOC)
+
+# Every instance declares the schema it conforms to, and the schema pins the
+# value with a const. Read it off the schema rather than restating the URI, so
+# that retagging for a new revision does not leave this harness asserting an
+# identifier nothing publishes any more.
+SCHEMA_URI = SCHEMA_DOC["properties"]["$schema"]["const"]
 
 
 def findings(instance):
@@ -116,8 +136,9 @@ def examples():
 def run_positive(rep):
     print("\n-- positive: published material is accepted --")
     rep.expect_valid("schema is itself valid Draft 2020-12",
-                     {"oac_metadata": {"schema_version": "0.9",
-                                       "oac_spec_revision": "0.9",
+                     {"$schema": SCHEMA_URI,
+                      "oac_metadata": {"oac_metadata_spec_revision": "0.9",
+                                       "oac_base_spec_revision": "0.9",
                                        "files": {"cid": {"file_identifier": 1,
                                                          "file_name": "OAC_CID.json"},
                                                  "scdd": {"file_identifier": 2,
@@ -129,7 +150,7 @@ def run_positive(rep):
     rep.expect_valid("template OAC-METADATA-TEMPLATE.json", load(TEMPLATE))
 
     doc = load(os.path.join(EX, "OAC-METADATA-0.9-ExampleA-Minimal.json"))
-    doc["oac_metadata"]["schema_version"] = "0.31"
+    doc["oac_metadata"]["oac_metadata_spec_revision"] = "0.31"
     rep.expect_valid("MULTI_DIGIT_VERSION_OK -- 0.31 matches the pattern and major 0", doc)
 
     doc = load(os.path.join(EX, "OAC-METADATA-0.9-ExampleA-Minimal.json"))
@@ -144,13 +165,14 @@ def run_positive(rep):
     # A tool that quietly tied them together would reject a conformant card the
     # first time either specification moved without the other.
     doc = load(os.path.join(EX, "OAC-METADATA-0.9-ExampleA-Minimal.json"))
-    doc["oac_metadata"]["oac_spec_revision"] = "1.0"
+    doc["oac_metadata"]["oac_base_spec_revision"] = "1.0"
     rep.expect_valid(
-        "SPEC_REVISION_INDEPENDENT -- oac_spec_revision need not track schema_version", doc)
+        "SPEC_REVISION_INDEPENDENT -- oac_base_spec_revision need not track "
+        "oac_metadata_spec_revision", doc)
 
     doc = load(os.path.join(EX, "OAC-METADATA-0.9-ExampleA-Minimal.json"))
-    doc["oac_metadata"]["oac_spec_revision"] = "12.40"
-    rep.expect_valid("multi-digit oac_spec_revision", doc)
+    doc["oac_metadata"]["oac_base_spec_revision"] = "12.40"
+    rep.expect_valid("multi-digit oac_base_spec_revision", doc)
 
 
 def run_negative(rep):
@@ -203,8 +225,9 @@ def run_negative(rep):
     rep.expect_invalid("empty file_name", doc)
 
     # The role set is closed, so the reserved name can only be claimed by one
-    # of the three defined roles. This also trips Table 7.4-2; both findings
-    # are correct and the reserved-name rule is the one under test.
+    # of the three defined roles. This also trips the Table 7.4-2 const on that
+    # role; both findings are correct, both now come from the schema, and the
+    # reserved-name rule is the one under test.
     doc = copy.deepcopy(base)
     doc["oac_metadata"]["files"]["scda"]["file_name"] = "OAC_METADATA.json"
     rep.expect_invalid("an entry claiming the reserved OAC_METADATA.json name", doc)
@@ -224,32 +247,32 @@ def run_negative(rep):
     rep.expect_invalid("role key outside the closed set of cid, scdd, scda", doc)
 
     doc = copy.deepcopy(base)
-    doc["oac_metadata"]["schema_version"] = "1.0"
+    doc["oac_metadata"]["oac_metadata_spec_revision"] = "1.0"
     rep.expect_invalid("major version this tool does not implement", doc)
 
     doc = copy.deepcopy(base)
-    doc["oac_metadata"]["schema_version"] = "0.9.1"
-    rep.expect_invalid("three-component schema_version", doc)
+    doc["oac_metadata"]["oac_metadata_spec_revision"] = "0.9.1"
+    rep.expect_invalid("three-component oac_metadata_spec_revision", doc)
 
     doc = copy.deepcopy(base)
-    del doc["oac_metadata"]["schema_version"]
-    rep.expect_invalid("metadata with no schema_version", doc)
+    del doc["oac_metadata"]["oac_metadata_spec_revision"]
+    rep.expect_invalid("metadata with no oac_metadata_spec_revision", doc)
 
     doc = copy.deepcopy(base)
-    del doc["oac_metadata"]["oac_spec_revision"]
-    rep.expect_invalid("metadata with no oac_spec_revision", doc)
+    del doc["oac_metadata"]["oac_base_spec_revision"]
+    rep.expect_invalid("metadata with no oac_base_spec_revision", doc)
 
     doc = copy.deepcopy(base)
-    doc["oac_metadata"]["oac_spec_revision"] = "0.9.1"
-    rep.expect_invalid("three-component oac_spec_revision", doc)
+    doc["oac_metadata"]["oac_base_spec_revision"] = "0.9.1"
+    rep.expect_invalid("three-component oac_base_spec_revision", doc)
 
     doc = copy.deepcopy(base)
-    doc["oac_metadata"]["oac_spec_revision"] = "v0.9"
-    rep.expect_invalid("oac_spec_revision carrying a leading v", doc)
+    doc["oac_metadata"]["oac_base_spec_revision"] = "v0.9"
+    rep.expect_invalid("oac_base_spec_revision carrying a leading v", doc)
 
     doc = copy.deepcopy(base)
-    doc["oac_metadata"]["oac_spec_revision"] = 0.9
-    rep.expect_invalid("oac_spec_revision as a number rather than a string", doc)
+    doc["oac_metadata"]["oac_base_spec_revision"] = 0.9
+    rep.expect_invalid("oac_base_spec_revision as a number rather than a string", doc)
 
     doc = copy.deepcopy(base)
     doc["oac_metadata"]["files"]["cid"]["role"] = "primary"
@@ -270,6 +293,42 @@ def run_negative(rep):
     doc = copy.deepcopy(base)
     del doc["oac_metadata"]["files"]["cid"]["file_identifier"]
     rep.expect_invalid("file descriptor missing its file_identifier", doc)
+
+    # 2026-12-16 revision. $schema is required in every instance and pinned to the
+    # tagged identifier of the schema it names. Required rather than optional
+    # was a workstream decision: a document that does not say what it is leaves
+    # every downstream tool guessing, and the key costs one line.
+    doc = copy.deepcopy(base)
+    del doc["$schema"]
+    rep.expect_invalid("instance carrying no $schema", doc)
+
+    doc = copy.deepcopy(base)
+    doc["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+    rep.expect_invalid(
+        "$schema naming the dialect rather than the OAC metadata schema", doc)
+
+    # The identifier is pinned to a release tag, not to main. A URI pointing at
+    # a mutable branch names a document that can change under a card already in
+    # the field, which is the one thing a conformance anchor must not do.
+    doc = copy.deepcopy(base)
+    doc["$schema"] = SCHEMA_URI.replace("refs/tags/metadata-v0.9", "main")
+    rep.expect_invalid("$schema pointing at mutable main rather than a tag", doc)
+
+    # 2026-12-16 rename. Both halves must bite: the old name is not a
+    # recognized member, and the required new one is absent.
+    doc = copy.deepcopy(base)
+    doc["oac_metadata"]["schema_version"] = \
+        doc["oac_metadata"].pop("oac_metadata_spec_revision")
+    rep.expect_invalid(
+        "LEGACY_FIELD_NAMES_REJECTED -- schema_version in place of "
+        "oac_metadata_spec_revision", doc)
+
+    doc = copy.deepcopy(base)
+    doc["oac_metadata"]["oac_spec_revision"] = \
+        doc["oac_metadata"].pop("oac_base_spec_revision")
+    rep.expect_invalid(
+        "LEGACY_FIELD_NAMES_REJECTED -- oac_spec_revision in place of "
+        "oac_base_spec_revision", doc)
 
 
 def main():

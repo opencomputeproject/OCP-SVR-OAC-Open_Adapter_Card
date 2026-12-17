@@ -1,8 +1,9 @@
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/management/scd/OAC-SCDD-v0.9.schema.json",
   "oac_scdd": {
     "metadata": {
-      "schema_version": "0.9",
-      "oac_spec_revision": "0.9",
+      "oac_scd_spec_revision": "0.9",
+      "oac_base_spec_revision": "0.9",
       "definition_revision": 1,
       "description": "Triple A SCD Definition: minimal OAC. Two fields. CONN0 is defined by a connector profile and carries no subdividable group, so no protocol_group binding appears. The CID declares only opl_max_w and opl_emg_w, so there is no settable power band and neither ocp.initial_power_max_w nor ocp.initial_power_min_w is declared. The budget field defaults to the OAC's own opl_max_w, so an Assignment that sets nothing leaves this OAC at full rating rather than throttled."
     },

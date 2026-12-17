@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/management/scd/OAC-SCDA-v0.9.schema.json",
+  "title": "OAC Slot Configuration Data Assignment (SCDA)",
+  "description": "Structural schema for the OAC Slot Configuration Data Assignment, revision 0.9. The SCDA travels from the upstream management controller to the OAC and supplies values for fields the Definition declared. It is written as a PLDM Other File named OAC_SCDA.json while the OAC is in Operational State O3, after OAC_MC_RDY and before OAC_PWR_EN, and is latched on the O3 to O4 transition. An Assignment is sparse: it carries entries only for the fields the controller wishes to set, and absence selects the declared default rather than being a partial assignment. Almost everything that makes an Assignment correct is a statement about a document this schema cannot see. It cannot check that each key names a field the OAC's Definition declares, that each value matches that descriptor's declared type, that an integer lies within the descriptor's min and max, that an enumeration value appears in the descriptor's values array, or that the minified document fits the Section 13.2 transfer ceiling. Those are the Section 11.3.1 checks, performed by the OAC against the Definition it is currently publishing, and by the validation tooling against a supplied Definition. Validating here establishes only that the envelope is well formed.",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "required": ["$schema", "oac_scda"],
+  "patternProperties": {
+    "^\\$comment": { "$ref": "#/$defs/comment" }
+  },
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/management/scd/OAC-SCDA-v0.9.schema.json",
+      "description": "Identifies the schema this document conforms to. Required in every SCDA instance. An OAC shall ignore this key; it exists for authoring and validation tooling and carries no runtime meaning. It is not the revision declaration -- that is oac_scd_spec_revision."
+    },
+    "oac_scda": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["metadata", "assignments"],
+      "description": "Section 9.1 fixes the two sections as metadata then assignments, both present. Unlike the Definition, the Assignment defines no vendor extension point at this level: a controller expresses vendor-specific intent by assigning vendor-defined pen. fields the Definition declared, not by adding keys of its own.",
+      "patternProperties": {
+        "^\\$comment": { "$ref": "#/$defs/comment" }
+      },
+      "properties": {
+        "metadata": { "$ref": "#/$defs/metadata" },
+        "assignments": { "$ref": "#/$defs/assignments" }
+      }
+    }
+  },
+
+  "$defs": {
+    "comment": {
+      "type": "string",
+      "description": "Authoring aid. Permitted anywhere in this document and shall be ignored by an OAC. An Assignment is transferred minified and would not normally carry one."
+    },
+
+    "metadata": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["oac_scd_spec_revision"],
+      "description": "Table 9.2-1 defines this object. It deliberately carries no oac_base_spec_revision: the Assignment records a platform's configuration choices, not an OAC's design target, so there is no Base Specification revision for it to declare.",
+      "patternProperties": {
+        "^\\$comment": { "$ref": "#/$defs/comment" }
+      },
+      "properties": {
+        "oac_scd_spec_revision": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$",
+          "description": "Revision of the OAC SCD Specification this document conforms to, as major.minor. A revision the OAC does not support is rejected per the Section 11.3.1 revision check. Renamed from schema_version in the 2026-12-16 revision; the former name described the JSON encoding, whereas the value has always identified a specification revision. The same key name is used in the SCDD, since one specification governs both documents."
+        },
+        "definition_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Informational echo of the definition_revision from the Definition this Assignment was composed against, where that Definition declared one. Carries no normative weight and is not validated -- an OAC shall not reject an Assignment on the strength of it."
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable summary. Shall not affect OAC behavior."
+        }
+      }
+    },
+
+    "assignments": {
+      "type": "object",
+      "description": "Keys are field identifiers drawn from the Definition; values are the assigned values. The object may be empty, and an empty Assignment is valid: it states that the upstream management controller has read the Definition and accepts the declared default of every field in it. That is a complete Assignment, not an absent one, and an OAC shall accept it on the same terms as any other. Note that well formed is not the same as sufficient -- an empty Assignment sent to an OAC declaring required fields will be accepted, reported as under-configured through the Configuration State Sensor, and the slot not energized on that reading.",
+      "propertyNames": {
+        "anyOf": [
+          { "$ref": "#/$defs/fieldIdentifier" },
+          {
+            "pattern": "^\\$comment",
+            "$comment": "An authoring comment is permitted among the assignment keys. It is not a field identifier and an OAC shall ignore it, as it ignores every $comment key."
+          }
+        ]
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/assignedValue"
+      }
+    },
+
+    "fieldIdentifier": {
+      "type": "string",
+      "maxLength": 128,
+      "allOf": [
+        {
+          "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+          "$comment": "Section 7.4: snake_case within each dot-separated segment; lowercase letters, digits, underscores and the dot separator only."
+        },
+        {
+          "pattern": "^(ocp\\.|pen\\.[1-9][0-9]*\\.)",
+          "$comment": "Section 7.4: every identifier carries a namespace prefix -- ocp. for OCP-defined fields, pen. followed by an IANA Private Enterprise Number for vendor-defined ones."
+        }
+      ],
+      "description": "Shall exactly match the id of a field descriptor in the Definition the OAC is currently publishing. A key matching no declared field is an error and the OAC shall reject the Assignment; that comparison is the Section 11.3.1 key validity check and cannot be made here."
+    },
+
+    "assignedValue": {
+      "type": ["integer", "boolean", "string"],
+      "description": "Shall match the JSON type the field's descriptor declares. Type coercion is not permitted: the string \"5\" is not a valid value for an integer field, and the integer 1 is not a valid value for a boolean field. A JSON null shall not appear anywhere in this document -- absence selects the default, whereas null is malformed."
+    }
+  }
+}

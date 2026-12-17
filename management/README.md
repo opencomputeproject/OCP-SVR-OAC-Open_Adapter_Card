@@ -18,6 +18,12 @@ own schema, templates, examples, and tooling.
 | [scd/](scd/) | OAC Slot Configuration Data (SCD), v0.9 | `OAC_SCDD.json`, `OAC_SCDA.json` |
 | [pdr/](pdr/) | OAC PDR Reference, v0.9 (informative) | The Platform Descriptor Records describing all four files |
 
+Each of the first three directories also carries the JSON Schemas for its documents — five in all,
+JSON Schema Draft 2020-12, one per document type. Every document in this tree declares the schema
+that checks it in a root `$schema` member, pinned to a release tag rather than to `main` so that a
+document keeps validating against the schema it was authored against. Nothing fetches the URI at
+runtime; a controller reading a document from an OAC ignores the member entirely.
+
 The first three are listed in the order a controller reads them. The metadata file is read first and is a
 different kind of document from the other three: it declares nothing about the card, it only says
 which files the card publishes and under which `FileIdentifier` each one is opened. Everything the
@@ -335,18 +341,18 @@ configuration. Each exists because removing it breaks that case.
   *controller* still ignores a role it does not recognize rather than rejecting the document. The
   two rules bind different parties at different times: the second is what lets a later revision
   define a fourth role without stranding every controller already in the field.
-- **A matching major version is enough.** The metadata file accepts any `schema_version` whose major
+- **A matching major version is enough.** The metadata file accepts any `oac_metadata_spec_revision` whose major
   component the controller implements. This is looser than the SCD's exact-version match,
   deliberately: the metadata file is the one document a controller must be able to read before it
   knows anything else about the card, so it is the one place where refusing to proceed on a minor
   version difference would cost more than it protects.
-- **All three OAC-authored documents declare `oac_spec_revision`, and the CID governs.** The
+- **All three OAC-authored documents declare `oac_base_spec_revision`, and the CID governs.** The
   metadata file, the CID, and the SCD Definition each name the OAC Base Specification revision the
   card was designed against, so a controller learns it from the first file it opens rather than the
   second. The field is deliberately redundant and the redundancy is arbitrated: where the metadata
   file and the CID disagree, the CID wins, because it is the document the energization decision is
-  made on. Note that the metadata file's `schema_version` is a different thing — a property of the
-  document, not of the card — and the two need not match.
+  made on. Note that the metadata file's `oac_metadata_spec_revision` is a different thing — a property of
+  the document, not of the card — and the two need not match.
 - **An OAC's own files stay outside the management model.** The metadata file offered a
   `pen.<IANA PEN>.<name>` vendor role namespace when it was first published; the workstream withdrew
   it, and a document using it is now rejected by the schema. Vendor namespacing survives where it
@@ -365,6 +371,7 @@ configuration. Each exists because removing it breaks that case.
 | Authoring a CID interactively | [cid/tools/interactive/](cid/tools/interactive/) |
 | Watching the sequence above run instead of reading it | [tools/interactive/oac-insertion-discovery-initialization-emulator/](tools/interactive/oac-insertion-discovery-initialization-emulator/) |
 | Validating what you wrote | [scd/tools/](scd/tools/) — `validate-scd.py` · [metadata/tools/](metadata/tools/) — `validate-metadata.py` |
+| Wiring an editor or CI up to the documents | The five JSON Schemas at [cid/](cid/), [scd/](scd/) and [metadata/](metadata/) — Draft 2020-12, one per document type |
 
 The SCD examples are the fastest way in. They are the only place the CID, Definition, and Assignment
 appear side by side, and a Definition only makes sense against its CID. Read the metadata example
@@ -393,3 +400,10 @@ artifact's.** `validate-scd.py` takes a `--cid` argument and still belongs in `s
 every check it performs is an SCD check and the CID is an input it measures against. The Insertion
 Emulator belongs in `tools/` because no one artifact's rules are the ones it is demonstrating. The
 test is whose rules, not how many files.
+
+---
+
+## License
+
+Everything in this repository is licensed under the Apache License, Version 2.0. See
+[LICENSE](../LICENSE) at the repository root for the full text.

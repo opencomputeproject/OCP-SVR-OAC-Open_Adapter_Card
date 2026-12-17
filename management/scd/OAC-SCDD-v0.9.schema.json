@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/management/scd/OAC-SCDD-v0.9.schema.json",
+  "title": "OAC Slot Configuration Data Definition (SCDD)",
+  "description": "Structural schema for the OAC Slot Configuration Data Definition, revision 0.9. The SCDD travels from the OAC to the upstream management controller and declares the template of settable fields: identifier, type, bounds, response class, and mandatory default. It is published as a PLDM Other File named OAC_SCDD.json and is read in Operational State O3, before OAC_PWR_EN. This schema checks document structure only. Several rules of the OAC SCD Specification are beyond its reach and are enforced by the validation tooling: that field identifiers are unique within the document, that a declared default satisfies its own descriptor's type, bounds, and enumeration membership except in the sentinel case, that min does not exceed max, that an applies_when predicate names a field declared in the same document, that a cid_binding resolves against the OAC's CID, and that the minified document does not exceed the Section 13.1 transfer ceiling. A document that validates here is well formed; conformance is established by the specification and the tooling together.",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "required": ["$schema", "oac_scdd"],
+  "patternProperties": {
+    "^\\$comment": { "$ref": "#/$defs/comment" }
+  },
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/management/scd/OAC-SCDD-v0.9.schema.json",
+      "description": "Identifies the schema this document conforms to. Required in every SCDD instance. An upstream management controller shall ignore this key; it exists for authoring and validation tooling and carries no runtime meaning. It is not the revision declaration -- that is oac_scd_spec_revision."
+    },
+    "oac_scdd": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["metadata", "fields"],
+      "description": "Section 7.1 fixes the section order as metadata then fields. Key order is not expressible in JSON Schema and is checked by the validation tooling.",
+      "patternProperties": {
+        "^\\$comment": { "$ref": "#/$defs/comment" },
+        "^pen\\.[1-9][0-9]*\\.": {
+          "$comment": "Section 7.1: vendor extensions are permitted as additional top-level keys within oac_scdd, and shall carry a pen.<IANA PEN>. prefix. An upstream management controller shall ignore keys it does not recognize. No constraint is placed on the value.",
+          "description": "Vendor extension key, prefixed with the defining organization's IANA Private Enterprise Number. Permitted only at this level: Section 7.2 closes the metadata object, so vendor-specific metadata belongs here rather than inside it."
+        }
+      },
+      "properties": {
+        "metadata": { "$ref": "#/$defs/metadata" },
+        "fields": {
+          "type": "array",
+          "description": "Field descriptors, one per settable field. Section 7.10 recommends grouping by namespace with ocp. fields preceding pen. fields; that is a should, not a shall, and is not checked here. Identifier uniqueness across the array is required by Table 7.3-1 and is not expressible here.",
+          "items": { "$ref": "#/$defs/fieldDescriptor" }
+        }
+      }
+    }
+  },
+
+  "$defs": {
+    "comment": {
+      "type": "string",
+      "description": "Authoring aid. Permitted anywhere in this document and shall be ignored by an upstream management controller. A production Definition is minified and would not normally carry one."
+    },
+
+    "fieldIdentifier": {
+      "type": "string",
+      "maxLength": 128,
+      "allOf": [
+        {
+          "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+          "$comment": "Section 7.4: snake_case within each dot-separated segment; lowercase letters, digits, underscores and the dot separator only."
+        },
+        {
+          "pattern": "^(ocp\\.|pen\\.[1-9][0-9]*\\.)",
+          "$comment": "Section 7.4: every identifier carries a namespace prefix. ocp. is reserved for OCP-defined fields; a vendor field uses pen. followed by the defining organization's IANA Private Enterprise Number. A vendor field is as much a first-class SCD field as an OCP-defined one -- the prefix records who defined it, not how it is treated."
+        }
+      ],
+      "description": "Stable machine key, also the key under which a value is supplied in an Assignment. Where an identifier embeds a CID connector, the connector segment is lowercased -- CONN0 becomes conn0 -- while the cid_binding carries the canonical uppercase form."
+    },
+
+    "metadata": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["oac_scd_spec_revision", "oac_base_spec_revision"],
+      "description": "Section 7.2 closes this object: an OAC shall not declare a metadata key Table 7.2-1 does not define. Vendor-specific metadata belongs in a pen.<IANA PEN>. prefixed top-level key within oac_scdd.",
+      "patternProperties": {
+        "^\\$comment": { "$ref": "#/$defs/comment" }
+      },
+      "properties": {
+        "oac_scd_spec_revision": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$",
+          "description": "Revision of the OAC SCD Specification this document conforms to, as major.minor. Shall match a published or draft revision identifier of that specification. A revision the OAC does not support is rejected per the Section 11.3.1 revision check. Renamed from schema_version in the 2026-12-16 revision; the former name described the JSON encoding, whereas the value has always identified a specification revision. The same key name is used in the SCDA, since one specification governs both documents."
+        },
+        "oac_base_spec_revision": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$",
+          "description": "OAC Base Specification revision the OAC was implemented against, as major.minor. Renamed from oac_spec_revision in the 2026-12-16 revision for symmetry with oac_scd_spec_revision. Declared in the Definition only: the Assignment describes a platform's choices, not an OAC's design target, and so carries no Base Specification revision."
+        },
+        "definition_revision": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Informational revision of this Definition's content, incremented when that content changes. Carries no normative weight and is not validated against anything."
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable summary. Shall not be relied upon for any configuration decision."
+        }
+      }
+    },
+
+    "fieldDescriptor": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["id", "display_name", "description", "type", "response", "default"],
+      "dependentRequired": {
+        "min": ["max"],
+        "max": ["min"]
+      },
+      "patternProperties": {
+        "^\\$comment": { "$ref": "#/$defs/comment" }
+      },
+      "properties": {
+        "id": { "$ref": "#/$defs/fieldIdentifier" },
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Short human-facing label."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-facing explanation. No OAC behavior shall derive from it. Machine-readable constraints shall not be restated here: a descriptor whose prose contradicts its own min, max, or values is defective, and Section 7.3 removes the possibility by forbidding the restatement."
+        },
+        "type": {
+          "enum": ["integer", "boolean", "enumeration"],
+          "description": "A configuration value is a number, a flag, or a choice from a fixed set, and these three cover those exhaustively. Free-form text is deliberately not a configuration type: a value an OAC cannot validate is a value an OAC cannot act on. A descriptor declaring any other type is non-conformant."
+        },
+        "response": {
+          "enum": ["required", "optional"],
+          "description": "Whether the OAC needs this field assigned to operate as intended. The class is advisory rather than a hard gate -- the consequence of an unmet required field surfaces through the Configuration State Sensor, not by rejecting the Assignment."
+        },
+        "default": {
+          "$ref": "#/$defs/assignableValue",
+          "description": "The value applied when the field is absent from an Assignment. Every descriptor carries one; there is no such thing as a field without a default, and that is what makes sparse assignment safe. It shall satisfy its own descriptor's constraints except where sentinel_default is true."
+        },
+        "sentinel_default": {
+          "type": "boolean",
+          "description": "When true, marks default as a reserved not-assigned marker lying deliberately outside the field's assignable range. Used where the OAC could not correctly choose any value -- slot identity being the canonical case, where a plausible-looking 0 is worse than an obvious failure because 0 names a real slot."
+        },
+        "min": {
+          "type": "integer",
+          "description": "Inclusive lower bound on assignable values. Applies to integer fields only and shall be supplied together with max. A descriptor declaring min above max is malformed: the range is empty, every assignment is rejected, and omission holds the field at its default forever."
+        },
+        "max": {
+          "type": "integer",
+          "description": "Inclusive upper bound on assignable values. Applies to integer fields only and shall be supplied together with min."
+        },
+        "units": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unit of measure, omitted when the value is unitless. Applies to integer fields only. The vocabulary is open; power fields spell it watts."
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Permissible values for an enumeration field. Matching is by value and never by array position, so array order carries no meaning. Uniqueness of the value entries is required by Table 7.3-2 and is not expressible here.",
+          "items": {
+            "type": "object",
+            "unevaluatedProperties": false,
+            "required": ["value", "description"],
+            "patternProperties": {
+              "^\\$comment": { "$ref": "#/$defs/comment" }
+            },
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The literal value that may appear in an Assignment, compared case-sensitively and reproduced exactly. These entries are JSON strings; that is a property of the encoding and does not make the field a free-text one, since only a declared member may be assigned."
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Human-facing explanation of what selecting this value does."
+              }
+            }
+          }
+        },
+        "cid_binding": { "$ref": "#/$defs/cidBinding" },
+        "applies_when": { "$ref": "#/$defs/appliesWhen" }
+      },
+      "allOf": [
+        {
+          "$comment": "Section 7.5: an enumeration declares its permissible values, and its default is one of them -- a string.",
+          "if": { "properties": { "type": { "const": "enumeration" } }, "required": ["type"] },
+          "then": {
+            "required": ["values"],
+            "properties": { "default": { "type": "string" } }
+          },
+          "else": {
+            "not": { "required": ["values"] }
+          }
+        },
+        {
+          "$comment": "Table 7.3-1: min, max and units apply to integer fields only. An integer field's default is an integer, including in the sentinel case, where only the range is escaped and not the type.",
+          "if": { "properties": { "type": { "const": "integer" } }, "required": ["type"] },
+          "then": {
+            "properties": { "default": { "type": "integer" } }
+          },
+          "else": {
+            "allOf": [
+              { "not": { "required": ["min"] } },
+              { "not": { "required": ["max"] } },
+              { "not": { "required": ["units"] } }
+            ]
+          }
+        },
+        {
+          "$comment": "Section 7.5: the integer 1 is not a valid value for a boolean field; type coercion is not permitted.",
+          "if": { "properties": { "type": { "const": "boolean" } }, "required": ["type"] },
+          "then": {
+            "properties": { "default": { "type": "boolean" } }
+          }
+        }
+      ]
+    },
+
+    "assignableValue": {
+      "type": ["integer", "boolean", "string"],
+      "description": "The three assignable JSON types, corresponding to the three field types. A JSON null is not a valid value for any field and shall not appear in either document: absence and null are not equivalent, and null is malformed."
+    },
+
+    "cidBinding": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["cid_object"],
+      "description": "Associates the field with the CID object it constrains or applies to. Residual coupling binds by name and never by position. Whether the named connector and group actually exist in the OAC's CID is a cross-document question this schema cannot answer.",
+      "patternProperties": {
+        "^\\$comment": { "$ref": "#/$defs/comment" }
+      },
+      "properties": {
+        "cid_object": {
+          "enum": ["protocol_group", "power.primary"],
+          "description": "The class of CID object this field binds to."
+        },
+        "cid_connector": {
+          "enum": ["CONN0", "CONN1", "CONN2", "CONN3", "CONN4", "CONN5", "CONN6", "CABLE"],
+          "description": "CID connector identifier in canonical uppercase form, quoting the CID verbatim. Required when cid_object is protocol_group and absent otherwise. Both the connector and the group name are required because a group name is unique only within a connector, not across the document."
+        },
+        "cid_group_name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+          "description": "Name of the protocol group within that connector, matching the name field of the CID group. Required when cid_object is protocol_group and absent otherwise."
+        },
+        "constraint": {
+          "enum": ["opl_range"],
+          "description": "Names the constraint the bound CID object imposes. Required when cid_object is power.primary and absent otherwise. opl_range is the only constraint this revision defines: it bounds the field by the OAC's declared Operational Power Levels."
+        }
+      },
+      "allOf": [
+        {
+          "$comment": "Section 7.8: a protocol_group binding names a connector and a group, and declares no constraint.",
+          "if": { "properties": { "cid_object": { "const": "protocol_group" } }, "required": ["cid_object"] },
+          "then": {
+            "required": ["cid_connector", "cid_group_name"],
+            "not": { "required": ["constraint"] }
+          }
+        },
+        {
+          "$comment": "Section 7.8: a power.primary binding names a constraint, and declares no connector or group.",
+          "if": { "properties": { "cid_object": { "const": "power.primary" } }, "required": ["cid_object"] },
+          "then": {
+            "required": ["constraint"],
+            "allOf": [
+              { "not": { "required": ["cid_connector"] } },
+              { "not": { "required": ["cid_group_name"] } }
+            ]
+          }
+        }
+      ]
+    },
+
+    "appliesWhen": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["field", "equals"],
+      "description": "Single-field equality predicate gating this field's relevance. Deliberately not chainable: exactly one field and one value, with no conjunction, disjunction, or nesting. A field whose predicate is unsatisfied is out of effect, and a required field that is out of effect is not counted against the OAC under Section 11.4.",
+      "patternProperties": {
+        "^\\$comment": { "$ref": "#/$defs/comment" }
+      },
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/fieldIdentifier",
+          "description": "Identifier of the field this predicate tests. Shall name a field declared in the same Definition, which is not expressible here."
+        },
+        "equals": {
+          "$ref": "#/$defs/assignableValue",
+          "description": "Value the named field shall hold, compared case-sensitively for enumerations, for this field to be in effect."
+        }
+      }
+    }
+  }
+}

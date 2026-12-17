@@ -370,16 +370,21 @@ Currency of the Definition is established by the re-negotiation model of Section
 
 ### 7.1 General
 
-The SCD Definition is a single JSON object. The root key shall be `"oac_scdd"`. Its value shall be a JSON object containing two sections, `"metadata"` and `"fields"`, both of which shall be present and shall appear in that order.
+The SCD Definition is a single JSON object. The document root shall contain exactly two members, `"$schema"` and `"oac_scdd"`. The value of `"oac_scdd"` shall be a JSON object containing two sections, `"metadata"` and `"fields"`, both of which shall be present and shall appear in that order.
 
 ```json
 {
+  "$schema": "<URI of OAC-SCDD-v0.9.schema.json>",
   "oac_scdd": {
     "metadata": { ... },
     "fields":   [ ... ]
   }
 }
 ```
+
+The `"$schema"` member shall be present and shall be a string naming the JSON Schema document this Definition is written against. Its purpose is to let an editor, a repository check, or any general-purpose JSON Schema validator find the schema without being told where to look. It plays no part in the validation sequence of Section 11.3.1 and an upstream management controller shall ignore it. The value shall name a specific published revision of the schema rather than a mutable branch, so that a Definition continues to validate against the schema it was authored for. The schema for this revision is published as `OAC-SCDD-v0.9.schema.json`.
+
+`"$schema"` is distinct from `"oac_scd_spec_revision"` and the two are not interchangeable. `"$schema"` names a machine-readable validation document; `"oac_scd_spec_revision"` names a revision of this specification, most of which no schema can express.
 
 Additional top-level keys within `"oac_scdd"` are permitted for vendor extensions but shall use a `pen.<IANA PEN>.` prefix per Section 7.4. Upstream management controllers shall ignore unrecognized keys.
 
@@ -389,8 +394,8 @@ Additional top-level keys within `"oac_scdd"` are permitted for vendor extension
 
 | Field Name | JSON Type | Required | Constraints | Description |
 |------------|-----------|----------|-------------|-------------|
-| `schema_version` | string | Required | e.g. `"0.9"` | Version of the SCDD schema this document conforms to. Shall match a published or draft version identifier of this specification. |
-| `oac_spec_revision` | string | Required | e.g. `"0.9"` | OAC Base Specification revision the OAC was implemented against. |
+| `oac_scd_spec_revision` | string | Required | e.g. `"0.9"` | Revision of this specification the document is written against. Shall match a published or draft revision identifier of this specification. |
+| `oac_base_spec_revision` | string | Required | e.g. `"0.9"` | OAC Base Specification revision the OAC was implemented against. |
 | `definition_revision` | integer | Optional | >= 1 | Informational revision of this Definition's content, incremented when that content changes. Carries no normative weight. See Section 6.4. |
 | `description` | string | Optional | Free text | Human-readable summary. Shall not be relied upon for any configuration decision. |
 
@@ -649,10 +654,11 @@ The Assignment shall be delivered while the OAC is in Operational State O3, afte
 
 ### 9.1 General
 
-The SCD Assignment is a single JSON object. The root key shall be `"oac_scda"`. Its value shall be a JSON object containing two sections, `"metadata"` and `"assignments"`, both of which shall be present and shall appear in that order.
+The SCD Assignment is a single JSON object. The document root shall contain exactly two members, `"$schema"` and `"oac_scda"`. The value of `"oac_scda"` shall be a JSON object containing two sections, `"metadata"` and `"assignments"`, both of which shall be present and shall appear in that order.
 
 ```json
 {
+  "$schema": "<URI of OAC-SCDA-v0.9.schema.json>",
   "oac_scda": {
     "metadata":    { ... },
     "assignments": { ... }
@@ -660,13 +666,15 @@ The SCD Assignment is a single JSON object. The root key shall be `"oac_scda"`. 
 }
 ```
 
+The `"$schema"` member shall be present and carries the same meaning and the same constraints as the Definition's `"$schema"` member defined in Section 7.1. The schema for this revision is published as `OAC-SCDA-v0.9.schema.json`. The OAC validating an Assignment shall ignore it: Section 11.3.1 defines the checks the OAC performs, and resolving a schema document is not among them.
+
 ### 9.2 metadata Object
 
 **Table 9.2-1: SCDA metadata Object Fields**
 
 | Field Name | JSON Type | Required | Constraints | Description |
 |------------|-----------|----------|-------------|-------------|
-| `schema_version` | string | Required | e.g. `"0.9"` | Version of the SCDA schema this document conforms to. |
+| `oac_scd_spec_revision` | string | Required | e.g. `"0.9"` | Revision of this specification the document is written against. |
 | `definition_revision` | integer | Optional | >= 1 | Informational echo of the `definition_revision` from the Definition this Assignment was composed against, where the Definition declared one. Carries no normative weight and is not validated. See Section 6.4. |
 | `description` | string | Optional | Free text | Human-readable summary. Shall not affect OAC behavior. |
 
@@ -885,7 +893,7 @@ Upon `DfClose`, the OAC shall validate the Assignment in the following order and
 #### 11.3.1 Validation Checks
 
 1. **Well-formedness.** The payload parses as JSON per ECMA-404, the root key is `"oac_scda"`, and both required sections are present.
-2. **Schema version.** `metadata.schema_version` is a version the OAC supports.
+2. **Specification revision.** `metadata.oac_scd_spec_revision` is a revision of this specification the OAC supports.
 3. **Key validity.** Every key in `assignments` matches a declared field identifier.
 4. **No duplicate keys.**
 5. **Type conformance.** Every value matches its descriptor's declared type, with no coercion.
@@ -1261,10 +1269,11 @@ Two details of this fragment are what the binding rules of Section 11.2 rely on:
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/management/scd/OAC-SCDD-v0.9.schema.json",
   "oac_scdd": {
     "metadata": {
-      "schema_version": "0.9",
-      "oac_spec_revision": "0.9",
+      "oac_scd_spec_revision": "0.9",
+      "oac_base_spec_revision": "0.9",
       "definition_revision": 1,
       "description": "Example SCD Definition for a PCIe Gen6 x16 OAC."
     },
@@ -1364,9 +1373,10 @@ Two details of this fragment are what the binding rules of Section 11.2 rely on:
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/management/scd/OAC-SCDA-v0.9.schema.json",
   "oac_scda": {
     "metadata": {
-      "schema_version": "0.9",
+      "oac_scd_spec_revision": "0.9",
       "definition_revision": 1,
       "description": "Sets slot, budget, and subdivision. Omits the remaining two fields because their declared defaults are correct for this platform."
     },

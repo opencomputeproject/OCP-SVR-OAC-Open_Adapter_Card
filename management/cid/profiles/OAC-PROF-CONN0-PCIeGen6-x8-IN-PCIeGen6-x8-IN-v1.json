@@ -1,12 +1,14 @@
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-ConnectorProfile-v0.9.schema.json",
   "oac_connector_profile": {
     "profile_id": "OAC-PROF-CONN0-PCIeGen6-x8-IN-PCIeGen6-x8-IN-v1",
-    "schema_version": "0.9",
+    "oac_cid_spec_revision": "0.9",
     "profile_version": "1.0",
     "applicable_conns": ["CONN0"],
     "description": "CONN0 PCIe Gen6 x16 pin mapping",
     "high_speed_lanes": [
       {
+        "name": "pcie_port0",
         "protocol": "PCIe Gen6",
         "link_direction": "INBOUND",
         "total_lanes": 8,
@@ -110,6 +112,7 @@
         ]
       },
       {
+        "name": "pcie_port1",
         "protocol": "PCIe Gen6",
         "link_direction": "INBOUND",
         "total_lanes": 8,
@@ -294,7 +297,7 @@
         "signal_name": "PERST1#",
         "pin": "A5",
         "direction": "INPUT",
-        "active_level": "",
+        "active_level": "ACTIVE_LOW",
         "voltage_level_v": 3.3,
         "driver_type": "OPEN_DRAIN",
         "default_state": "LOW",
@@ -306,7 +309,7 @@
         "signal_name": "WAKE1#",
         "pin": "A3",
         "direction": "OUTPUT",
-        "active_level": "ACTIVE_HIGH",
+        "active_level": "ACTIVE_LOW",
         "voltage_level_v": 3.3,
         "driver_type": "OPEN_DRAIN",
         "default_state": "HIGH",

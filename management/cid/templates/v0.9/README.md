@@ -1,6 +1,6 @@
 # CID Template — v0.9
 
-**Schema Version:** 0.9
+**JSON Schema:** Draft 2020-12 — [`../../OAC-CID-v0.9.schema.json`](../../OAC-CID-v0.9.schema.json)
 **Specification Reference:** [OAC-CID-Specification-v0.9.md](../../specification/OAC-CID-Specification-v0.9.md)
 
 Blank annotated OAC Connector Interface Definition template, for authoring a CID conforming to
@@ -17,9 +17,11 @@ level. Deleting them before publishing is optional but reduces the transferred p
 ## Usage
 
 1. Copy `OAC-CID-TEMPLATE.json`.
-2. Replace every `"<placeholder>"` value with a real value for your OAC. `schema_version` is already
-   set to `"0.9"`; set `oac_spec_revision` to the Base Specification revision the card was designed
-   against. Both are **required**.
+2. Replace the sample values with real values for your OAC. The template ships valid — every value
+   in it is a working sample rather than a bracketed token, so it validates against
+   `OAC-CID-v0.9.schema.json` as delivered. `oac_cid_spec_revision` is already set to `"0.9"` and
+   should be left alone; set `oac_base_spec_revision` to the Base Specification revision the card
+   was designed against. Both are **required**, as is the root `$schema`.
 3. For each connector, keep **either** the `connector_profile` reference **or** the explicit
    `high_speed_lanes` / `clocking` / `discrete_signals` block — never both on the same connector.
    Different connectors in one CID may use different approaches.

@@ -1,7 +1,8 @@
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/scd-v0.9/management/scd/OAC-SCDA-v0.9.schema.json",
   "oac_scda": {
     "metadata": {
-      "schema_version": "0.9",
+      "oac_scd_spec_revision": "0.9",
       "definition_revision": 1,
       "description": "Triple A SCD Assignment: slot 0, full 2500 W budget. Both declared fields are set, so this Assignment is not sparse -- with only two fields there is nothing to omit. definition_revision is echoed as provenance; the OAC does not check it."
     },

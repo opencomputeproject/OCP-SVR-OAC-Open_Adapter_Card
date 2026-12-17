@@ -1,8 +1,9 @@
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json",
   "oac_cid": {
     "metadata": {
-      "schema_version": "0.9",
-      "oac_spec_revision": "0.9",
+      "oac_cid_spec_revision": "0.9",
+      "oac_base_spec_revision": "0.9",
       "description": "Example CID: Double Wide Offset, +50V Input Voltage, 2500W OPL-MAX, 625W OPL-EMG, OAC-PROF-CONN0-PCIeGen6-x16-IN-v1"
     },
     "power": {

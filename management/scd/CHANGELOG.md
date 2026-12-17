@@ -8,6 +8,116 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-16 — Workstream review revision 10: document identity — a root `$schema`, two published JSON Schemas, and the revision fields renamed
+
+In-place revision of the v0.9 document; the version identifier is unchanged. **Breaking for an
+implementation.** Both SCD documents change shape at the root and both revision fields change name,
+so a document conformant to revision 9 is not conformant to this one, and an OAC reading
+`metadata.schema_version` off an Assignment finds nothing. `oac_scd_spec_revision` still reads
+`0.9` — this revision renames the field, it does not move the specification version.
+
+No negotiation behaviour changes. The composition rules of Annex B, the eleven validation checks of
+Section 11.3, the acceptance-state model, the `applies_when` gating rule, the sentinel-default
+mechanism, and the 64 KB size limit on each document are all exactly as they were. The CID and the
+OAC Metadata file take the matching renames in the same revision, so all three documents now spell
+the Base Specification field identically.
+
+### Added — `OAC-SCDD-v0.9.schema.json` and `OAC-SCDA-v0.9.schema.json`
+
+Two JSON Schema Draft 2020-12 documents now sit at the root of this tree, one per document type.
+Neither SCD document had a machine-readable schema before; structure was stated only in the
+specification and enforced only by `tools/validate-scd.py`, which a vendor has to run deliberately.
+An editor could not tell an author that a field descriptor was missing its `default`.
+
+The schemas express what JSON Schema can express: the closed `metadata` key sets of Tables 7.2-1 and
+9.2-1, the three-type closed set on `type`, the `response` enumeration, the `ocp.` and
+`pen.<IANA PEN>.` identifier grammars through `propertyNames`, and `dependentRequired` so that a
+descriptor declaring `values` is an enumeration and one declaring `min` or `max` is an integer. They
+do **not** express the cross-document rules — that an Assignment key names a field the Definition
+declares, that a value falls inside that field's declared bounds, that the power triple is
+self-consistent, or that a gated field's governing field is itself ungated. Those remain the
+validator's work, and the schemas are a first filter in front of it rather than a replacement for it.
+
+### Added — a `$schema` member at the document root, required
+
+Each document is now an object with exactly two members:
+
+```json
+{ "$schema": "...refs/tags/scd-v0.9/management/scd/OAC-SCDD-v0.9.schema.json", "oac_scdd": { "...": "..." } }
+{ "$schema": "...refs/tags/scd-v0.9/management/scd/OAC-SCDA-v0.9.schema.json", "oac_scda": { "...": "..." } }
+```
+
+The URI is **pinned to a release tag, never to `main`**, so a document keeps validating against the
+schema it was authored against. Nothing fetches it at runtime; it is a pointer for editors, for CI,
+and for a reader opening the file cold.
+
+Section 9.1 states explicitly that **an OAC evaluating an Assignment shall ignore `$schema`**. The
+member tells the OAC nothing it is entitled to act on — an Assignment is accepted or rejected on the
+Section 11.3 checks, and a controller could name any schema it liked. `oac_scd_spec_revision`
+remains the field the Section 11.3.1 revision check reads, and that check is unchanged: an exact
+major-and-minor match, with no tolerance for a differing minor component.
+
+### Changed — the two metadata revision fields are renamed
+
+| Was | Is | Where |
+|---|---|---|
+| `metadata.schema_version` | `metadata.oac_scd_spec_revision` | Definition and Assignment |
+| `metadata.oac_spec_revision` | `metadata.oac_base_spec_revision` | Definition only |
+
+`schema_version` did not name a schema version — there was no schema — and now that a real `$schema`
+member exists the word would name the wrong thing. The field has always carried the revision of
+*this* specification the document conforms to, and now says so. `oac_spec_revision` becomes
+`oac_base_spec_revision` because it is the OAC **Base** Specification revision, and in a document
+declaring two revisions the unqualified name was the ambiguous one.
+
+The Assignment continues to declare **no** Base Specification revision. It records a platform's
+configuration choices, not an OAC's design target, and has no such target of its own.
+
+### Changed — specification, examples, templates, and validator
+
+Sections 7.1 and 9.1 gain the two-member root rule and the `$schema` paragraphs; Tables 7.2-1 and
+9.2-1 carry the new names; Section 11.3.1 check 2 is retitled "Specification revision" and reads
+`metadata.oac_scd_spec_revision`; both appendix examples follow. All nine example files — the three
+matched CID + Definition + Assignment triples — and both authoring templates carry the new root
+member and the new names. In `tools/validate-scd.py` the constant `SCHEMA_VERSIONS` is renamed
+`SPEC_REVISIONS`, following the field it reads, and a new check reports a missing root `$schema` and
+one pinned to mutable `main` rather than to a tag. `tools/test-validate-scd.py` grows from 62 cases
+to 68: the six new cases cover the absent `$schema`, the `main`-pinned `$schema`, and both halves of
+each rename biting — the old spelling must be reported *both* as a missing required member and as an
+unrecognized one, because a validator that reported only the first would let the old name through as
+a harmless extra.
+
+### Changed — both authoring templates ship valid, and are now a matched pair
+
+`templates/OAC-SCDD-TEMPLATE.json` and `templates/OAC-SCDA-TEMPLATE.json` previously carried
+bracketed tokens such as `"<placeholder>"` in every value position, which meant neither could
+validate — the tokens are not integers, not enumeration members, and not field identifiers. Every
+value is now a working sample of the right type and within range.
+
+The two templates are also now **composed against each other**: every key in the Assignment names a
+field the Definition declares, and every value falls inside that field's declared bounds. The
+vendor field is a worked `pen.32473.thermal_profile` enumeration rather than a stub, and the
+gating illustration is a real `pen.32473.acoustic_fan_ceiling_enabled` boolean gated on it — which
+also demonstrates the rule that makes gating worth having: the Assignment assigns the `balanced`
+profile and therefore deliberately does **not** assign the gated field, because doing so would state
+an intent the OAC will not act on.
+
+Note that a template is still not a conformant document until its `$comment` keys are deleted.
+`validate-scd.py` reports each one, correctly: Tables 7.2-1 and 9.2-1 close the metadata key sets,
+and an `assignments` key must name a declared field. The schemas permit `$comment` so the templates
+can annotate themselves; the specification does not. **This disagreement is recorded rather than
+resolved here** — closing it is a workstream decision about whether `$comment` becomes a sanctioned
+authoring convention in the CID and SCD as it already is in the OAC Metadata file.
+
+### Migration
+
+Add the `$schema` member at the root of each document. In a Definition, rename
+`metadata.schema_version` to `metadata.oac_scd_spec_revision` and `metadata.oac_spec_revision` to
+`metadata.oac_base_spec_revision`. In an Assignment, rename `metadata.schema_version` only. Nothing
+else moves, and no value changes.
+
+---
+
 ## [0.9] — 2026-12-16 — Examples renamed: the triples are now Triple A, B and C
 
 **No specification change and no document content change.** The SCD specification, the Definition and Assignment schemas, the composition rules of Annex B and the validator are all untouched. Nine example files were renamed and the one-line `description` in each was updated to match. No assigned value, no field identifier, and no structural element of any example changed.

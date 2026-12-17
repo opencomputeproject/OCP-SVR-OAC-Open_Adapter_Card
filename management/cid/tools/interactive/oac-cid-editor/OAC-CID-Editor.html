@@ -741,12 +741,12 @@
         <div class="form-card-title">Metadata</div>
         <div class="field-row">
           <div class="field">
-            <label>schema_version <span class="tip-icon" style="margin-left:4px">?<span class="tip-bubble">JSON schema version this CID conforms to (e.g. &quot;0.9&quot;). Must match the published CID specification version.</span></span> <span class="req">*</span></label>
-            <input type="text" id="f-schema-version" placeholder="0.9" oninput="updatePreview()" />
+            <label>oac_cid_spec_revision <span class="tip-icon" style="margin-left:4px">?<span class="tip-bubble">Revision of the OAC CID Specification this document is written against (e.g. &quot;0.9&quot;). Renamed in the 2026-12-16 revision, from schema_version; the JSON Schema this document is validated against is named separately by the root $schema key.</span></span> <span class="req">*</span></label>
+            <input type="text" id="f-cid-spec-rev" placeholder="0.9" oninput="updatePreview()" />
           </div>
           <div class="field">
-            <label>oac_spec_revision <span class="tip-icon" style="margin-left:4px">?<span class="tip-bubble">OCP OAC Base Specification revision this OAC targets (e.g. &quot;0.9&quot;). Used by the upstream management controller to verify compatibility.</span></span> <span class="req">*</span></label>
-            <input type="text" id="f-oac-spec" placeholder="0.9" oninput="updatePreview()" />
+            <label>oac_base_spec_revision <span class="tip-icon" style="margin-left:4px">?<span class="tip-bubble">OCP OAC Base Specification revision this OAC targets (e.g. &quot;0.9&quot;). Used by the upstream management controller to verify compatibility. Renamed in the 2026-12-16 revision, from oac_spec_revision.</span></span> <span class="req">*</span></label>
+            <input type="text" id="f-base-spec-rev" placeholder="0.9" oninput="updatePreview()" />
           </div>
         </div>
         <div class="field">
@@ -887,13 +887,13 @@
             <div class="hint">Select every position the profile is ratified for. All six of CONN1&ndash;CONN6 collapse to the <code>"CONN1-6"</code> shorthand on output; a single position emits that position alone, e.g. <code>"applicable_conns": ["CONN6"]</code>.</div>
           </div>
           <div class="field">
-            <label>schema_version <span class="tip-icon" style="margin-left:4px">?<span class="tip-bubble">CID schema version this profile conforms to. Must match the schema_version of any CID that references this profile.</span></span> <span class="req">*</span></label>
-            <input type="text" id="pf-schema-version" value="0.9" oninput="updatePreview()" />
+            <label>oac_cid_spec_revision <span class="tip-icon" style="margin-left:4px">?<span class="tip-bubble">Revision of the OAC CID Specification this profile is written against. Shall match the oac_cid_spec_revision of any CID that references this profile. Renamed in the 2026-12-16 revision, from schema_version.</span></span> <span class="req">*</span></label>
+            <input type="text" id="pf-cid-spec-rev" value="0.9" oninput="updatePreview()" />
           </div>
           <div class="field">
             <label>profile_version <span class="req">*</span></label>
             <input type="text" id="pf-profile-version" value="1.0" placeholder="e.g. 1.0" oninput="updatePreview()" />
-            <div class="hint">Revision of this profile definition. Increment when signal assignments change (distinct from schema_version).</div>
+            <div class="hint">Revision of this profile definition. Increment when signal assignments change (distinct from oac_cid_spec_revision, which tracks the specification rather than this document).</div>
           </div>
         </div>
         <div class="field">
@@ -1841,18 +1841,32 @@
       return div;
     }
 
+    // ── Schema identity ───────────────────────────────────────────────────────
+    // The $schema key every document this editor emits carries as its first
+    // member. It names the OAC JSON Schema the document is validated against,
+    // and is pinned to a release tag rather than to main so that a document
+    // keeps validating against the schema it was authored for. It is NOT the
+    // JSON Schema dialect URI -- that appears only inside the schema files
+    // themselves. Update both constants together with the schema files.
+    const CID_SCHEMA_URI =
+      'https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/' +
+      'refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json';
+    const PROFILE_SCHEMA_URI =
+      'https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/' +
+      'refs/tags/cid-v0.9/management/cid/OAC-ConnectorProfile-v0.9.schema.json';
+
     // ── JSON builder ──────────────────────────────────────────────────────────
     function buildSchema() {
-      const obj = { oac_cid: {} };
+      const obj = { $schema: CID_SCHEMA_URI, oac_cid: {} };
       const cid = obj.oac_cid;
 
       // metadata
-      const sv = v('f-schema-version');
-      const osp = v('f-oac-spec');
+      const sv = v('f-cid-spec-rev');
+      const osp = v('f-base-spec-rev');
       const desc = v('f-desc');
       cid.metadata = {};
-      if (sv) cid.metadata.schema_version = sv;
-      if (osp) cid.metadata.oac_spec_revision = osp;
+      if (sv) cid.metadata.oac_cid_spec_revision = sv;
+      if (osp) cid.metadata.oac_base_spec_revision = osp;
       if (desc) cid.metadata.description = desc;
       const pen = vn('f-iana-pen');
       if (pen) cid.metadata.iana_pen = Math.round(pen);
@@ -1995,11 +2009,27 @@
 
       if (!obj) { E('No JSON to validate.'); return { errors, warnings }; }
 
+      // The root $schema key, required in every instance as of the 2026-12-16 revision.
+      // Checked here rather than left to a JSON Schema validator because a
+      // document missing it still validates against nothing at all -- an
+      // absent $schema is exactly the failure that goes unnoticed.
+      const wantSchema = mode === 'profile' ? PROFILE_SCHEMA_URI : CID_SCHEMA_URI;
+      if (obj.$schema === undefined) {
+        E('root $schema is required; it shall be "' + wantSchema + '"');
+      } else if (obj.$schema !== wantSchema) {
+        W('root $schema is "' + obj.$schema + '"; this editor emits "' + wantSchema +
+          '". Re-save to retarget the document, or keep the file with the tooling that authored it.');
+      }
+
       if (mode === 'profile') {
         const p = obj.oac_connector_profile;
         if (!p) { E('Missing root key: oac_connector_profile'); return { errors, warnings }; }
         if (!p.profile_id) E('profile_id is required');
-        if (!p.schema_version) E('schema_version is required');
+        if (p.oac_cid_spec_revision === undefined) {
+          if (p.schema_version !== undefined)
+            W('schema_version is superseded by oac_cid_spec_revision; re-save to update this profile');
+          else E('oac_cid_spec_revision is required');
+        }
         const AC_OK = ['CONN0','CONN1','CONN2','CONN3','CONN4','CONN5','CONN6','CONN1-6','CABLE'];
         const AC_SIG = ['CONN1','CONN2','CONN3','CONN4','CONN5','CONN6'];
         const ac = p.applicable_conns;
@@ -2036,8 +2066,16 @@
 
       // Metadata
       const meta = cid.metadata || {};
-      if (!meta.schema_version) E('metadata.schema_version is required');
-      if (!meta.oac_spec_revision) E('metadata.oac_spec_revision is required');
+      if (meta.oac_cid_spec_revision === undefined) {
+        if (meta.schema_version !== undefined)
+          W('metadata.schema_version is superseded by metadata.oac_cid_spec_revision; re-save to update this CID');
+        else E('metadata.oac_cid_spec_revision is required');
+      }
+      if (meta.oac_base_spec_revision === undefined) {
+        if (meta.oac_spec_revision !== undefined)
+          W('metadata.oac_spec_revision is superseded by metadata.oac_base_spec_revision; re-save to update this CID');
+        else E('metadata.oac_base_spec_revision is required');
+      }
       if (meta.platform_token && !meta.iana_pen) W('platform_token declared without iana_pen');
 
       // Power
@@ -2702,10 +2740,11 @@
     function buildProfileJSON() {
       const s = connState['PROFILE'];
       const prof = {
+        $schema: PROFILE_SCHEMA_URI,
         oac_connector_profile: {
-          profile_id:          v('pf-profile-id')           || '',
-          schema_version:      v('pf-schema-version')       || '0.9',
-          profile_version:     v('pf-profile-version')     || '1.0',
+          profile_id:            v('pf-profile-id')       || '',
+          oac_cid_spec_revision: v('pf-cid-spec-rev')     || '0.9',
+          profile_version:       v('pf-profile-version')  || '1.0',
           applicable_conns: acTokens(),
         }
       };
@@ -2754,7 +2793,9 @@
     function populateProfileFromObj(obj) {
       const p = obj.oac_connector_profile;
       setVal('pf-profile-id',         p.profile_id          || '');
-      setVal('pf-schema-version',     p.schema_version      || '0.9');
+      // schema_version is the pre-2026-12-16 spelling, read so that older
+      // profiles still load; re-saving writes the current name.
+      setVal('pf-cid-spec-rev',       p.oac_cid_spec_revision || p.schema_version || '0.9');
       setVal('pf-profile-version',     p.profile_version     || '1.0');
       if (Array.isArray(p.applicable_conns) && p.applicable_conns.length)
         acSetFromTokens(p.applicable_conns);
@@ -2831,8 +2872,11 @@
 
       // metadata
       const meta = cid.metadata || {};
-      setVal('f-schema-version', meta.schema_version||'');
-      setVal('f-oac-spec', meta.oac_spec_revision||'');
+      // schema_version and oac_spec_revision are the pre-2026-12-16
+      // spellings, read so that older CIDs still load; re-saving writes the
+      // current names.
+      setVal('f-cid-spec-rev', meta.oac_cid_spec_revision || meta.schema_version || '');
+      setVal('f-base-spec-rev', meta.oac_base_spec_revision || meta.oac_spec_revision || '');
       setVal('f-desc', meta.description||'');
 
       // power
@@ -2934,7 +2978,7 @@
       const json = appMode === 'profile' ? buildProfileJSON() : buildJsonString();
       const fname = appMode === 'profile'
         ? `${v('pf-profile-id') || 'OAC-PROF'}-${Date.now()}.json`
-        : `OAC-CID-${v('f-schema-version') || '0.9'}-${Date.now()}.json`;
+        : `OAC-CID-${v('f-cid-spec-rev') || '0.9'}-${Date.now()}.json`;
       _downloadJSON(json, fname);
     }
 
@@ -2959,7 +3003,7 @@
       const minified = JSON.stringify(stripComments(obj)); // no indent = minified
       const base = appMode === 'profile'
         ? `${v('pf-profile-id') || 'OAC-PROF'}`
-        : `OAC-CID-${v('f-schema-version') || '0.9'}`;
+        : `OAC-CID-${v('f-cid-spec-rev') || '0.9'}`;
       _downloadJSON(minified, `${base}-minified-${Date.now()}.json`);
       showToast(`Saved minified JSON (${minified.length} bytes)`);
     }
@@ -2968,14 +3012,18 @@
       if (!confirm('Clear all fields?')) return;
       suppressPreview = true;
       if (appMode === 'profile') {
-        ['pf-profile-id','pf-schema-version','pf-profile-version','pf-desc'].forEach(id => setVal(id, id==='pf-schema-version'||id==='pf-profile-version'?'1.0':''));
+        // The two version fields clear to their defaults rather than to empty:
+        // the CID specification revision is 0.9 and a fresh profile definition
+        // is 1.0. They are not the same number and shall not be reset together.
+        ['pf-profile-id','pf-cid-spec-rev','pf-profile-version','pf-desc'].forEach(id =>
+          setVal(id, id==='pf-cid-spec-rev' ? '0.9' : id==='pf-profile-version' ? '1.0' : ''));
         connState['PROFILE'] = freshProfileState();
         suppressPreview = false;
         renderProfilePanel();
         updatePreview();
         return;
       }
-      ['f-schema-version','f-oac-spec','f-desc','f-voltage','f-conn-type',
+      ['f-cid-spec-rev','f-base-spec-rev','f-desc','f-voltage','f-conn-type',
        'f-opl-max','f-opl-emg','f-opl-eff','f-opl-red','f-opl-set-min','f-pct','f-iana-pen'].forEach(id => setVal(id,''));
       excEnabled = false; excState = []; setVal('f-exc-enable', false); renderExc();
       CONN_IDS.forEach(id => {
@@ -3107,11 +3155,12 @@
     // ── Help modal ──────────────────────────────────────────────────────────
     const HELP_REF_DATA = [
       // Metadata
-      {f:'schema_version',    s:'Metadata',  t:'string',  r:true,  d:'JSON schema version this CID conforms to (e.g. "0.9").'},
-      {f:'oac_spec_revision', s:'Metadata',  t:'string',  r:true,  d:'OCP OAC Base Specification revision this OAC targets (e.g. "0.9").'},
+      {f:'$schema',           s:'Root',      t:'string',  r:true,  d:'URI of the OAC CID JSON Schema this document is validated against. Sits at the document root alongside oac_cid, not inside metadata. Required as of the 2026-12-16 revision.'},
+      {f:'oac_cid_spec_revision',  s:'Metadata', t:'string', r:true, d:'Revision of the OAC CID Specification this document is written against (e.g. "0.9"). Renamed in the 2026-12-16 revision, from schema_version.'},
+      {f:'oac_base_spec_revision', s:'Metadata', t:'string', r:true, d:'OCP OAC Base Specification revision this OAC targets (e.g. "0.9"). Renamed in the 2026-12-16 revision, from oac_spec_revision.'},
       {f:'description',       s:'Metadata',  t:'string',  r:false, d:'Human-readable OAC description for display and logging purposes.'},
       {f:'iana_pen',          s:'Metadata',  t:'integer', r:false, d:'IANA Private Enterprise Number of the OAC vendor. Required for closed-deployment platform compatibility tokens.'},
-      {f:'platform_compat_token', s:'Metadata', t:'string', r:false, d:'Vendor-defined opaque string used in closed deployments to restrict OAC operation to specific platforms.'},
+      {f:'platform_token',    s:'Metadata',  t:'string',  r:false, d:'Vendor-defined opaque string used in closed deployments to restrict OAC operation to specific platforms. Requires iana_pen.'},
       // Power
       {f:'input_voltage',     s:'Power',     t:'string',  r:true,  d:'Primary power rail voltage delivered by the baseboard. Allowed: "+12V" or "+50V".'},
       {f:'connector_type',    s:'Power',     t:'string',  r:true,  d:'Power connector variant per OAC Base Spec §9.3. "100A" (BK100, 80 A derated) or "125A" (BK125, 100 A derated, double-wide only).'},
@@ -3250,7 +3299,7 @@
         <div class="help-panel" id="hp-about">
           <div class="help-about-row"><span>Tool</span><span class="help-about-val">OAC CID Editor</span></div>
           <div class="help-about-row"><span>Last Modified</span><span class="help-about-val" id="help-last-modified">—</span></div>
-          <div class="help-about-row"><span>CID Schema Version</span><span class="help-about-val">0.9</span></div>
+          <div class="help-about-row"><span>CID Specification Revision</span><span class="help-about-val">0.9</span></div>
           <div class="help-about-row"><span>OCP OAC Base Spec Revision</span><span class="help-about-val">0.9</span></div>
           <div class="help-about-row"><span>Repository</span><span class="help-about-val"><a href="https://github.com/ocp-oac/cid" target="_blank" style="color:var(--ocp-accent)">github.com/ocp-oac/cid</a></span></div>
           <div class="help-about-row"><span>Normative references</span><span class="help-about-val">DMTF DSP0220, DSP0257, DSP0242</span></div>

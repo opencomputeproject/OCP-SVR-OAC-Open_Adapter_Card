@@ -1,27 +1,29 @@
 {
+  "$comment": "OAC Connector Interface Definition template, CID Specification revision 0.9. Every value below is a working placeholder rather than a bracketed token, so this file validates against OAC-CID-v0.9.schema.json exactly as it ships. Replace the values with this OAC's own; the $comment keys record what each field means and may be deleted. A production CID is minified and carries no comments at all. CONN0 below shows explicit signal definition, CONN1 shows the connector-profile alternative, and CONN2 shows an unpopulated stub -- a real CID uses whichever pattern fits each position.",
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json",
   "oac_cid": {
     "metadata": {
-      "$comment": "schema_version tracks the CID JSON schema revision. oac_spec_revision tracks the OAC Base Specification revision this OAC was designed against.",
-      "schema_version": "0.9",
-      "oac_spec_revision": "<spec_revision>",
-      "description": "<Human-readable description of this OAC CID instance>",
-      "$comment_pct": "platform_token: optional. Vendor-defined interoperability validation token for co-designed/co-validated closed platform deployments. Requires iana_pen to also be present \u2014 platform_token shall not appear without iana_pen. See spec Section 7.2.1.",
-      "platform_token": "<vendor-defined-tag | omit if not used>",
-      "$comment_pen": "iana_pen: optional integer. IANA Private Enterprise Number of the organization responsible for this CID. Required when platform_token is used. May be declared independently of platform_token. See spec Section 7.2.2.",
-      "iana_pen": 0
+      "$comment": "oac_cid_spec_revision names the revision of the OAC CID Specification this document conforms to. oac_base_spec_revision names the OAC Base Specification revision this OAC was designed against. The two are independent and may legitimately differ. Both were renamed in the 2026-12-16 revision, from schema_version and oac_spec_revision respectively.",
+      "oac_cid_spec_revision": "0.9",
+      "oac_base_spec_revision": "0.9",
+      "description": "REPLACE: human-readable description of this OAC. Free text, not relied upon by automated systems.",
+      "$comment_pen": "iana_pen: optional integer. IANA Private Enterprise Number of the organization responsible for this CID. Required when platform_token is used, and may be declared on its own. 32473 below is the IANA-reserved example enterprise number -- replace it with your own or delete the key. See spec Section 7.2.2.",
+      "iana_pen": 32473,
+      "$comment_pct": "platform_token: optional. Vendor-defined interoperability validation token for co-designed or co-validated closed platform deployments. Shall not appear without iana_pen. Delete this key if unused. See spec Section 7.2.1.",
+      "platform_token": "REPLACE-OR-DELETE"
     },
     "power": {
       "primary": {
-        "$comment": "input_voltage: nominal primary rail. Allowed values: '+12V', '+50V'. connector_type: primary power connector variant per OCP OAC Base Spec v0.9 Section 9.3 -- '100A' (BK100, 80A derated, all form factors) or '125A' (BK125, 100A derated, double-wide only). OPL fields define Operational Power Levels per OCP OAC Base Spec v0.9 Section 10.1.2. opl_max_w and opl_emg_w are required. opl_eff_w, opl_red_w, and opl_set_min_w are optional. opl_set_min_w declares the floor of the configurable OPL-SET range; the ceiling is always opl_max_w and is not declared separately. Ordering constraint: opl_max_w >= opl_eff_w >= opl_red_w >= opl_emg_w.",
-        "input_voltage": "<+12V|+50V>",
-        "connector_type": "<100A|125A>",
-        "opl_max_w": 0.0,
-        "opl_emg_w": 0.0,
-        "opl_eff_w": 0.0,
-        "opl_red_w": 0.0,
-        "opl_set_min_w": 0.0
+        "$comment": "input_voltage: nominal primary rail, '+12V' or '+50V'. Mechanical keying follows from it and is never declared separately. connector_type: primary power connector variant per OAC Base Specification v0.9 Section 9.3 -- '100A' (BK100, 80 A derated, all form factors) or '125A' (BK125, 100 A derated, double-wide and double-wide offset only). The OPL fields define Operational Power Levels per Base Specification Section 10.1.2. opl_max_w and opl_emg_w are required; opl_eff_w, opl_red_w and opl_set_min_w are optional and may be deleted. opl_set_min_w declares the floor of the configurable OPL-SET range -- the ceiling is always opl_max_w and is not declared separately, so the presence of the floor is what declares OPL-SET support. Ordering constraint, checked by the validator and not by the schema: opl_max_w >= opl_eff_w >= opl_red_w >= opl_emg_w.",
+        "input_voltage": "+50V",
+        "connector_type": "100A",
+        "opl_max_w": 2500.0,
+        "opl_eff_w": 2000.0,
+        "opl_red_w": 1000.0,
+        "opl_emg_w": 625.0,
+        "opl_set_min_w": 800.0
       },
-      "$comment_excursion": "excursion: optional array, 2 to 8 entries, interval_us strictly ascending. Each entry declares the maximum ratio of average power over an interval of that length to opl_max_w. ratio_max is normalized to opl_max_w only -- it does not rescale at OPL-EFF, and the effective ratio is 1 at OPL-RED, OPL-EMG, and OPL-SET. Each ratio_max must be >= 1.0 and must not exceed the OCP OAC Base Spec v0.9 Section 10.1.4 envelope at that interval. That envelope is piecewise: R = 3 for T <= 100, R = 4 - 0.2171 * ln(T) for 100 < T < 1000000, R = 1 for T >= 1000000, and ratios must be monotonically non-increasing as interval_us rises. The intervals below are the recommended grid of spec Table 7.3.2-2; the ratios below are placeholders at the Section 10.1.4 ceiling and should be replaced with this OAC's characterized values. Delete the whole excursion array if this OAC is not characterized -- absence means uncharacterized, and the controller will budget at the Section 10.1.4 ceiling. See spec Section 7.3.2.",
+      "$comment_excursion": "excursion: optional array of 2 to 8 entries with interval_us strictly ascending. Each entry declares the maximum ratio of average power over an interval of that length to opl_max_w. ratio_max is normalized to opl_max_w only -- it does not rescale at OPL-EFF, and the effective ratio is 1 at OPL-RED, OPL-EMG and OPL-SET. Each ratio_max shall be at least 1.0 and shall not exceed the Base Specification Section 10.1.4 envelope at that interval. That envelope is piecewise: R = 3 for T <= 100, R = 4 - 0.2171 * ln(T) for 100 < T < 1000000, and R = 1 for T >= 1000000. The intervals below are the recommended grid of spec Table 7.3.2-2 and the ratios sit at the Section 10.1.4 ceiling; replace them with this OAC's characterized values. Delete the whole excursion array if this OAC is not characterized -- absence means uncharacterized, and the upstream management controller then budgets at the Section 10.1.4 ceiling rather than treating the omission as an error.",
       "excursion": [
         { "interval_us": 10, "ratio_max": 3.00 },
         { "interval_us": 100, "ratio_max": 3.00 },
@@ -33,63 +35,72 @@
     },
     "connectors": [
       {
-        "$comment": "Populated connector template. 'id' must be unique and one of: CONN0-CONN6, CABLE. CONN0 must always appear first with populated=true. connector_profile is optional. Use an OCP-ratified profile identifier (prefix 'OAC-PROF-'). When connector_profile is set, high_speed_lanes, clocking, and discrete_signals must be omitted from this connector object -- they are defined entirely by the profile. Omit connector_profile entirely to define signals explicitly. mpesti_capable is required on CONN0 and must be omitted on CONN1-CONN6 and CABLE: it declares whether CONN0 Pin A1 is additionally overloaded with M-PESTI. Presence detection itself (the GND tie on Pin A1) is fixed by the OAC Base Specification and is never declared in the CID.",
-        "id": "<CONNx>",
+        "$comment": "CONN0, explicit signal definition. Every OAC declares CONN0 and it is always populated. id shall be unique across this array and drawn from CONN0 through CONN6 or CABLE. impedance_ohm is required on any populated connector: 85 is the black variant used for PCIe-class and USB-class standards, 92 the white variant used for Ethernet-class standards. mpesti_capable is required here and prohibited on every other position; it declares only whether CONN0 Pin A1 is overloaded with M-PESTI. Presence detect itself -- the GND tie on Pin A1 -- is fixed by the Base Specification and is never declared in a CID.",
+        "id": "CONN0",
         "populated": true,
-        "impedance_ohm": 0,
+        "impedance_ohm": 85,
         "mpesti_capable": false,
-        "connector_profile": "<OAC-PROF-...-v1 | omit if defining signals explicitly>",
         "high_speed_lanes": {
+          "$comment": "A connector may declare a single protocol group as an object, as here, or several as an array of up to 8. name is a snake_case identifier unique within this connector; SCD cid_binding.cid_group_name and the ocp.link_subdivision.<connector>.<group> field identifier both resolve against it, so it is not optional and not cosmetic. total_lanes is counted one-directionally. minimum_lanes is an optional vendor floor below which the controller should decline to energize the OAC; omit it to declare no floor, which is not a warning condition. Required lanes are derived -- lanes 0 through minimum_lanes-1 form a contiguous required block -- so lane objects carry no required field. The four lanes below are a worked fragment; enumerate every lane this group carries, all RX entries in ascending lane_index order first and then all TX, per Section 7.6.",
+          "name": "pcie_primary",
+          "protocol": "PCIe Gen6",
+          "link_direction": "INBOUND",
+          "total_lanes": 4,
+          "minimum_lanes": 2,
           "lanes": [
-            {
-              "$comment": "One object per physical lane-direction pair. List all RX entries (ascending lane_index) first, then all TX entries.",
-              "lane_index": 0,
-              "direction": "<RX|TX>",
-              "pin_positive": "<pin_id>",
-              "pin_negative": "<pin_id>"
-            }
-          ],
-          "link_direction": "<INBOUND|OUTBOUND>"
+            { "lane_index": 0, "direction": "RX", "pin_positive": "L8", "pin_negative": "K8" },
+            { "lane_index": 1, "direction": "RX", "pin_positive": "I8", "pin_negative": "H8" },
+            { "lane_index": 2, "direction": "RX", "pin_positive": "M7", "pin_negative": "L7" },
+            { "lane_index": 3, "direction": "RX", "pin_positive": "J7", "pin_negative": "I7" },
+            { "lane_index": 0, "direction": "TX", "pin_positive": "F8", "pin_negative": "E8" },
+            { "lane_index": 1, "direction": "TX", "pin_positive": "C8", "pin_negative": "B8" },
+            { "lane_index": 2, "direction": "TX", "pin_positive": "G7", "pin_negative": "F7" },
+            { "lane_index": 3, "direction": "TX", "pin_positive": "D7", "pin_negative": "C7" }
+          ]
         },
         "clocking": [
           {
-            "$comment": "One entry per reference clock signal. Use pin_positive and pin_negative for REFCLK_DIFF; use pin for REFCLK_SINGLE. ssc_supported is required.",
-            "clock_id": "<CLOCKx>",
-            "clock_type": "<REFCLK_DIFF|REFCLK_SINGLE>",
+            "$comment": "One entry per reference clock, to a maximum of 16 per connector. A REFCLK_DIFF carries pin_positive and pin_negative and no pin; a REFCLK_SINGLE carries pin and neither of the pair. frequency_mhz is 100.0 for PCIe and UALink and 156.25 for Ethernet. associated_lanes may be omitted or left empty where the clock is not tied to particular lanes. Delete the whole clocking array if this connector carries no reference clock.",
+            "clock_id": "REFCLK",
+            "clock_type": "REFCLK_DIFF",
             "frequency_mhz": 100.0,
-            "pin_positive": "<pin_id>",
-            "pin_negative": "<pin_id>",
-            "direction": "<INPUT|OUTPUT>",
+            "pin_positive": "M9",
+            "pin_negative": "L9",
+            "direction": "INPUT",
             "associated_lanes": [],
             "required": true,
             "ssc_supported": true,
-            "description": "<optional description>"
+            "description": "REPLACE-OR-DELETE: optional free text."
           }
         ],
         "discrete_signals": [
           {
-            "$comment": "One entry per discrete sideband signal. Vendor-defined signals must use the VENDOR_ prefix. Active-low signals must end with #. pullup_required and pulldown_required are mutually exclusive.",
-            "signal_name": "<VENDOR_SIGNAL_NAME#>",
-            "pin": "<pin_id>",
-            "direction": "<INPUT|OUTPUT>",
-            "active_level": "<ACTIVE_LOW|ACTIVE_HIGH>",
+            "$comment": "One entry per discrete sideband signal. Signals defined in the Base Specification use the name given there; vendor-defined signals take the VENDOR_ prefix. An active-low signal's name ends with #. pullup_required and pulldown_required are mutually exclusive, and whichever is true requires its matching voltage field. Delete the whole discrete_signals array if this connector carries none.",
+            "signal_name": "CLKREQ#",
+            "pin": "N8",
+            "direction": "OUTPUT",
+            "active_level": "ACTIVE_LOW",
             "voltage_level_v": 3.3,
-            "driver_type": "<PUSH_PULL|OPEN_DRAIN>",
-            "default_state": "<HIGH|LOW|HIZ>",
-            "pullup_required": false,
+            "driver_type": "OPEN_DRAIN",
+            "default_state": "HIGH",
+            "pullup_required": true,
             "pullup_voltage_v": 3.3,
             "pullup_kohm": 10.0,
-            "pulldown_required": false,
-            "pulldown_voltage_v": 0.0,
-            "pulldown_kohm": 10.0,
             "required": false,
-            "description": "<optional description>"
+            "description": "REPLACE-OR-DELETE: optional free text."
           }
         ]
       },
       {
-        "$comment": "Unpopulated connector stub. Use this pattern for any connector position that is physically absent on this OAC variant. Only 'id' and 'populated' are needed.",
-        "id": "<CONNx>",
+        "$comment": "CONN1, connector-profile alternative. connector_profile names an OCP-ratified profile that supplies this position's signal definition in its entirety, so high_speed_lanes, clocking and discrete_signals shall all be omitted here -- declaring a profile alongside any of them is non-conformant. Upstream management controllers carry built-in knowledge of the profiles ratified at or before the declared oac_cid_spec_revision and do not fetch them at runtime. Note that this position still declares its own id, populated and impedance_ohm: those describe the connector on this OAC, not the reusable pinout.",
+        "id": "CONN1",
+        "populated": true,
+        "impedance_ohm": 92,
+        "connector_profile": "OAC-PROF-CONN-Eth200G-x16-OUT-v1"
+      },
+      {
+        "$comment": "CONN2, unpopulated stub. Use this pattern for any connector position physically absent on this OAC variant. Only id and populated are needed, and an unpopulated element conveys no signaling or power information. Repeat for CONN3 through CONN6 and CABLE as applicable, or omit absent positions entirely.",
+        "id": "CONN2",
         "populated": false
       }
     ]

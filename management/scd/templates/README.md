@@ -37,26 +37,40 @@ Both templates carry `$comment` keys for authoring guidance. **Every `$comment` 
 7. Reconcile the power fields before you transfer. `ocp.initial_power_max_w` shall not exceed `ocp.max_power_w`, and `ocp.initial_power_min_w` shall not exceed `ocp.initial_power_max_w`. The OAC rejects a contradictory pair rather than reducing one of the values to fit; a field you omit is compared at the default it falls back to.
 8. Delete every `$comment`, validate, minify, and transfer with `DfOpen` / `DfWrite` / `DfClose` while the OAC is in O3, before `OAC_PWR_EN` is asserted.
 
+**A template is not a conformant document until step 8 is done.** Both files validate against their
+JSON Schemas exactly as they ship — every value in them is a working sample rather than a bracketed
+token, and the two are composed against each other, so every key in the Assignment names a field the
+Definition declares and every value falls inside that field's declared bounds. But
+[`../tools/validate-scd.py`](../tools/validate-scd.py) reports each `$comment` key, and it is right
+to: Specification Tables 7.2-1 and 9.2-1 close the `metadata` key sets, and an `assignments` key
+must name a declared field. The schemas permit `$comment` so that the templates can annotate
+themselves; the specification does not sanction it the way the [OAC Metadata
+specification](../../metadata/) does. Delete the comments and the validator is silent.
+
 ## Schema Structure
 
 ```json
-{ "oac_scdd": { "metadata": { ... }, "fields":      [ ... ] } }
+{ "$schema": "...OAC-SCDD-v0.9.schema.json", "oac_scdd": { "metadata": { ... }, "fields":      [ ... ] } }
 
-{ "oac_scda": { "metadata": { ... }, "assignments": { ... } } }
+{ "$schema": "...OAC-SCDA-v0.9.schema.json", "oac_scda": { "metadata": { ... }, "assignments": { ... } } }
 ```
+
+Each document carries exactly two root members. `$schema` is the tag-pinned URI of the schema the
+document validates against; it is advisory to editors and validators, and the OAC ignores it when
+it evaluates an Assignment.
 
 **Definition sections**
 
 | Section | Required | Description |
 |---------|----------|-------------|
-| `metadata` | Yes | `schema_version` and `oac_spec_revision` required; `definition_revision` and `description` optional. No other key is permitted |
+| `metadata` | Yes | `oac_scd_spec_revision` and `oac_base_spec_revision` required; `definition_revision` and `description` optional. No other key is permitted |
 | `fields` | Yes | Array of field descriptors, at least one element |
 
 **Assignment sections**
 
 | Section | Required | Description |
 |---------|----------|-------------|
-| `metadata` | Yes | `schema_version` required; `definition_revision` and `description` optional. No other key is permitted |
+| `metadata` | Yes | `oac_scd_spec_revision` required; `definition_revision` and `description` optional. No other key is permitted |
 | `assignments` | Yes | Object keyed by field identifier. May be empty |
 
 ## Field Descriptor Constraints

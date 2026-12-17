@@ -2,7 +2,7 @@
 
 **Document Status:** Draft
 **Specification Revision:** 0.9
-**Schema Version:** 0.9
+**JSON Schema:** Draft 2020-12 — [`OAC-CID-v0.9.schema.json`](OAC-CID-v0.9.schema.json)
 **Normative Reference:** OCP Open Adapter Card Base Specification v0.9
 
 ---
@@ -79,6 +79,8 @@ supply the OAC's `opl_emg_w` stops there and never reads the Definition at all.
 cid/
 ├── README.md                              ← This file
 ├── CHANGELOG.md                           ← Revision history
+├── OAC-CID-v0.9.schema.json               ← JSON Schema, Draft 2020-12
+├── OAC-ConnectorProfile-v0.9.schema.json  ← JSON Schema for a standalone profile
 ├── specification/
 │   └── OAC-CID-Specification-v0.9.md      ← Normative DMTF-style specification
 ├── templates/
@@ -99,6 +101,11 @@ artifact folders rather than inside one of them.
 
 Every directory carries its own `README.md`.
 
+The two schemas sit at the top of this directory rather than in a `schema/` subfolder, so that each
+`$id` — a raw GitHub URL pointing at this path — stays short and stable. The profile schema repeats
+the CID schema's signal-section definitions rather than referencing them, so a profile can be
+validated on its own; **the duplicated definitions must be kept in step by hand.**
+
 Templates and examples are kept in revision-named subfolders. The companion SCD directory is
 deliberately flat and single-revision instead — see [`../README.md`](../README.md).
 
@@ -106,12 +113,14 @@ deliberately flat and single-revision instead — see [`../README.md`](../README
 
 ## Document Structure
 
-A CID is a JSON object with the root key `"oac_cid"` and three mandatory sections:
+A CID is a JSON object with two root members — `"$schema"` and `"oac_cid"` — and three mandatory
+sections inside `"oac_cid"`:
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/.../refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json",
   "oac_cid": {
-    "metadata":   { "schema_version": "0.9", "oac_spec_revision": "0.9" },
+    "metadata":   { "oac_cid_spec_revision": "0.9", "oac_base_spec_revision": "0.9" },
     "power":      { "primary": { ... }, "excursion": [ ... ] },
     "connectors": [ ... ]
   }
@@ -120,7 +129,8 @@ A CID is a JSON object with the root key `"oac_cid"` and three mandatory section
 
 | Section | Required | Contents |
 |---------|----------|----------|
-| `metadata` | Yes | `schema_version` and `oac_spec_revision`, both required; optional `description`, `iana_pen`, `platform_token` |
+| `$schema` | Yes | Root member, outside `oac_cid`. URI of `OAC-CID-v0.9.schema.json`, pinned to a release tag. Points editors and validators at the schema; the upstream management controller ignores it |
+| `metadata` | Yes | `oac_cid_spec_revision` and `oac_base_spec_revision`, both required; optional `description`, `iana_pen`, `platform_token` |
 | `power` | Yes | `primary` object (required): input voltage, connector variant, and the Operational Power Level wattages. `excursion` array (optional): the declared transient power profile |
 | `connectors` | Yes | One object per populated connector position: pin map, protocol groups, clocking, discrete signals, and — on CONN0 — the `mpesti_capable` declaration |
 
@@ -199,7 +209,9 @@ See Section 7.3.2 of the specification.
 ## Quick Start
 
 1. Copy `templates/v0.9/OAC-CID-TEMPLATE.json`.
-2. Replace every `"<placeholder>"` with a real value, and set `schema_version` to `"0.9"`.
+2. Replace the sample values with your own. The template ships valid, so it validates against
+   `OAC-CID-v0.9.schema.json` before you touch it and after — an editor squiggle means a real
+   problem. Leave `$schema` and `oac_cid_spec_revision` as shipped.
 3. For each connector, either reference a ratified profile from [`profiles/`](profiles/) or declare
    signals explicitly — not both on the same connector.
 4. Remove optional fields that do not apply.
@@ -230,7 +242,7 @@ handle bifurcated protocol groups. They are not under review, are not proposed f
 shall not be referenced by a CID.
 
 Controllers claiming conformance carry built-in knowledge of every profile ratified at or before the
-`schema_version` they support. There is no runtime fetch. See [`profiles/README.md`](profiles/README.md)
+`oac_cid_spec_revision` they support. There is no runtime fetch. See [`profiles/README.md`](profiles/README.md)
 for the naming convention, the current status of each file, and the submission process.
 
 ---
@@ -323,6 +335,16 @@ extended to every level of nesting; and the optional `power.excursion` array was
 Section 7.3.2, with validation checks in Table 9.3-1 and conditional conformance rows in Sections
 10.1 and 10.2. Section numbering is unchanged. See [CHANGELOG.md](CHANGELOG.md).
 
+A fifth in-place revision followed on **2026-12-16**, again without a version bump, and it is the
+first that is breaking for an implementation. A CID and a standalone connector profile each gained a
+required root `$schema` member naming the tag-pinned URI of the schema it validates against, and
+both metadata revision fields were renamed: `schema_version` became `oac_cid_spec_revision` and
+`oac_spec_revision` became `oac_base_spec_revision`, matching the renames the SCD and the OAC
+Metadata file took in the same revision. Two JSON Schemas were published alongside the
+specification, and writing them surfaced seven conformance defects in the shipped examples and
+profiles, all corrected, and three naming-versus-behaviour disagreements left open in Known Issues.
+No CID semantics changed. See [CHANGELOG.md](CHANGELOG.md).
+
 ---
 
 ## Known Issues
@@ -333,14 +355,22 @@ Open items against the shipped v0.9 content, recorded so they are not rediscover
 |-------|----------|
 | Section 7.4.3 justifies the eight-protocol-group limit by "the uint32 SCD effecter encoding … one 4-bit nibble per protocol group" — a rationale inherited from a superseded SCD draft that no longer describes how SCD works. The limit itself is correct; only the justification is stale | `specification/`, Section 7.4.3 |
 | The three interactive HTML tools still say "adapter" where the specification now says "the OAC", and the compliance logic diagram labels the validation clause 8.3, which the 2026-10-08 revision renumbered to 9.3. The tool READMEs record this; the tools themselves have not been regenerated | `tools/interactive/` |
+| Three signals across the shipped content disagree with their own names: `CLKREQ3` in the x4x4x4x4 profile is `ACTIVE_LOW` without the `#` suffix its three siblings carry, `WAKE1#` in the x8x8 profile declares `ACTIVE_HIGH` while its identically configured sibling `WAKE0#` declares `ACTIVE_LOW`, and `PERST#` in the mixed-definition example declares `ACTIVE_HIGH` on an open-drain input with a pull-up. `signal_name` is free text and `active_level` is an independent enumeration, so no schema keyword catches any of them | `profiles/` and `examples/v0.9/`, see those folders' Known Issues |
 
 One mechanism is still annotated **WORK IN PROGRESS** inside the specification itself and is
 expected to change before v0.9 is published as final: the Section 8.5 profile applicability cases.
 Section 6.3's annotation was lifted in the 2026-11-09 revision when file discovery moved to the
 OAC Metadata file. See [specification/README.md](specification/README.md#open-items).
 
+Resolved on 2026-12-16 and recorded here so they are not re-reported: `REFCLK1` in the
+mixed-definition example now declares the pin pair `J9` / `I9`, so every file under `examples/v0.9/`
+validates against `OAC-CID-v0.9.schema.json`; and `CLKREQ2#` in the x4x4x4x4 profile now declares
+`ACTIVE_LOW`, in the readable file, its minified twin, and the two copies embedded in the emulator
+baseboard capability declarations. Every connector profile embedded in a baseboard file is
+content-identical to its published counterpart again.
+
 Resolved on 2026-12-15 and recorded here so they are not re-reported: the two original reference
-examples in `examples/v0.9/` now declare `schema_version` and `oac_spec_revision` as `0.9`, which
+examples in `examples/v0.9/` now declare the two revision fields as `0.9`, which
 Table 7.2-1 marks Required and which CID check 12 compares a slot against, and their descriptions
 now read "625W OPL-EMG" in agreement with the `opl_emg_w` they have always declared. Both defects
 were confined to the `metadata` object; no structural content changed.
@@ -354,4 +384,5 @@ undated, the `OCP OAC v0.9` row corrected from "Version 0.8"), the Contents bloc
 
 ## License
 
-See [LICENSE](../../LICENSE) at the repository root.
+Everything in this repository is licensed under the Apache License, Version 2.0. See
+[LICENSE](../../LICENSE) at the repository root for the full text.

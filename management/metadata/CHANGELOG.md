@@ -8,6 +8,87 @@ Only the current revision is carried in the working tree. Superseded revisions r
 
 ---
 
+## [0.9] — 2026-12-16 — Workstream review revision 7: document identity — a root `$schema`, and the revision fields renamed
+
+In-place revision of the v0.9 document; the version identifier is unchanged. **Breaking for an
+implementation.** The metadata file changes shape at the root and both revision fields change name,
+so a document conformant to revision 6 is not conformant to this one, and a controller reading
+`schema_version` finds nothing. `oac_metadata_spec_revision` still reads `0.9` — this revision
+renames the field, it does not move the specification version.
+
+Nothing about what the metadata file *does* changes. The three roles remain closed for producers and
+open for controllers, Table 7.4-2 still fixes the file name per role, the reserved
+`OAC_METADATA.json` is still the only reserved name in the OAC management model, the identifiers
+must still be distinct, and the major-component version tolerance of Section 5.2 is untouched. The
+CID and the SCD take the matching renames in the same revision, so all three documents now spell the
+Base Specification field identically.
+
+### Added — a `$schema` member at the document root, required
+
+The file is now an object with exactly two members, `"$schema"` and `"oac_metadata"`:
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/metadata-v0.9/management/metadata/OAC-Metadata-v0.9.schema.json",
+  "oac_metadata": { "...": "..." }
+}
+```
+
+The URI is **pinned to a release tag, never to `main`**, so a document keeps validating against the
+schema it was authored against. Nothing fetches it at runtime.
+
+This needed reconciling with a rule the specification already had. Section 7.1 said the root key
+alone identifies the document type, which a second root member appears to contradict. It does not,
+and the section now says why: `$schema` names a *validation document*, not a document type, and a
+controller is forbidden from reading it at all. The conformance tables carry both halves — producers
+must declare `$schema`, controllers must ignore it.
+
+### Changed — the two revision fields are renamed
+
+| Was | Is |
+|---|---|
+| `schema_version` | `oac_metadata_spec_revision` |
+| `oac_spec_revision` | `oac_base_spec_revision` |
+
+`schema_version` did not name a schema version, and with a real `$schema` member now present the
+word would name the wrong thing. What the field carries is the revision of *this* specification the
+document conforms to, and it now says so. The version-tolerance rule of Section 5.2 reads on the new
+name and is otherwise unchanged: a controller matches on the major component, tolerates any minor
+component, and rejects a document whose major component it does not implement.
+
+`oac_spec_revision` becomes `oac_base_spec_revision` for the reason it needed a qualifier all along —
+it is the OAC **Base** Specification revision, the same value the card declares in its CID and SCD
+Definition, and in a document declaring two revisions the unqualified name was the one a reader
+could misattribute. Section 5.3's warning that the two fields are different things, move
+independently, and are not derivable from one another now has names that say as much. Where this
+field and the CID disagree, **the CID still governs**, and a controller still does not withhold
+`OAC_PWR_EN` on the strength of it.
+
+### Changed — schema, example, template, validator, and the self-test
+
+`OAC-Metadata-v0.9.schema.json` requires the root `$schema`, carries the renamed properties, and —
+as of this revision — also carries two rules that previously lived in `tools/validate-metadata.py`:
+the Table 7.4-2 per-role file names (former semantic check 11) and the reserved `OAC_METADATA.json`
+exclusion (former check 10). **What is checked did not change, and no document's verdict changes.**
+Both rules are plain enumeration and `not`/`const` constraints that JSON Schema states directly, and
+holding them in one layer rather than two stops a single defect from producing two findings that a
+reader then has to recognize as the same defect. `validate-metadata.py` keeps a comment at each site
+recording where the rule went.
+
+`tools/test-validate-metadata.py` grows from 32 cases to 37. The five new cases cover the absent
+root `$schema`, a `$schema` pinned to mutable `main` rather than to a tag, and the rename — the
+latter as `LEGACY_FIELD_NAMES_REJECTED`, which asserts that a document carrying either old spelling
+is reported *both* as missing a required member and as carrying an unrecognized one. A validator
+that reported only the first would let the old name through as a harmless extra, which is exactly
+how a card ends up shipping a revision declaration no controller reads.
+
+### Migration
+
+Add the `$schema` member at the root. Rename `schema_version` to `oac_metadata_spec_revision` and
+`oac_spec_revision` to `oac_base_spec_revision`. Nothing else moves, and no value changes.
+
+---
+
 ## [0.9] — 2026-12-15 — Workstream review revision 6
 
 In-place revision of the v0.9 document. **Not breaking in any respect, and not a conformance change.** Three example values move. No normative clause, schema keyword, validator rule, or self-test case changes, and a document conformant to revision 5 is conformant to this one.

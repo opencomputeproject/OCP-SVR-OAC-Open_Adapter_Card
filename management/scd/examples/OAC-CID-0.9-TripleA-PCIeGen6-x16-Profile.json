@@ -1,8 +1,9 @@
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json",
   "oac_cid": {
     "metadata": {
-      "schema_version": "0.9",
-      "oac_spec_revision": "0.9",
+      "oac_cid_spec_revision": "0.9",
+      "oac_base_spec_revision": "0.9",
       "description": "Triple A CID (v0.9): Double Wide, +50V, 2500W OPL-MAX, 625W OPL-EMG. PCIe Gen6 x16 inbound on CONN0 via OCP-ratified connector profile; the group name is declared inside the profile and inherited by this connector. No subdividable group, so the paired SCD Definition declares no protocol_group binding. Power block unchanged from v0.7; only opl_max_w and opl_emg_w are declared, so the OAC supports no OPL-SET band."
     },
     "power": {

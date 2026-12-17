@@ -1298,7 +1298,19 @@ let simStart   = null;
 
 const SLOT_PREFIX = { meta: 'md', OAC: 'ad', scdd: 'sd' };
 const CONN_IDS    = ['CONN0','CONN1','CONN2','CONN3','CONN4','CONN5','CONN6','CABLE'];
+// The baseboard configuration file is private to this emulator. No
+// specification governs it, there is no published JSON Schema for it, and it
+// therefore keeps the schema_version spelling the OAC artifacts moved away
+// from in the 2026-12-16 revision. Do not rename this to match them -- the two are
+// different things that happened to share a word.
 const CFG_SCHEMA_VERSION = '0.9';
+
+// The $schema value written into the Assignment this emulator composes.
+// Pinned to a release tag rather than to main so an exported Assignment keeps
+// validating against the schema it was composed against.
+const SCDA_SCHEMA_URI =
+  'https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/' +
+  'refs/tags/scd-v0.9/management/scd/OAC-SCDA-v0.9.schema.json';
 
 // ─────────────────────────────────────────────────────────
 // Schema Loading — JSON.parse, no external libs
@@ -1389,6 +1401,17 @@ function loadSchema(role, input) {
         throw new Error('This file is a CID. Load it into the CID slot.');
       }
 
+      // The root $schema key, required in every OAC instance as of the
+      // 2026-12-16 revision. A file missing it is still usable here -- this emulator reads
+      // the document, not the schema -- so this is a console note rather than
+      // a refusal. It is written to the console because the run log does not
+      // exist yet at load time.
+      if (parsed.$schema === undefined) {
+        console.warn(
+          `${file.name}: no root "$schema" key. It is required as of the 2026-12-16 revision ` +
+          `and is what points an editor or validator at the OAC JSON Schema for this file type.`);
+      }
+
       let extraRoles = [];
       if (role === 'meta') extraRoles = validateMetadata(parsed);
 
@@ -1407,14 +1430,14 @@ function loadSchema(role, input) {
       if (role === 'meta') {
         const f = root.files || {};
         document.getElementById('md-meta').textContent =
-          `Schema: ${root.schema_version || '—'}  |  Spec: ${root.oac_spec_revision || '—'}  |  ` +
+          `Metadata spec: ${root.oac_metadata_spec_revision || '—'}  |  Base spec: ${root.oac_base_spec_revision || '—'}  |  ` +
           `cid ${f.cid.file_identifier}, scdd ${f.scdd.file_identifier}, scda ${f.scda.file_identifier}` +
           (extraRoles.length ? `  |  ${extraRoles.length} unrecognized role${extraRoles.length === 1 ? '' : 's'} passed over` : '');
         setGate();          // the CID and SCDD slots open behind this one
       } else if (role === 'scdd') {
         const n = (root.fields || []).length;
         document.getElementById('sd-meta').textContent =
-          `Schema: ${meta.schema_version || '—'}  |  Definition rev: ${meta.definition_revision != null ? meta.definition_revision : '—'}  |  Fields: ${n}`;
+          `SCD spec: ${meta.oac_scd_spec_revision || '—'}  |  Definition rev: ${meta.definition_revision != null ? meta.definition_revision : '—'}  |  Fields: ${n}`;
         buildPolicy(root);
       } else {
         const pwr  = (root.power || {}).primary || {};
@@ -1422,7 +1445,7 @@ function loadSchema(role, input) {
         hvRenderCard(root.connectors);
         hvRenderAlign();     // the CID's voltage is the card's key
         document.getElementById(`${prefix}-meta`).textContent =
-          `Spec: ${meta.oac_spec_revision || '—'}  |  Connectors: ${cons.length}  |  Voltage: ${pwr.input_voltage || '—'}`;
+          `Base spec: ${meta.oac_base_spec_revision || '—'}  |  Connectors: ${cons.length}  |  Voltage: ${pwr.input_voltage || '—'}`;
       }
       document.getElementById(`${prefix}-slot`).classList.add('loaded');
       renderPdr();          // the size sensors just gained a real reading
@@ -1969,8 +1992,12 @@ function configToCapability(cfg) {
   const power = { primary };
   if (Array.isArray(cfg.slot.excursion)) power.excursion = clone(cfg.slot.excursion);
 
+  // The key renames on the way across. The baseboard configuration is an
+  // emulator-private file and keeps its own spelling, oac_spec_revision; what
+  // this function returns is CID-shaped and is compared field-for-field
+  // against a real CID, so it carries the CID's spelling.
   return {
-    metadata:   { oac_spec_revision: cfg.metadata.oac_spec_revision, description:
+    metadata:   { oac_base_spec_revision: cfg.metadata.oac_spec_revision, description:
                   `${cfg.identity.platform_name || 'Baseboard'} slot ${cfg.identity.slot_id}` },
     power:      power,
     connectors: clone(cfg.connectors)
@@ -2310,7 +2337,7 @@ function updateSummary() {
     const r = getRoot(schemas.meta);
     const f = r.files || {};
     lines.push('<b>OAC Metadata</b>');
-    lines.push(`Schema: ${esc(r.schema_version || '—')} &nbsp;|&nbsp; Spec: ${esc(r.oac_spec_revision || '—')}`);
+    lines.push(`Metadata spec: ${esc(r.oac_metadata_spec_revision || '—')} &nbsp;|&nbsp; Base spec: ${esc(r.oac_base_spec_revision || '—')}`);
     ['cid','scdd','scda'].forEach(k => {
       lines.push(`${k}: FileIdentifier <b>${f[k].file_identifier}</b> &nbsp;|&nbsp; ${esc(f[k].file_name)}`);
     });
@@ -2328,7 +2355,7 @@ function updateSummary() {
     const cons = (r.connectors || []).filter(c => c.populated !== false);
     lines.push(`<b>${label}</b>`);
     if (m.description) lines.push(truncate(m.description, 60));
-    lines.push(`Spec: ${m.oac_spec_revision || '—'} &nbsp;|&nbsp; Schema: ${m.schema_version || '—'}`);
+    lines.push(`Base spec: ${m.oac_base_spec_revision || '—'} &nbsp;|&nbsp; CID spec: ${m.oac_cid_spec_revision || '—'}`);
     lines.push(`Voltage: ${p.input_voltage || '—'} &nbsp;|&nbsp; Connector: ${p.connector_type || '—'}`);
     // Derived, not declared — the CID carries no keying field.
     lines.push(`Mechanical key: ${esc(keyShort(keyOf(p.input_voltage)))}`);
@@ -2343,7 +2370,7 @@ function updateSummary() {
     const req = fs.filter(f => f.response === 'required').length;
     lines.push('<b>OAC SCDD</b>');
     if (m.description) lines.push(truncate(m.description, 60));
-    lines.push(`Schema: ${m.schema_version || '—'} &nbsp;|&nbsp; Definition rev: ${m.definition_revision != null ? m.definition_revision : '—'}`);
+    lines.push(`SCD spec: ${m.oac_scd_spec_revision || '—'} &nbsp;|&nbsp; Definition rev: ${m.definition_revision != null ? m.definition_revision : '—'}`);
     lines.push(`Fields: ${fs.length} &nbsp;|&nbsp; required ${req}, optional ${fs.length - req}`);
     lines.push('');
   }
@@ -2866,14 +2893,22 @@ function buildScdaDocument(scdd, assignments) {
   const n   = Object.keys(assignments).length;
   const total = (scdd.fields || []).length;
 
-  const meta = { schema_version: '0.9' };
+  const meta = { oac_scd_spec_revision: '0.9' };
   if (dm.definition_revision != null) meta.definition_revision = dm.definition_revision;
   meta.description =
     `Composed by the upstream management controller of ${who} against a Definition declaring ` +
     `${total} field${total === 1 ? '' : 's'}; ${n} carr${n === 1 ? 'ies' : 'y'} an assigned value. ` +
     `Generated by the OAC Insertion, Discovery and Initialization Emulator.`;
 
-  scdaDoc = { oac_scda: { metadata: meta, assignments: clone(assignments) } };
+  // $schema is the first member and is required in every instance as of
+  // the 2026-12-16 revision. It is pinned to a release tag rather than to main so that
+  // an exported Assignment keeps validating against the schema it was
+  // composed against. The OAC ignores it; it is for the tooling that reads
+  // the file afterwards.
+  scdaDoc = {
+    $schema: SCDA_SCHEMA_URI,
+    oac_scda: { metadata: meta, assignments: clone(assignments) }
+  };
   // The Assignment's size sensor reads the bytes actually written between
   // DfOpen and DfClose, which is this document — the one file whose size the
   // controller determines rather than discovers.
@@ -3193,7 +3228,7 @@ async function startInsertion() {
 
   log(`DfOpen(FileIdentifier ${mid}, read) — DfRead ${mSz.bytes} bytes — DfClose.`, 'info');
   await delay(400);
-  log(`Metadata retrieved: schema ${md.schema_version}, OAC spec revision ${md.oac_spec_revision}.`, 'success');
+  log(`Metadata retrieved: Metadata Specification revision ${md.oac_metadata_spec_revision}, OAC Base Specification revision ${md.oac_base_spec_revision}.`, 'success');
   await delay(250);
   log(`Roles resolved — cid to FileIdentifier ${mf.cid.file_identifier}, scdd to ${mf.scdd.file_identifier}, scda to ${mf.scda.file_identifier}.`, 'success');
   log('Locating the CID by a predefined file name is prohibited; discovery goes through the metadata file. The names on the File Descriptor PDRs below are descriptive, not the mechanism.', 'info');
@@ -3652,9 +3687,9 @@ function validateAssignment(assignments, scdd, cid) {
 
   // 1. Well-formedness.
   pass(1, 'well-formedness');
-  // 2. Schema version.
-  const sv = (scdd.metadata || {}).schema_version;
-  pass(2, `schema version (${sv})`);
+  // 2. Specification revision.
+  const sv = (scdd.metadata || {}).oac_scd_spec_revision;
+  pass(2, `SCD Specification revision (${sv})`);
 
   // 3. Key validity.
   const unknown = keys.filter(k => !byId[k]);
@@ -4221,15 +4256,15 @@ async function runComplianceChecks(bs, ad) {
     if (!anySig) info('No required discrete signals declared by OAC.');
   }
 
-  // ── CHECK 12: OAC Spec Revision ─────────────────────────
+  // ── CHECK 12: OAC Base Specification Revision ───────────
   await delay(200);
-  log('CHECK 12 — OAC Spec Revision (metadata.oac_spec_revision)', 'section');
+  log('CHECK 12 — OAC Base Specification Revision (metadata.oac_base_spec_revision)', 'section');
   {
-    const av = (ad.metadata || {}).oac_spec_revision;
-    const bv = (bs.metadata || {}).oac_spec_revision;
+    const av = (ad.metadata || {}).oac_base_spec_revision;
+    const bv = (bs.metadata || {}).oac_base_spec_revision;
     info(`OAC: ${av || '(not declared)'}  |  Baseboard: ${bv || '(not declared)'}`);
     if (!av || !bv) {
-      warn('oac_spec_revision not declared in one or both schemas — revision compatibility unverified.');
+      warn('oac_base_spec_revision not declared in one or both schemas — revision compatibility unverified.');
     } else if (av === bv) {
       pass(`Spec revision match: ${av}.`);
     } else {

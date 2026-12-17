@@ -1,12 +1,14 @@
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-ConnectorProfile-v0.9.schema.json",
   "oac_connector_profile": {
     "profile_id": "OAC-PROF-CONN0-PCIeGen6-x4-IN-PCIeGen6-x4-IN-PCIeGen6-x4-IN-PCIeGen6-x4-IN-v1",
-    "schema_version": "0.9",
+    "oac_cid_spec_revision": "0.9",
     "profile_version": "1.0",
     "applicable_conns": ["CONN0"],
     "description": "CONN0 PCIe Gen6 x4x4x4x4 pin mapping",
     "high_speed_lanes": [
       {
+        "name": "pcie_port0",
         "protocol": "PCIe Gen6",
         "link_direction": "INBOUND",
         "total_lanes": 4,
@@ -62,6 +64,7 @@
         ]
       },
       {
+        "name": "pcie_port1",
         "protocol": "PCIe Gen6",
         "link_direction": "INBOUND",
         "total_lanes": 4,
@@ -117,6 +120,7 @@
         ]
       },
       {
+        "name": "pcie_port2",
         "protocol": "PCIe Gen6",
         "link_direction": "INBOUND",
         "total_lanes": 4,
@@ -172,6 +176,7 @@
         ]
       },
       {
+        "name": "pcie_port3",
         "protocol": "PCIe Gen6",
         "link_direction": "INBOUND",
         "total_lanes": 4,
@@ -328,7 +333,7 @@
         "signal_name": "CLKREQ2#",
         "pin": "A5",
         "direction": "OUTPUT",
-        "active_level": "ACTIVE_HIGH",
+        "active_level": "ACTIVE_LOW",
         "voltage_level_v": 3.3,
         "driver_type": "OPEN_DRAIN",
         "default_state": "HIGH",
@@ -339,10 +344,10 @@
         "pullup_kohm": 10
       },
       {
-        "signal_name": "CLKREQ3",
+        "signal_name": "CLKREQ3#",
         "pin": "A3",
         "direction": "OUTPUT",
-        "active_level": "",
+        "active_level": "ACTIVE_LOW",
         "voltage_level_v": 3.3,
         "driver_type": "OPEN_DRAIN",
         "default_state": "HIGH",

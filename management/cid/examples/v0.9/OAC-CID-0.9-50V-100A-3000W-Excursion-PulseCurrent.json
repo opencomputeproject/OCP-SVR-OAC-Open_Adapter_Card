@@ -1,8 +1,9 @@
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json",
   "oac_cid": {
     "metadata": {
-      "schema_version": "0.9",
-      "oac_spec_revision": "0.9",
+      "oac_cid_spec_revision": "0.9",
+      "oac_base_spec_revision": "0.9",
       "description": "Excursion example, implied pulse current: +50V, BK100, 3000 W OPL-MAX, two connectors. Declares a peak of 2.80 at 10 us. The card sits between the conservative declaration and the one at the ceiling: better behaved than the Section 10.1.4 ceiling, but not by the margin the conservative example claims. A chassis holding eight of these on a shared primary power path cannot absorb eight simultaneous 2.8x transients, which is the budgeting problem the declaration exists to make visible. Pretty-printed for review; a real CID is minified."
     },
     "power": {

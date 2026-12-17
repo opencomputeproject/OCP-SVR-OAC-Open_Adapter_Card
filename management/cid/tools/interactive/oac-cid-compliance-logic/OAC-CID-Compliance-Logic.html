@@ -345,17 +345,17 @@ main {
     <div class="check-card">
       <div class="check-header">
         <div class="check-num">1</div>
-        <div class="check-title">Schema Validation</div>
-        <div class="check-field">metadata.schema_version</div>
+        <div class="check-title">Document Identity</div>
+        <div class="check-field">$schema &middot; metadata.oac_cid_spec_revision</div>
       </div>
       <div class="check-body">
         <div class="outcome-row">
           <span class="outcome-chip chip-fail">&#10005; FAIL</span>
-          <span class="outcome-label"><code>schema_version</code> missing or unrecognized by controller firmware</span>
+          <span class="outcome-label">Root <code>$schema</code> absent, or <code>oac_cid_spec_revision</code> missing or unrecognized by controller firmware</span>
         </div>
         <div class="outcome-row">
           <span class="outcome-chip chip-pass">&#10003; PASS</span>
-          <span class="outcome-label"><code>schema_version</code> recognized &mdash; proceed to further checks</span>
+          <span class="outcome-label">Document declares the CID schema and a recognized <code>oac_cid_spec_revision</code> &mdash; proceed to further checks</span>
         </div>
       </div>
     </div>
@@ -670,12 +670,12 @@ main {
       <div class="check-header">
         <div class="check-num">13</div>
         <div class="check-title">OAC Spec Revision</div>
-        <div class="check-field">metadata.oac_spec_revision</div>
+        <div class="check-field">metadata.oac_base_spec_revision</div>
       </div>
       <div class="check-body">
         <div class="outcome-row">
           <span class="outcome-chip chip-warn">&#9888; WARN</span>
-          <span class="outcome-label"><code>oac_spec_revision</code> undeclared &mdash; revision compatibility cannot be confirmed</span>
+          <span class="outcome-label"><code>oac_base_spec_revision</code> undeclared &mdash; revision compatibility cannot be confirmed</span>
         </div>
         <div class="outcome-row">
           <span class="outcome-chip chip-warn">&#9888; WARN</span>
@@ -683,7 +683,7 @@ main {
         </div>
         <div class="outcome-row">
           <span class="outcome-chip chip-pass">&#10003; PASS</span>
-          <span class="outcome-label">Declared <code>oac_spec_revision</code> matches baseboard target revision</span>
+          <span class="outcome-label">Declared <code>oac_base_spec_revision</code> matches baseboard target revision</span>
         </div>
       </div>
     </div>

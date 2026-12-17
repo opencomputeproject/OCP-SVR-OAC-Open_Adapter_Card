@@ -1,8 +1,9 @@
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json",
   "oac_cid": {
     "metadata": {
-      "schema_version": "0.9",
-      "oac_spec_revision": "0.9",
+      "oac_cid_spec_revision": "0.9",
+      "oac_base_spec_revision": "0.9",
       "description": "Example CID: Single Wide, PCIe x16, 96L 200G Ethernet Scale Up, +50V Input Voltage, 2500W OPL-MAX, 625W OPL-EMG"
     },
     "power": {
@@ -23,6 +24,7 @@
         "impedance_ohm": 85,
         "mpesti_capable": false,
         "high_speed_lanes": {
+          "name": "pcie_primary",
           "protocol": "PCIe Gen6",
           "total_lanes": 16,
           "minimum_lanes": 8,
@@ -236,6 +238,8 @@
           {
             "clock_id": "REFCLK1",
             "clock_type": "REFCLK_DIFF",
+            "pin_positive": "J9",
+            "pin_negative": "I9",            
             "frequency_mhz": 100,
             "direction": "INPUT",
             "required": true,
@@ -260,14 +264,13 @@
             "signal_name": "PERST#",
             "pin": "N6",
             "direction": "INPUT",
-            "active_level": "ACTIVE_HIGH",
+            "active_level": "ACTIVE_LOW",
             "voltage_level_v": 3.3,
             "driver_type": "OPEN_DRAIN",
-            "default_state": "HIGH",
-            "pullup_required": true,
-            "pullup_voltage_v": 3.3,
-            "pullup_kohm": 10,
-            "required": true
+            "default_state": "LOW",
+            "pullup_required": false,
+            "pulldown_required": false,
+            "required": false
           },
           {
             "signal_name": "WAKE#",

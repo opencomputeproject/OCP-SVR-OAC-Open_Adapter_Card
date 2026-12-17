@@ -18,9 +18,9 @@ The template carries `$comment` keys for authoring guidance. **Every `$comment` 
 
 1. Copy `OAC-METADATA-TEMPLATE.json`.
 
-2. **Set `schema_version` to the revision of the specification you built against**, currently `0.9`. A controller matches on the major component and ignores roles it does not recognize, so a later minor revision remains readable by an older controller. That tolerance does not extend to redefining an existing field; see Specification Section 5.2.
+2. **Leave the root `$schema` as shipped, and set `oac_metadata_spec_revision` to the revision of the specification you built against**, currently `0.9`. A controller matches on the major component and ignores roles it does not recognize, so a later minor revision remains readable by an older controller. That tolerance does not extend to redefining an existing field; see Specification Section 5.2.
 
-3. **Set `oac_spec_revision` to the OAC Base Specification revision your card was designed against**, and make it the same string you put in your CID's `metadata.oac_spec_revision`. This is not `schema_version` under another name: one describes this document, the other describes the card, and the template ships both as `0.9` only because that is where both specifications currently stand. If your card is built to a Base Specification revision whose metadata schema has not moved, these two values differ, and that is conformant.
+3. **Set `oac_base_spec_revision` to the OAC Base Specification revision your card was designed against**, and make it the same string you put in your CID's `metadata.oac_base_spec_revision`. This is not `oac_metadata_spec_revision` under another name: one describes this document, the other describes the card, and the template ships both as `0.9` only because that is where both specifications currently stand. If your card is built to a Base Specification revision whose metadata schema has not moved, these two values differ, and that is conformant.
 
    Where this value and the CID's disagree, the CID governs (Specification Section 5.3) — but publish a card that disagrees with itself and you have shipped a defect no validator in this repository can see, because the metadata validator never opens your CID.
 
@@ -58,9 +58,10 @@ What the tool cannot check from here is the part most worth checking: that each 
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/metadata-v0.9/management/metadata/OAC-Metadata-v0.9.schema.json",
   "oac_metadata": {
-    "schema_version": "0.9",
-    "oac_spec_revision": "0.9",
+    "oac_metadata_spec_revision": "0.9",
+    "oac_base_spec_revision": "0.9",
     "files": {
       "<role>": {
         "file_identifier": 0,
@@ -73,8 +74,9 @@ What the tool cannot check from here is the part most worth checking: that each 
 
 | Key | Type | Required | Notes |
 |-----|------|----------|-------|
-| `schema_version` | string | Yes | `major.minor`, multiple digits permitted in each. A property of this document |
-| `oac_spec_revision` | string | Yes | `major.minor`. A property of the card; the same value the CID carries. Need not equal `schema_version` |
+| `$schema` | string | Yes | Root member, outside `oac_metadata`. URI of `OAC-Metadata-v0.9.schema.json`, pinned to a release tag. The upstream management controller ignores it |
+| `oac_metadata_spec_revision` | string | Yes | `major.minor`, multiple digits permitted in each. A property of this document |
+| `oac_base_spec_revision` | string | Yes | `major.minor`. A property of the card; the same value the CID carries. Need not equal `oac_metadata_spec_revision` |
 | `files` | object | Yes | Exactly `cid`, `scdd`, and `scda`; all three mandatory, no others permitted |
 | `files.<role>.file_identifier` | integer | Yes | 0–65535; distinct across roles; what `DfOpen` takes |
 | `files.<role>.file_name` | string | Yes | Fixed per Table 7.4-2; distinct across roles |

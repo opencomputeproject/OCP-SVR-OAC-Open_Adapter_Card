@@ -1,64 +1,103 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/main/management/metadata/OAC-Metadata-v0.9.schema.json",
+  "$id": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/metadata-v0.9/management/metadata/OAC-Metadata-v0.9.schema.json",
   "title": "OAC Metadata",
-  "description": "The OAC Metadata file. Enumerates the management files an OAC exposes, each with the FileIdentifier and FileName carried in its DSP0251 File Descriptor PDR. An upstream management controller reads this file first, in Operational State O3, and uses it to locate the CID, the SCD Definition, and the SCD Assignment. All three are required; this revision defines no further roles and no vendor role namespace.",
+  "description": "Structural schema for the OAC Metadata file, revision 0.9. The metadata file enumerates the management files an OAC exposes, each with the FileIdentifier and FileName carried in its DSP0248 File Descriptor PDR. An upstream management controller reads it first, in Operational State O3, and uses it to locate the CID, the SCD Definition, and the SCD Assignment. This schema expresses the Section 8.2 checks that can be made on the document alone: checks 1 through 7 and the reserved-name half of check 10. The remaining checks compare values against each other or against another document and are left to the validation tooling -- that no two roles share a file_identifier (check 8), that no two roles share a file_name (check 9), and that a File Descriptor PDR actually exists carrying each declared identifier. Note also that this schema cannot express Section 5.3's requirement that oac_base_spec_revision agree with the value the card declares in its CID; a metadata file carrying a different revision from its own CID validates cleanly here and is still a defect in the card.",
   "type": "object",
-  "additionalProperties": false,
-  "required": ["oac_metadata"],
+  "unevaluatedProperties": false,
+  "required": ["$schema", "oac_metadata"],
+  "patternProperties": {
+    "^\\$comment": { "$ref": "#/$defs/comment" }
+  },
   "properties": {
-    "$comment": {
+    "$schema": {
       "type": "string",
-      "description": "Authoring aid. Permitted anywhere in this document and shall be ignored by an upstream management controller. A production metadata file is minified and would not normally carry one."
+      "const": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/metadata-v0.9/management/metadata/OAC-Metadata-v0.9.schema.json",
+      "description": "Identifies the schema this document conforms to. Required in every metadata instance. An upstream management controller shall ignore this key, as Section 7.1 requires it to ignore every unrecognized key at every level; it exists for authoring and validation tooling and carries no runtime meaning. It is not the revision declaration -- that is oac_metadata_spec_revision."
     },
     "oac_metadata": {
       "type": "object",
-      "additionalProperties": false,
-      "required": ["schema_version", "oac_spec_revision", "files"],
+      "unevaluatedProperties": false,
+      "required": ["oac_metadata_spec_revision", "oac_base_spec_revision", "files"],
+      "description": "Section 7.2 fixes the three members of this object and permits no others. This specification defines no vendor namespace at this level, nor anywhere else in this document: an OAC with files of its own to expose publishes them by means outside the OAC management model.",
+      "patternProperties": {
+        "^\\$comment": { "$ref": "#/$defs/comment" }
+      },
       "properties": {
-        "$comment": { "type": "string" },
-        "schema_version": {
+        "oac_metadata_spec_revision": {
           "type": "string",
           "pattern": "^[0-9]+\\.[0-9]+$",
-          "description": "Revision of the OAC Metadata schema this document conforms to, as major.minor. Both components may carry multiple digits. A controller matches on the major component and ignores file roles it does not recognize; see Section 5.2 of the OAC Metadata Specification."
+          "description": "Revision of the OAC Metadata Specification this document conforms to, as major.minor. Both components may carry multiple digits. A controller matches on the major component, rejects a document whose major component it does not implement, and tolerates any minor component; see Section 5.2. Renamed from schema_version in the 2026-12-16 revision -- the former name described the JSON encoding, whereas the value has always identified a specification revision."
         },
-        "oac_spec_revision": {
+        "oac_base_spec_revision": {
           "type": "string",
           "pattern": "^[0-9]+\\.[0-9]+$",
-          "description": "OAC Base Specification revision the OAC was designed against, as major.minor. The same value the OAC declares in the CID's metadata.oac_spec_revision and the SCD Definition's. This is not the revision of the metadata schema -- that is schema_version, and the two may legitimately differ. A controller shall not withhold energization on the basis of this value alone; see Section 5.3 of the OAC Metadata Specification."
+          "description": "OAC Base Specification revision the OAC was designed against, as major.minor. The same value the OAC declares in the CID at metadata.oac_base_spec_revision and in the SCD Definition at the same path. This is not the metadata specification revision -- that is oac_metadata_spec_revision, and the two move independently even though both read 0.9 throughout this tree. A controller shall not withhold energization on the basis of this value alone, and shall not reject a document because it names a revision the controller does not implement; see Section 5.3. Renamed from oac_spec_revision in the 2026-12-16 revision, matching the CID and SCD."
         },
-        "files": {
-          "type": "object",
-          "description": "The management files this OAC exposes, keyed by role. This revision defines exactly three roles -- cid, scdd, and scda -- and all three are required. The role set is closed in this revision, so any other role key is a malformed document. A later revision of this specification may define further roles, which is why an upstream management controller is nonetheless required to ignore a role it does not recognize rather than reject the document carrying it.",
-          "propertyNames": {
-            "pattern": "^(\\$comment|cid|scdd|scda)$"
-          },
-          "properties": {
-            "$comment": { "type": "string" }
-          },
-          "additionalProperties": { "$ref": "#/$defs/fileDescriptor" },
-          "required": ["cid", "scdd", "scda"]
-        }
+        "files": { "$ref": "#/$defs/files" }
       }
     }
   },
+
   "$defs": {
+    "comment": {
+      "type": "string",
+      "description": "Authoring aid, permitted within any object this specification defines and ignored by an upstream management controller per Section 7.1. A production metadata file is minified and would not normally carry one. A single JSON object cannot repeat a key, so where more than one comment is wanted the house convention suffixes them -- $comment_files, $comment_cid -- which is why this schema matches on the prefix rather than the exact name."
+    },
+
+    "files": {
+      "type": "object",
+      "description": "The management files this OAC exposes, keyed by role. Table 7.3-1 defines exactly three roles -- cid, scdd and scda -- and all three are mandatory. The role set is CLOSED in this revision and there is no vendor role namespace, so a fourth key is a non-conformant document and is rejected here. That producer-side rule is not the controller-side rule, and the two must not be collapsed: Section 5.2 requires an upstream management controller to pass over a role it does not recognize rather than reject the document carrying it, because a later revision of this specification may add roles and a controller built today will meet them. An implementation shall therefore not wire this schema's rejection into a controller's accept-or-reject path. The distinction has teeth -- an absent mandatory role is a card the controller cannot configure and stops the sequence, whereas an unfamiliar role is a card built to a revision the controller has not caught up with and is simply passed over.",
+      "unevaluatedProperties": false,
+      "required": ["cid", "scdd", "scda"],
+      "patternProperties": {
+        "^\\$comment": { "$ref": "#/$defs/comment" }
+      },
+      "properties": {
+        "cid": {
+          "allOf": [{ "$ref": "#/$defs/fileDescriptor" }],
+          "description": "The Connector Interface Definition, per OAC-CID-SPEC. Mandatory: the CID is the artifact the energization decision is made on, and an OAC that publishes no CID cannot be evaluated.",
+          "properties": {
+            "file_name": { "const": "OAC_CID.json" }
+          }
+        },
+        "scdd": {
+          "allOf": [{ "$ref": "#/$defs/fileDescriptor" }],
+          "description": "The Slot Configuration Data Definition, per OAC-SCD-SPEC. Mandatory, and mandatory jointly with scda -- the two are halves of one exchange, and a Definition with no Assignment to write gives a controller nothing to do with the fields it describes.",
+          "properties": {
+            "file_name": { "const": "OAC_SCDD.json" }
+          }
+        },
+        "scda": {
+          "allOf": [{ "$ref": "#/$defs/fileDescriptor" }],
+          "description": "The Slot Configuration Data Assignment, per OAC-SCD-SPEC. Mandatory, and mandatory jointly with scdd.",
+          "properties": {
+            "file_name": { "const": "OAC_SCDA.json" }
+          }
+        }
+      }
+    },
+
     "fileDescriptor": {
       "type": "object",
-      "additionalProperties": false,
+      "unevaluatedProperties": false,
       "required": ["file_identifier", "file_name"],
+      "description": "Table 7.4-1. The pair of values an upstream management controller needs to open one management file.",
+      "patternProperties": {
+        "^\\$comment": { "$ref": "#/$defs/comment" }
+      },
       "properties": {
-        "$comment": { "type": "string" },
         "file_identifier": {
           "type": "integer",
           "minimum": 0,
           "maximum": 65535,
-          "description": "The FileIdentifier field of this file's DSP0251 File Descriptor PDR. A uint16, unique relative to the PLDM Terminus ID, and the parameter DSP0242 requires for DfOpen. The OAC assigns this value; a controller shall not assume one."
+          "description": "The FileIdentifier field of this file's DSP0248 File Descriptor PDR. A uint16, unique relative to the PLDM Terminus ID, and the parameter DSP0242 requires for DfOpen. The OAC assigns this value; a controller shall not assume one. Section 8.2 check 8 additionally requires that no two roles share an identifier, which is a comparison across siblings and is made by the validation tooling rather than here."
         },
         "file_name": {
           "type": "string",
           "minLength": 1,
-          "description": "The FileName field of this file's DSP0251 File Descriptor PDR, as a strASCII string. Fixed by Specification Table 7.4-2: OAC_CID.json for cid, OAC_SCDD.json for scdd, and OAC_SCDA.json for scda. The reserved name OAC_METADATA.json shall not appear here; it denotes the metadata file itself."
+          "not": { "const": "OAC_METADATA.json" },
+          "description": "The FileName field of this file's DSP0248 File Descriptor PDR, as a strASCII string. Fixed by Specification Table 7.4-2: OAC_CID.json for cid, OAC_SCDD.json for scdd, and OAC_SCDA.json for scda, each pinned on the role that carries it. OAC_METADATA.json is reserved for the metadata file itself and shall not appear here, which is the Section 8.2 check 10 rule."
         }
       }
     }

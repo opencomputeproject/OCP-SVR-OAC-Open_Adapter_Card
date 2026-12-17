@@ -187,7 +187,7 @@ def run_negative(rep):
                                cidB, {}), 0x05)
 
     rep.expect_code("duplicate key in the Definition metadata",
-                    V.validate(dup_key(scddB, '"metadata": {', "schema_version"),
+                    V.validate(dup_key(scddB, '"metadata": {', "oac_scd_spec_revision"),
                                None, None, {}), 0x05)
 
     scda = copy.deepcopy(scdaB)
@@ -240,8 +240,8 @@ def run_negative(rep):
                     V.validate(scddB, scda, cidB, {}), 0x10)
 
     scda = copy.deepcopy(scdaB)
-    scda["oac_scda"]["metadata"]["schema_version"] = "0.7"
-    rep.expect_code("Assignment declares an unsupported schema_version",
+    scda["oac_scda"]["metadata"]["oac_scd_spec_revision"] = "0.7"
+    rep.expect_code("Assignment declares an unsupported oac_scd_spec_revision",
                     V.validate(scddB, scda, cidB, {}), 0x0C)
 
     scda = copy.deepcopy(scdaB)
@@ -407,9 +407,51 @@ def run_negative(rep):
                     V.validate(scdd, None, None, {}), 0x07)
 
     scdd = copy.deepcopy(scddA)
-    scdd["oac_scdd"]["metadata"]["schema_version"] = "0.7"
-    rep.expect_code("Definition declaring an unsupported schema_version",
+    scdd["oac_scdd"]["metadata"]["oac_scd_spec_revision"] = "0.7"
+    rep.expect_code("Definition declaring an unsupported oac_scd_spec_revision",
                     V.validate(scdd, None, None, {}), 0x0C)
+
+    # 2026-12-16 revision. The root $schema key is required in every instance, and
+    # its value is pinned to a release tag. The three cases below are the ones
+    # that matter: absent, naming the Draft 2020-12 dialect rather than the OAC
+    # schema, and pointing at mutable main rather than the tag. The last is the
+    # subtle one -- it reads as a correct URI and names a document that can
+    # change under a card already in the field.
+    scdd = copy.deepcopy(scddA)
+    del scdd["$schema"]
+    rep.expect_code("Definition carrying no root $schema",
+                    V.validate(scdd, None, None, {}), 0x03)
+
+    scdd = copy.deepcopy(scddA)
+    scdd["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+    rep.expect_code("Definition whose $schema names the dialect, not the schema",
+                    V.validate(scdd, None, None, {}), 0x0C)
+
+    scdd = copy.deepcopy(scddA)
+    scdd["$schema"] = V.SCDD_SCHEMA_URI.replace("refs/tags/scd-v0.9", "main")
+    rep.expect_code("Definition whose $schema points at mutable main",
+                    V.validate(scdd, None, None, {}), 0x0C)
+
+    scda = copy.deepcopy(scdaB)
+    scda["$schema"] = V.SCDD_SCHEMA_URI
+    rep.expect_code("Assignment declaring the Definition's schema",
+                    V.validate(scddB, scda, cidB, {}), 0x0C)
+
+    # 2026-12-16 rename. schema_version became oac_scd_spec_revision and
+    # oac_spec_revision became oac_base_spec_revision. A document still
+    # carrying an old name trips two rules at once, and the assertion below
+    # names the one under test -- the key is not in Table 7.2-1 any more.
+    scdd = copy.deepcopy(scddA)
+    scdd["oac_scdd"]["metadata"]["schema_version"] = \
+        scdd["oac_scdd"]["metadata"].pop("oac_scd_spec_revision")
+    rep.expect_code("Definition carrying the retired schema_version key",
+                    V.validate(scdd, None, None, {}), 0x04)
+
+    scdd = copy.deepcopy(scddA)
+    scdd["oac_scdd"]["metadata"]["oac_spec_revision"] = \
+        scdd["oac_scdd"]["metadata"].pop("oac_base_spec_revision")
+    rep.expect_code("Definition carrying the retired oac_spec_revision key",
+                    V.validate(scdd, None, None, {}), 0x04)
 
 
 def run_acceptance_state(rep):

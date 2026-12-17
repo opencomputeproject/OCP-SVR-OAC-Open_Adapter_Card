@@ -1,8 +1,9 @@
 {
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json",
   "oac_cid": {
     "metadata": {
-      "schema_version": "0.9",
-      "oac_spec_revision": "0.9",
+      "oac_cid_spec_revision": "0.9",
+      "oac_base_spec_revision": "0.9",
       "description": "Excursion example, conservative declaration: +50V, BK125, 4800 W OPL-MAX. A large accelerator whose transient behavior is materially better than the Base Specification Section 10.1.4 ceiling, and which declares that rather than leaving a platform to assume the worst. At 10 us the specification permits 3.00 and this card declares 2.60; at 10 ms the specification permits 2.0004 and this card declares 1.55. Across eight such cards on a shared primary power path that difference is the whole budget. This file is pretty-printed for review. A real CID is minified."
     },
     "power": {

@@ -1,0 +1,499 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-ConnectorProfile-v0.9.schema.json",
+  "title": "OAC Connector Profile",
+  "description": "Structural schema for an OCP-ratified OAC connector profile document, revision 0.9. A connector profile is a named, reusable pinout definition that a CID may reference in place of declaring high_speed_lanes, clocking, and discrete_signals inline. An upstream management controller is expected to carry built-in knowledge of every profile ratified at or before the declared oac_cid_spec_revision; it does not fetch profiles at runtime. This schema is deliberately self-contained rather than referencing the CID schema, so that a validator never needs to resolve a second document over the network. The signal-section definitions below are therefore maintained in step with OAC-CID-v0.9.schema.json and shall not be allowed to drift. Semantic rules this schema cannot express -- chiefly the Section 8.4 prohibition on mixing connector geometry classes within applicable_conns, and the Section 8.5 agreement between the profile_id position segment and the applicable_conns field -- are enforced by the validation tooling.",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "required": [
+    "$schema",
+    "oac_connector_profile"
+  ],
+  "patternProperties": {
+    "^\\$comment": {
+      "$ref": "#/$defs/comment"
+    }
+  },
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-ConnectorProfile-v0.9.schema.json",
+      "description": "Identifies the schema this document conforms to. Required in every connector profile instance. An upstream management controller shall ignore this key; it exists for authoring and validation tooling and carries no runtime meaning."
+    },
+    "oac_connector_profile": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "profile_id",
+        "oac_cid_spec_revision",
+        "profile_version",
+        "applicable_conns"
+      ],
+      "description": "A profile supplies a connector's signal definition in its entirety. It deliberately does not declare id, populated, impedance_ohm, mpesti_capable, or connector_profile -- those are properties of a connector position on a particular OAC, not of a reusable pinout, and the referencing CID states them itself.",
+      "patternProperties": {
+        "^\\$comment": {
+          "$ref": "#/$defs/comment"
+        }
+      },
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "pattern": "^OAC-PROF-(CONN0|CONN[1-6]|CONN|CABLE)-.+-v[0-9]+$",
+          "description": "Ratified identifier for this profile, matching the value a CID places in connector.connector_profile. Form: OAC-PROF-<position segment>-<protocol>-x<lanes>-<direction>-v<n>, with IN for INBOUND and OUT for OUTBOUND. The position segment is derived from applicable_conns and is never chosen independently: [CONN0] gives CONN0, a single CONN1 through CONN6 token gives that position, more than one token or the CONN1-6 shorthand gives CONN, and [CABLE] gives CABLE. The -minified suffix some distributions carry is a filename convention only and never appears in this value."
+        },
+        "oac_cid_spec_revision": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$",
+          "description": "Revision of the OAC CID Specification this profile conforms to, as major.minor. Renamed from schema_version in the 2026-12-16 revision. Note that a profile declares no oac_base_spec_revision -- it describes a pinout, not an OAC, and so has no Base Specification design target of its own."
+        },
+        "profile_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$",
+          "description": "Revision of this profile document itself, as major.minor. Independent of oac_cid_spec_revision: a profile may be revised within a single CID Specification revision. Distinct again from the -v<n> suffix of profile_id, which identifies the ratified profile as a whole and changes only when a pinout change makes the profile incompatible with its predecessor."
+        },
+        "applicable_conns": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Connector positions this profile is ratified for use at. Records where the profile was ratified, which is a property of the baseboard it was drawn against, not merely pin geometry -- so a profile may legitimately name one specific position such as CONN6. The one hard rule, which this schema cannot express, is that a single array shall not mix connector geometry classes: CONN0 has nine assignable columns, each of CONN1 through CONN6 has eight, and CABLE differs again, so a mixed array leaves the column count undefined.",
+          "items": {
+            "enum": [
+              "CONN0",
+              "CONN1",
+              "CONN2",
+              "CONN3",
+              "CONN4",
+              "CONN5",
+              "CONN6",
+              "CONN1-6",
+              "CABLE"
+            ]
+          }
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable summary of the profile. Shall not be relied upon by automated systems."
+        },
+        "high_speed_lanes": {
+          "$ref": "#/$defs/highSpeedLanes"
+        },
+        "clocking": {
+          "$ref": "#/$defs/clocking"
+        },
+        "discrete_signals": {
+          "$ref": "#/$defs/discreteSignals"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "comment": {
+      "type": "string",
+      "description": "Authoring aid. Permitted anywhere in this document and shall be ignored by an upstream management controller. A production profile is minified and would not normally carry one."
+    },
+    "pinLabel": {
+      "type": "string",
+      "pattern": "^[A-N][0-9]{1,2}$",
+      "description": "Physical pin label: a row letter A through N followed by a column number. Pin A1 is permanently reserved for OAC_PRSNT#/M-PESTI per the OAC Base Specification and is never assigned to a lane, clock, or discrete signal."
+    },
+    "highSpeedLanes": {
+      "description": "Either a single protocol group object or an array of up to 8 protocol groups. A single object is treated as equivalent to a one-element array. Group names shall be unique within the profile, which is not expressible here.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/protocolGroup"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/protocolGroup"
+          }
+        }
+      ]
+    },
+    "protocolGroup": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "name",
+        "protocol",
+        "link_direction",
+        "total_lanes",
+        "lanes"
+      ],
+      "patternProperties": {
+        "^\\$comment": {
+          "$ref": "#/$defs/comment"
+        }
+      },
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+          "description": "snake_case identifier for this protocol group, unique within the profile. A CID that references this profile inherits these names, and SCD cid_binding.cid_group_name resolves against them."
+        },
+        "protocol": {
+          "enum": [
+            "PCIe Gen4",
+            "PCIe Gen5",
+            "PCIe Gen6",
+            "PCIe Gen7",
+            "UALink 1.0",
+            "UALink 2.0",
+            "UALink 3.0",
+            "UALoE 200G",
+            "CXL 1.1/2.0/3.0",
+            "CXL 4.0",
+            "NVLink 4.0",
+            "NVLink 5.0",
+            "NVLINK 6.0",
+            "Ethernet 200G",
+            "Ethernet 400G",
+            "Ethernet 800G",
+            "USB 2.0",
+            "USB 3.2 Gen1",
+            "USB 3.2 Gen2",
+            "USB4 Gen2",
+            "USB4 Gen3"
+          ],
+          "description": "Protocol and generation carried on this group, per Table 7.5-1."
+        },
+        "link_direction": {
+          "enum": [
+            "INBOUND",
+            "OUTBOUND"
+          ],
+          "description": "Primary direction of data flow from the baseboard perspective."
+        },
+        "total_lanes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32,
+          "description": "Total lane positions allocated to this group, counted one-directionally."
+        },
+        "minimum_lanes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32,
+          "description": "Vendor-declared operational floor. Absence means no floor applies and is not a warning condition. Required lanes are derived, so lane objects carry no required field."
+        },
+        "lanes": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Pin assignments for individual lanes, all RX entries in ascending lane_index order followed by all TX entries.",
+          "items": {
+            "type": "object",
+            "unevaluatedProperties": false,
+            "required": [
+              "lane_index",
+              "direction",
+              "pin_positive",
+              "pin_negative"
+            ],
+            "patternProperties": {
+              "^\\$comment": {
+                "$ref": "#/$defs/comment"
+              }
+            },
+            "properties": {
+              "lane_index": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 31
+              },
+              "direction": {
+                "enum": [
+                  "TX",
+                  "RX",
+                  "BI"
+                ],
+                "description": "Direction from the OAC's perspective. BI is used for half-duplex protocols such as USB 2.0."
+              },
+              "pin_positive": {
+                "$ref": "#/$defs/pinLabel"
+              },
+              "pin_negative": {
+                "$ref": "#/$defs/pinLabel"
+              }
+            }
+          }
+        }
+      }
+    },
+    "clocking": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "unevaluatedProperties": false,
+        "required": [
+          "clock_id",
+          "clock_type",
+          "frequency_mhz",
+          "direction",
+          "required",
+          "ssc_supported"
+        ],
+        "patternProperties": {
+          "^\\$comment": {
+            "$ref": "#/$defs/comment"
+          }
+        },
+        "properties": {
+          "clock_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "clock_type": {
+            "enum": [
+              "REFCLK_DIFF",
+              "REFCLK_SINGLE"
+            ]
+          },
+          "frequency_mhz": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "pin_positive": {
+            "$ref": "#/$defs/pinLabel"
+          },
+          "pin_negative": {
+            "$ref": "#/$defs/pinLabel"
+          },
+          "pin": {
+            "$ref": "#/$defs/pinLabel"
+          },
+          "direction": {
+            "enum": [
+              "INPUT",
+              "OUTPUT"
+            ]
+          },
+          "associated_lanes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "ssc_supported": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "allOf": [
+          {
+            "$comment": "Section 7.4.4: a differential clock carries a pin pair and no single pin.",
+            "if": {
+              "properties": {
+                "clock_type": {
+                  "const": "REFCLK_DIFF"
+                }
+              },
+              "required": [
+                "clock_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "pin_positive",
+                "pin_negative"
+              ],
+              "not": {
+                "required": [
+                  "pin"
+                ]
+              }
+            }
+          },
+          {
+            "$comment": "Section 7.4.4: a single-ended clock carries one pin and no pair.",
+            "if": {
+              "properties": {
+                "clock_type": {
+                  "const": "REFCLK_SINGLE"
+                }
+              },
+              "required": [
+                "clock_type"
+              ]
+            },
+            "then": {
+              "required": [
+                "pin"
+              ],
+              "allOf": [
+                {
+                  "not": {
+                    "required": [
+                      "pin_positive"
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "required": [
+                      "pin_negative"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "discreteSignals": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "unevaluatedProperties": false,
+        "required": [
+          "signal_name",
+          "pin",
+          "direction",
+          "active_level",
+          "voltage_level_v",
+          "driver_type",
+          "default_state",
+          "required"
+        ],
+        "patternProperties": {
+          "^\\$comment": {
+            "$ref": "#/$defs/comment"
+          }
+        },
+        "properties": {
+          "signal_name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Vendor-defined names shall use the VENDOR_ prefix; active-low signals shall end with #."
+          },
+          "pin": {
+            "$ref": "#/$defs/pinLabel"
+          },
+          "direction": {
+            "enum": [
+              "INPUT",
+              "OUTPUT"
+            ]
+          },
+          "active_level": {
+            "enum": [
+              "ACTIVE_LOW",
+              "ACTIVE_HIGH"
+            ]
+          },
+          "voltage_level_v": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "driver_type": {
+            "enum": [
+              "PUSH_PULL",
+              "OPEN_DRAIN"
+            ]
+          },
+          "default_state": {
+            "enum": [
+              "HIGH",
+              "LOW",
+              "HIZ"
+            ]
+          },
+          "pullup_required": {
+            "type": "boolean"
+          },
+          "pullup_voltage_v": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "pullup_kohm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "pulldown_required": {
+            "type": "boolean"
+          },
+          "pulldown_voltage_v": {
+            "type": "number",
+            "minimum": 0
+          },
+          "pulldown_kohm": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "allOf": [
+          {
+            "$comment": "Section 7.4.5: a required pull-up carries a pull-up voltage.",
+            "if": {
+              "properties": {
+                "pullup_required": {
+                  "const": true
+                }
+              },
+              "required": [
+                "pullup_required"
+              ]
+            },
+            "then": {
+              "required": [
+                "pullup_voltage_v"
+              ]
+            }
+          },
+          {
+            "$comment": "Section 7.4.5: a required pull-down carries a pull-down voltage.",
+            "if": {
+              "properties": {
+                "pulldown_required": {
+                  "const": true
+                }
+              },
+              "required": [
+                "pulldown_required"
+              ]
+            },
+            "then": {
+              "required": [
+                "pulldown_voltage_v"
+              ]
+            }
+          },
+          {
+            "$comment": "Section 7.4.5 note: pullup_required and pulldown_required are mutually exclusive.",
+            "not": {
+              "properties": {
+                "pullup_required": {
+                  "const": true
+                },
+                "pulldown_required": {
+                  "const": true
+                }
+              },
+              "required": [
+                "pullup_required",
+                "pulldown_required"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}
