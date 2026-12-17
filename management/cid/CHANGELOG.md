@@ -4,6 +4,56 @@ All notable changes to the OAC Connector Interface Definition (CID) specificatio
 
 ---
 
+## [0.9] — 2026-12-17 — Tooling only: the CID Editor's `$schema` field becomes editable
+
+No change to the specification, the schemas, or any published document. The `$schema` requirement,
+both default URIs, and the rule that a CID is an object of exactly `"$schema"` and `"oac_cid"` are
+exactly as the 2026-12-16 revision left them.
+
+### Changed — `$schema` is now a default rather than a constraint
+
+The Document Identity field was read-only on the argument that the value is not the author's to
+choose. That argument held for the common case and failed for every other one. A schema under
+review lives at a different tag; a vendor validating internally before publication points at a fork
+or at a local copy; a document authored against the next revision has to name it before the editor
+has moved. In each case the editor could write the document but not the one line that says what it
+is, and the author's only recourse was to export and hand-edit — which is precisely the
+unreviewed, invisible retarget the read-only field was meant to prevent.
+
+Both fields — Document Identity in CID mode and the `$schema` row in Profile Identity — are now
+ordinary text inputs, still filled at startup from the `CID_SCHEMA_URI` / `PROFILE_SCHEMA_URI`
+constants, which remain the one place to change when the release tag moves. `buildSchema()` and
+`buildProfileJSON()` read the field instead of the constant and still assign it first, so `$schema`
+stays the document's first member. A **Default** button beside each field restores the pinned URI,
+and clearing the form restores it too: a cleared form is a new document.
+
+Three things keep an edit from being silent. The input turns amber for as long as its value differs
+from the default. The validator's existing `$schema` warning now names both URIs and says plainly
+that a divergence is deliberate if the document targets another revision, a fork, or a local copy.
+And a blank field omits the key rather than quietly restoring the default, which is how every other
+required text field in the editor behaves and which makes the "root `$schema` is required" error
+reachable from Guided mode for the first time.
+
+### Changed — importing a document keeps the `$schema` it declares
+
+Import used to retarget. The field was a mirror of a constant, so a file naming any other schema was
+rewritten to the editor's on the next save, and the identity banner said so. Now the field is
+populated from the raw imported object before the form is repopulated, so a declared `$schema`
+survives the round trip whatever it says, and the banner reports what was found instead of what will
+be overwritten. A file that declares none still gets the default filled in — it predates the
+2026-12-16 revision, and saving from the editor is what adds the key.
+
+One consequence is worth recording, because it inverts a rule the previous revision established.
+Guided mode validates the object the editor has just rebuilt, which is why the superseded-key
+messages can only ever fire in Manual mode and why `describeImportedIdentity()` exists. `$schema` is
+now the exception: the rebuilt object carries the imported value, so `validateCID()` sees it and
+keeps warning for as long as it differs. It is reported in both places deliberately — the banner
+says what the file declared, the validator says the value is still not the default. The rule for
+every *other* import-time check is unchanged: put it in `describeImportedIdentity()`, not in
+`validateCID()`.
+
+---
+
 ## [0.9] — 2026-12-16 — Workstream review revision 5: document identity — a root `$schema`, two published JSON Schemas, and the revision fields renamed
 
 In-place revision of the v0.9 document; the version identifier is unchanged. **Breaking for an

@@ -234,17 +234,23 @@
     .field-row .field { flex: 1; min-width: 0; }
 
     /* ── Document identity ── */
-    /* $schema is emitted from a constant rather than typed, so its input is
-       read-only. It is shown anyway: a document that validates against the
-       wrong schema, or against none, is the failure that otherwise goes
-       unnoticed until someone else runs a validator. */
-    input[readonly] {
-      background: var(--ocp-mid);
-      color: var(--ocp-muted);
-      cursor: default;
+    /* $schema is editable, and defaults to the URI of the schema this editor
+       writes against. It is shown rather than emitted invisibly because a
+       document that validates against the wrong schema, or against none, is
+       the failure that otherwise goes unnoticed until someone else runs a
+       validator. Monospaced and set small because the value is a long URI.
+       The row turns amber while the value differs from the default, so a
+       deliberate retarget stays visible without being treated as an error. */
+    input.uri-input {
       font-family: "Consolas", "Fira Code", "SF Mono", monospace;
       font-size: 0.72rem;
     }
+    input.uri-input.custom {
+      border-color: var(--yellow);
+    }
+    .uri-row { display: flex; gap: 8px; align-items: center; }
+    .uri-row input { flex: 1; min-width: 0; }
+    .uri-row .btn { white-space: nowrap; flex-shrink: 0; }
     .identity-banner {
       display: none;
       border: 1px solid var(--yellow);
@@ -784,8 +790,11 @@
         <div class="identity-banner" id="cid-identity-banner"></div>
         <div class="field">
           <label>$schema <span class="tip-icon" style="margin-left:4px">?<span class="tip-bubble">URI of the OAC CID JSON Schema this document is validated against. It sits at the document root alongside oac_cid, not inside metadata, and became required in the 2026-12-16 revision. This is not the JSON Schema dialect URI &mdash; that appears only inside the schema file itself.</span></span> <span class="req">*</span></label>
-          <input type="text" id="f-schema" readonly />
-          <div class="hint">Emitted automatically and not editable here. The URI is pinned to the <code>cid-v0.9</code> release tag rather than to <code>main</code>, so a document keeps validating against the schema it was authored for even after the schema is revised. Importing a document that names a different schema leaves a note above; re-saving retargets it to this one.</div>
+          <div class="uri-row">
+            <input type="text" id="f-schema" class="uri-input" placeholder="https://raw.githubusercontent.com/&hellip;/OAC-CID-v0.9.schema.json" oninput="onSchemaFieldEdit()" />
+            <button class="btn btn-secondary btn-sm" id="f-schema-reset" onclick="resetSchemaField()" title="Restore the URI this editor writes against">↺ Default</button>
+          </div>
+          <div class="hint">Filled in for you with the schema this editor writes against, pinned to the <code>cid-v0.9</code> release tag rather than to <code>main</code>, so a document keeps validating against the schema it was authored for even after the schema is revised. Edit it to target a different revision, a fork, or a local copy &mdash; the field turns amber and the validator warns, but the value you type is the value that is written. <strong>Default</strong> restores the pinned URI. Clearing the field omits <code>$schema</code> entirely, which the validator reports as an error.</div>
         </div>
       </div>
 
@@ -917,8 +926,11 @@
         <div class="identity-banner" id="profile-identity-banner"></div>
         <div class="field">
           <label>$schema <span class="tip-icon" style="margin-left:4px">?<span class="tip-bubble">URI of the OAC connector profile JSON Schema this document is validated against. It sits at the document root alongside oac_connector_profile, and became required in the 2026-12-16 revision. A profile embedded in a baseboard capability declaration is a fragment rather than a document and correctly carries no $schema.</span></span> <span class="req">*</span></label>
-          <input type="text" id="pf-schema" readonly />
-          <div class="hint">Emitted automatically and not editable here. The connector profile schema is a standalone file, not a fragment of the CID schema, so a profile exported from this editor validates on its own.</div>
+          <div class="uri-row">
+            <input type="text" id="pf-schema" class="uri-input" placeholder="https://raw.githubusercontent.com/&hellip;/OAC-ConnectorProfile-v0.9.schema.json" oninput="onSchemaFieldEdit()" />
+            <button class="btn btn-secondary btn-sm" id="pf-schema-reset" onclick="resetSchemaField()" title="Restore the URI this editor writes against">↺ Default</button>
+          </div>
+          <div class="hint">Filled in for you and editable. The connector profile schema is a standalone file, not a fragment of the CID schema, so a profile exported from this editor validates on its own. Edit the URI to target a different revision or a local copy; <strong>Default</strong> restores the pinned one. Clearing the field omits <code>$schema</code> entirely, which the validator reports as an error.</div>
         </div>
         <div class="field">
           <label>profile_id <span class="req">*</span></label>
@@ -1041,14 +1053,53 @@
       updatePreview();
     }
 
-    // The two $schema inputs are read-only mirrors of the constants the
-    // exporters emit, so they are filled from those constants rather than
-    // hard-coded in the markup -- one place to change when the tag moves.
+    // ── The $schema inputs ────────────────────────────────────────────────────
+    // Both are editable and both default to the constants the exporters used to
+    // emit unconditionally, so the constants remain the one place to change
+    // when the release tag moves. What the field holds is what gets written:
+    // a value the author typed is never silently replaced, and an empty field
+    // omits the key rather than quietly restoring the default -- which is how
+    // every other required text field in this editor behaves, and what makes
+    // the validator's "root $schema is required" reachable from guided mode.
+    function defaultSchemaURI(mode) {
+      return (mode || appMode) === 'profile' ? PROFILE_SCHEMA_URI : CID_SCHEMA_URI;
+    }
+
     function showSchemaURIs() {
-      const c = document.getElementById('f-schema');
-      if (c) c.value = CID_SCHEMA_URI;
-      const p = document.getElementById('pf-schema');
-      if (p) p.value = PROFILE_SCHEMA_URI;
+      setVal('f-schema', CID_SCHEMA_URI);
+      setVal('pf-schema', PROFILE_SCHEMA_URI);
+      markSchemaFields();
+    }
+
+    // Amber border whenever the field no longer matches the default. Not an
+    // error -- targeting a fork or a local copy is legitimate -- but it should
+    // never be possible to retarget a document without seeing that you did.
+    function markSchemaFields() {
+      [['f-schema', 'cid'], ['pf-schema', 'profile']].forEach(([id, m]) => {
+        const e = document.getElementById(id);
+        if (e) e.classList.toggle('custom', e.value.trim() !== defaultSchemaURI(m));
+      });
+    }
+
+    function onSchemaFieldEdit() { markSchemaFields(); updatePreview(); }
+
+    function resetSchemaField() {
+      setVal(appMode === 'profile' ? 'pf-schema' : 'f-schema', defaultSchemaURI());
+      markSchemaFields();
+      updatePreview();
+    }
+
+    // Mirror a parsed document's $schema into the field. A document that
+    // carries the key keeps its own value, however it diverges -- preserving it
+    // is the point of the field being editable. A document that carries no
+    // $schema at all predates the 2026-12-16 revision, so the field falls back
+    // to the default and the identity banner says that saving will add it.
+    function applySchemaField(obj, mode) {
+      const id = mode === 'profile' ? 'pf-schema' : 'f-schema';
+      setVal(id, obj && Object.prototype.hasOwnProperty.call(obj, '$schema')
+        ? String(obj.$schema ?? '')
+        : defaultSchemaURI(mode));
+      markSchemaFields();
     }
 
     function buildConnTabs() {
@@ -1912,12 +1963,14 @@
     }
 
     // ── Schema identity ───────────────────────────────────────────────────────
-    // The $schema key every document this editor emits carries as its first
-    // member. It names the OAC JSON Schema the document is validated against,
-    // and is pinned to a release tag rather than to main so that a document
-    // keeps validating against the schema it was authored for. It is NOT the
-    // JSON Schema dialect URI -- that appears only inside the schema files
-    // themselves. Update both constants together with the schema files.
+    // The default value of the $schema key, which every document this editor
+    // emits carries as its first member. It names the OAC JSON Schema the
+    // document is validated against, and is pinned to a release tag rather than
+    // to main so that a document keeps validating against the schema it was
+    // authored for. It is NOT the JSON Schema dialect URI -- that appears only
+    // inside the schema files themselves. Update both constants together with
+    // the schema files. These are defaults, not constraints: the author can
+    // retarget either one in the Document Identity / Profile Identity field.
     const CID_SCHEMA_URI =
       'https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/' +
       'refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json';
@@ -1927,7 +1980,12 @@
 
     // ── JSON builder ──────────────────────────────────────────────────────────
     function buildSchema() {
-      const obj = { $schema: CID_SCHEMA_URI, oac_cid: {} };
+      // $schema comes from the field, not the constant, and is assigned first
+      // so it stays the first member of the document. A blank field omits it.
+      const obj = {};
+      const sch = v('f-schema');
+      if (sch) obj.$schema = sch;
+      obj.oac_cid = {};
       const cid = obj.oac_cid;
 
       // metadata
@@ -2085,10 +2143,12 @@
       // absent $schema is exactly the failure that goes unnoticed.
       const wantSchema = mode === 'profile' ? PROFILE_SCHEMA_URI : CID_SCHEMA_URI;
       if (obj.$schema === undefined) {
-        E('root $schema is required; it shall be "' + wantSchema + '"');
+        E('root $schema is required; the URI this editor writes against is "' + wantSchema +
+          '". Use Default beside the $schema field to restore it.');
       } else if (obj.$schema !== wantSchema) {
-        W('root $schema is "' + obj.$schema + '"; this editor emits "' + wantSchema +
-          '". Re-save to retarget the document, or keep the file with the tooling that authored it.');
+        W('root $schema is "' + obj.$schema + '"; this editor writes against "' + wantSchema +
+          '". Deliberate if the document targets another revision, a fork, or a local copy of the ' +
+          'schema; otherwise use Default beside the $schema field.');
       }
 
       if (mode === 'profile') {
@@ -2812,15 +2872,19 @@
 
     function buildProfileJSON() {
       const s = connState['PROFILE'];
-      const prof = {
-        $schema: PROFILE_SCHEMA_URI,
+      // As in buildSchema(): the field is the source, assigned first, omitted
+      // when blank.
+      const prof = {};
+      const sch = v('pf-schema');
+      if (sch) prof.$schema = sch;
+      Object.assign(prof, {
         oac_connector_profile: {
           profile_id:            v('pf-profile-id')       || '',
           oac_cid_spec_revision: v('pf-cid-spec-rev')     || '0.9',
           profile_version:       v('pf-profile-version')  || '1.0',
           applicable_conns: acTokens(),
         }
-      };
+      });
       const desc = v('pf-desc');
       if (desc) prof.oac_connector_profile.description = desc;
 
@@ -2865,6 +2929,9 @@
 
     function populateProfileFromObj(obj) {
       const p = obj.oac_connector_profile;
+      // Profile identity. $schema is on the document root, beside
+      // oac_connector_profile rather than inside it.
+      applySchemaField(obj, 'profile');
       setVal('pf-profile-id',         p.profile_id          || '');
       // schema_version is the pre-2026-12-16 spelling, read so that older
       // profiles still load; re-saving writes the current name.
@@ -2908,10 +2975,15 @@
     // ── Document identity on import ────────────────────────────────────────────
     // The validation engine already knows about the missing $schema and the
     // superseded field names, but in Guided mode it validates the object this
-    // editor has just rebuilt -- by then the legacy keys are gone and the
-    // $schema is correct, so those messages can never fire. The report below
-    // is taken from the raw imported object instead, and says plainly what the
-    // file declared and what saving it will rewrite.
+    // editor has just rebuilt -- by then the legacy keys are gone, so those
+    // messages can never fire. The report below is taken from the raw imported
+    // object instead, and says plainly what the file declared and what saving
+    // it will rewrite. Any future "the validator should catch X on import"
+    // check has the same blindness: put it here, not in validateCID.
+    // ($schema is the one exception, since the field now carries the imported
+    // value straight back into the rebuilt object. It is reported in both
+    // places on purpose -- here to say what the file declared, there to keep
+    // warning for as long as the value differs.)
     function describeImportedIdentity(obj, mode) {
       const items = [];
       const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -2919,11 +2991,13 @@
 
       if (obj.$schema === undefined) {
         items.push('The file declares no root <code>$schema</code>. It became required in the ' +
-                   '2026-12-16 revision; saving from here adds it.');
+                   '2026-12-16 revision, so the field has been filled with the URI this editor ' +
+                   'writes against and saving from here adds it.');
       } else if (obj.$schema !== want) {
         items.push('The file declares <code>$schema</code> <code>' + esc(obj.$schema) + '</code>, ' +
-                   'which is not the URI this editor emits. Saving from here retargets it; ' +
-                   'keep the file with the tooling that authored it if that is not what you want.');
+                   'which is not the URI this editor writes against. It has been kept as the ' +
+                   'file declared it and saving from here preserves it; use <strong>Default</strong> ' +
+                   'beside the field to retarget the document.');
       }
 
       // renamed(oldKey, newKey, container, label) -- one entry per key that moved
@@ -3009,6 +3083,9 @@
     function populateFromObj(obj) {
       suppressPreview = true;
       const cid = obj.oac_cid || obj;
+
+      // Document identity. Read off the document root, not metadata.
+      applySchemaField(obj, 'cid');
 
       // metadata
       const meta = cid.metadata || {};
@@ -3158,6 +3235,10 @@
         // is 1.0. They are not the same number and shall not be reset together.
         ['pf-profile-id','pf-cid-spec-rev','pf-profile-version','pf-desc'].forEach(id =>
           setVal(id, id==='pf-cid-spec-rev' ? '0.9' : id==='pf-profile-version' ? '1.0' : ''));
+        // Likewise $schema: a cleared form is a new document, and a new
+        // document targets the schema this editor writes against.
+        setVal('pf-schema', PROFILE_SCHEMA_URI);
+        markSchemaFields();
         connState['PROFILE'] = freshProfileState();
         suppressPreview = false;
         renderProfilePanel();
@@ -3166,6 +3247,9 @@
       }
       ['f-cid-spec-rev','f-base-spec-rev','f-desc','f-voltage','f-conn-type',
        'f-opl-max','f-opl-emg','f-opl-eff','f-opl-red','f-opl-set-min','f-pct','f-iana-pen'].forEach(id => setVal(id,''));
+      // $schema clears to the default, not to empty -- see the profile branch.
+      setVal('f-schema', CID_SCHEMA_URI);
+      markSchemaFields();
       excEnabled = false; excState = []; setVal('f-exc-enable', false); renderExc();
       CONN_IDS.forEach(id => {
         connState[id] = {
@@ -3296,7 +3380,7 @@
     // ── Help modal ──────────────────────────────────────────────────────────
     const HELP_REF_DATA = [
       // Metadata
-      {f:'$schema',           s:'Root',      t:'string',  r:true,  d:'URI of the OAC CID JSON Schema this document is validated against. Sits at the document root alongside oac_cid, not inside metadata. Required as of the 2026-12-16 revision.'},
+      {f:'$schema',           s:'Root',      t:'string',  r:true,  d:'URI of the OAC CID JSON Schema this document is validated against. Sits at the document root alongside oac_cid, not inside metadata. Required as of the 2026-12-16 revision. Defaults to the URI this editor writes against and is editable.'},
       {f:'oac_cid_spec_revision',  s:'Metadata', t:'string', r:true, d:'Revision of the OAC CID Specification this document is written against (e.g. "0.9"). Renamed in the 2026-12-16 revision, from schema_version.'},
       {f:'oac_base_spec_revision', s:'Metadata', t:'string', r:true, d:'OCP OAC Base Specification revision this OAC targets (e.g. "0.9"). Renamed in the 2026-12-16 revision, from oac_spec_revision.'},
       {f:'description',       s:'Metadata',  t:'string',  r:false, d:'Human-readable OAC description for display and logging purposes.'},
@@ -3410,7 +3494,7 @@
         <!-- Getting Started -->
         <div class="help-panel active" id="hp-gs">
           <div class="help-step"><div class="help-step-num">1</div><div class="help-step-body"><h4>Choose a mode</h4><p>Use the <strong>CID</strong> / <strong>Connector Profile</strong> toggle in the header to select what you're authoring. A CID describes a complete OAC. A Connector Profile defines a reusable, OCP-ratified pinout for a single connector position.</p></div></div>
-          <div class="help-step"><div class="help-step-num">2</div><div class="help-step-body"><h4>Fill in Metadata &amp; Power</h4><p>In CID mode, the Document Identity section shows the <code>$schema</code> the file will declare &mdash; it is emitted for you and is not editable. Start with the Metadata section (<code>oac_cid_spec_revision</code>, <code>oac_base_spec_revision</code>, OAC description), then complete the Power section (input voltage, connector type, and all required OPL fields).</p></div></div>
+          <div class="help-step"><div class="help-step-num">2</div><div class="help-step-body"><h4>Fill in Metadata &amp; Power</h4><p>In CID mode, the Document Identity section shows the <code>$schema</code> the file will declare. It is filled in for you with the schema this editor writes against, and you can edit it to target a different revision, a fork, or a local copy; the field turns amber while it differs from the default, and <strong>Default</strong> puts the pinned URI back. Start with the Metadata section (<code>oac_cid_spec_revision</code>, <code>oac_base_spec_revision</code>, OAC description), then complete the Power section (input voltage, connector type, and all required OPL fields).</p></div></div>
           <div class="help-step"><div class="help-step-num">3</div><div class="help-step-body"><h4>Configure Connectors</h4><p>Use the left nav to jump to each connector (CONN0–CONN6). Mark a connector as Populated to unlock its signal sections. For each connector, either reference an OCP-ratified Connector Profile, or define High-Speed Lanes, Clocking, and Discrete Signals explicitly — not both.</p></div></div>
           <div class="help-step"><div class="help-step-num">4</div><div class="help-step-body"><h4>Assign Pins</h4><p>Expand the Visual Pin Map for each connector to assign physical pins to lane signals, clock signals, and discrete signals by clicking on pin cells. The map enforces position constraints automatically.</p></div></div>
           <div class="help-step"><div class="help-step-num">5</div><div class="help-step-body"><h4>Validate &amp; Export</h4><p>Watch the validation badge in the JSON Preview panel for errors and warnings. When the badge shows ✓ Valid, use <strong>Export JSON</strong> to save your CID as a formatted or minified JSON file ready for firmware integration.</p></div></div>
