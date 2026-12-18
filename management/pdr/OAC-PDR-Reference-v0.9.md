@@ -515,74 +515,23 @@ State 4 is misread in both directions. It does not mean the Assignment was malfo
 
 Four consistency rules run across every record above. Three are requirements of the companion specifications and one is a requirement of DSP0251.
 
-**One `PLDMTerminusHandle`.** Every record in this document carries the same value. They are all published by the same terminus — the OAC's management controller.
+1. **One `PLDMTerminusHandle`.** Every record in this document carries the same value. They are all published by the same terminus — the OAC's management controller.
 
-**One `ContainerID` identifies the OAC.** The same value appears on all four File Descriptor PDRs and all nine sensor PDRs, so that a consumer which has found one OAC management record can find the rest. The logical association of Section 5.2 establishes a second container, which is a different relationship and does not displace this one.
+2. **One `ContainerID` identifies the OAC.** The same value appears on all four File Descriptor PDRs and all nine sensor PDRs, so that a consumer which has found one OAC management record can find the rest. The logical association of Section 5.2 establishes a second container, which is a different relationship and does not displace this one.
 
-**`EntityInstanceNumber` distinguishes the files.** The four files take four distinct values within the container, and each file's sensors repeat that file's value. DSP0251 requires the distinctness independently of anything the OAC specifications say: every entity within a `ContainerID` has a unique instance number.
+3. **`EntityInstanceNumber` distinguishes the files.** The four files take four distinct values within the container, and each file's sensors repeat that file's value. DSP0251 requires the distinctness independently of anything the OAC specifications say: every entity within a `ContainerID` has a unique instance number.
 
-**A sensor is bound to its file by entity identification.** A sensor PDR carries the same `EntityType`, `EntityInstanceNumber`, and `ContainerID` as the File Descriptor PDR of the file it reports on. There is no other binding, and getting these three wrong silently attaches a sensor to the wrong file — the transport raises no error, and the upstream management controller reads a plausible value for a file it did not ask about.
-
----
-
-## 11. Traceability
-
-Every record in this document is required or permitted by a clause of a companion specification. Where this document and that clause differ, the clause governs.
-
-| Records | Governing clauses |
-|---------|-------------------|
-| Metadata file properties, File Descriptor PDR, state sensor (Sections 6.1, 6.2, 6.4) | OAC-METADATA-SPEC Sections 6.1 and 6.3 |
-| Metadata size sensor (Section 6.3) | DSP0242, Fixed Length File *should*. Not required by OAC-METADATA-SPEC. |
-| CID file properties, File Descriptor PDR, both sensors (Sections 7.1–7.4) | OAC-CID-SPEC Sections 6.1 and 6.3 |
-| SCD Definition file properties, File Descriptor PDR, both sensors (Sections 8.1–8.4) | OAC-SCD-SPEC Sections 6.1 and 6.3, Table 6.3-1 |
-| SCD Assignment file properties, File Descriptor PDR, size and file state sensors (Sections 9.1–9.4) | OAC-SCD-SPEC Sections 8.1 and 8.2, Table 8.1-1 |
-| SCDA Acceptance State Sensor (Section 9.5) | OAC-SCD-SPEC Section 11.4, Table 11.4-1; energization disposition in Table 11.1-1 |
-| Entity Association PDRs (Sections 5.1 and 5.2) | Not required by any companion specification. Modeled on DSP2061 and defined by DSP0251. |
-| Cross-cutting rules (Section 10) | OAC-CID-SPEC Section 6.3; OAC-SCD-SPEC Sections 6.3 and 8.1; DSP0251 |
-
-### What is not here
-
-Neither Entity Association PDR is required by a companion specification. They are presented because they complete the model and because a consumer walking the PDR repository benefits from them, and an OAC that publishes the four File Descriptor PDRs and their sensors and no association records is conformant to all three specifications.
-
-The CID's FRU record structure is also outside this document: the records here describe the *file*, and DSP0257 together with OAC-CID-SPEC Section 6 describes what is inside it.
+4. **A sensor is bound to its file by entity identification.** A sensor PDR carries the same `EntityType`, `EntityInstanceNumber`, and `ContainerID` as the File Descriptor PDR of the file it reports on. There is no other binding, and getting these three wrong silently attaches a sensor to the wrong file — the transport raises no error, and the upstream management controller reads a plausible value for a file it did not ask about.
 
 ---
 
-## 12. Open Items
+## 11. Open Items
 
-The `FileCapabilities` bits that no companion specification fixes — `FileTrunc`, `DataVolatility`, `FcZeroLengthPermitted`, and `Read Polled` — are flagged for OCP OAC workstream resolution. The specifications constrain only the bits the transfer path depends on.
-
-DMTF attaches configuration rules to several of the remainder, notably that at least one of `Read Polled` and `Read Pushed` shall be set, and that `ExReadOpen` shall be permitted wherever `FcZeroLengthPermitted` is. The workstream should settle the full pattern for all four files and record it here, and should check the bit names it adopts against the edition of the DMTF file transfer specification current at that time — these bits have not always been named identically across the DMTF specifications that reference them. This document uses the DSP0251 names throughout.
-
-A second open item is the `FileClassification` value used for the two SCD files. `OtherFile` is the correct classification among those DMTF currently defines, but it says only what the files are *not*. A classification naming configuration content would be more useful, and the workstream may wish to raise one with DMTF.
-
-A third open item is the CID's `SuperiorDirectoryFileIdentifier`. OAC-METADATA-SPEC Section 6.3 and OAC-SCD-SPEC Section 6.3 each require `0xFFFF` on their own files' File Descriptor PDRs, absent a directory; OAC-CID-SPEC is silent. Nothing turns on the silence today, because the OAC management files are a flat set and no specification provides for a directory, but the four files should be stated alike. The workstream should close the gap in OAC-CID-SPEC Section 6.3.
+The OCP OAC Workstream has determined that `OtherFile` is the most appropriate DMTF-defined `FileClassification` value for the two SCD files. However, this classification indicates only what the files are not, rather than their intended purpose. Given that both SCD files serve configuration-related functions, the workstream will continue to monitor DMTF-defined `FileClassification` values for a more suitable alternative.
 
 ---
 
-## 13. Divergences From the Contributed Reference Material
-
-This document was built from a contributed DSP2061-style representation of the OAC file PDRs. That material supplied the two Entity Association PDRs, the record-by-record presentation, and the example values used throughout, none of which appears in any companion specification. Where it differed from a published specification, the specification was followed. Two further differences — the shape of the logical association record, and the example handle assignment — are a workstream modeling decision and an editorial one rather than specification conflicts, and their rows say so. The differences are listed here so that a reader holding the contributed material can reconcile the two.
-
-| Field | Contributed material | This document | Why |
-|-------|---------------------|---------------|-----|
-| `FileName`, all four files | `CID.json`, `SCDD.json`, `SCDA.json`, `OAC-Metadata.json`, marked as implementation-chosen | `OAC_CID.json`, `OAC_SCDD.json`, `OAC_SCDA.json`, `OAC_METADATA.json`, fixed | All four names are fixed by a companion specification and are not implementation choices. `OAC_METADATA.json` in particular is reserved, and discovery of the entire management model depends on it. |
-| CID device file state, `PossibleStates` | [1] | [1, 2] | OAC-CID-SPEC Section 6.3 requires state 2 so that a firmware update that replaces the CID is visible. A sensor that can only ever report *Not Changed* would carry no information. |
-| SCD Definition device file state, `PossibleStates` | [1] | [1, 2] | OAC-SCD-SPEC Table 6.3-1, same reasoning. |
-| Metadata device file state, `PossibleStates` | [1] | [1, 2] | Consistency with the other two fixed-length files; the metadata file is likewise replaced by firmware update. |
-| SCDA device file state, `PossibleStates` | [1, 2, 3, 5] | [1, 2], optionally 3 | OAC-SCD-SPEC Table 8.1-1 prohibits states 4 and 5. An oversize Assignment is rejected rather than truncated, so state 5 cannot arise. |
-| SCDA `FileCapabilities` | A single bit named for a draft capability | Six bits named and fixed individually | OAC-SCD-SPEC Section 8.1 fixes `FcWritesPermitted`, `ExWriteOpen`, `ExReadOpen`, `FileModify`, `DataType`, and `Read Pushed`. The contributed material used a bit name from an unpublished draft, which this repository does not cite. |
-| CID, SCDD, metadata `FileCapabilities` | `0` | Named bits set to zero | Equivalent for the bits the specifications fix, but the specifications do not fix the whole field; see Section 12. |
-| SCDA acceptance state 4 | *Written SCDA is malformed and cannot be understood* | *Not a valid configuration; a field in effect is unassigned* | OAC-SCD-SPEC Section 11.4 and Table 11.4-1 govern. A malformed Assignment is rejected and reports state 2; state 4 reports a document that was not rejected but that left a field in effect unassigned — either a defaulted `required` field or a held sentinel. Neither state permits energization, and this is the most consequential of the divergences: a controller implementing the contributed reading would treat as a hard failure a condition that is usually recoverable by writing a replacement Assignment. |
-| Metadata size sensor | Shown alongside the required records | Marked recommended | OAC-METADATA-SPEC requires only the state sensor on the metadata file. |
-| `FileMaximumSize` | Example sizes, marked as examples | Same examples, with the fixed-length rule stated | For the three fixed-length files the field is the exact transferred size rather than an upper bound. Only the Assignment's is a true maximum. |
-| Entity Association PDR note | Cites DSP0248 for the Linked Entity Association PDR relationship | Cites DSP0251 | PDR definitions moved to DSP0251 at DSP0248 1.4.0. |
-| Logical association record | Container entity is the metadata file (`EntityType` 9, instance 4, container 100); `ContainedEntityCount` 3; headed *Entity Association PDR for OAC File Metadata* and drawn as *Metadata Description* | Container entity is the OAC (`EntityType` 68, instance 1, container 0); `ContainedEntityCount` 4, the metadata file among them; titled *OAC Management File Set* | An OCP OAC workstream modeling decision, not a specification conflict — neither association record is required by any companion specification. The contributed record restated in the repository what the metadata file already states in its own content, and placed the association beneath one of the files it ranks alongside. Recast, the record says what only the repository can say: which of the OAC's contained entities are its management files. The physical association of Section 5.1 is unchanged, and so is every File Descriptor and sensor PDR. |
-| Example record handles | 1600 physical association; 1601–1603 CID; 1604–1606 Definition; 1607–1610 Assignment; 1611–1614 metadata, the logical association among them at 1612 | 1600 physical association, 1601 logical association, then 1602–1604 metadata, 1605–1607 CID, 1608–1610 Definition, 1611–1614 Assignment | Readability only. The contributed material numbered the files in the order it presented them, which put the metadata file last; this document presents the files in retrieval order and numbers them to match, so that a reader moving through Sections 5 through 9 meets ascending handles. Handles are implementation-chosen in both documents and nothing depends on either assignment — see Section 3 and the note following the Section 4 diagram. Every other field of every record is unaffected. |
-
----
-
-## 14. Revision History
+## 12. Revision History
 
 | Revision | Date | Change |
 |----------|------|--------|
@@ -591,6 +540,7 @@ This document was built from a contributed DSP2061-style representation of the O
 | 0.9 | 2026-12-02 | Tracks OAC-SCD-SPEC workstream review revision 7, which withdrew rejection reporting from that specification. Section 9.4's note on why *Wrapped* and *Truncated* cannot arise, and Section 9.5's note on how state 4 is misread, each drop a citation of a rejection code and state the outcome alone. No PDR field value carried a rejection code, and no record, handle, sensor identifier, or field value changes. |
 | 0.9 | 2026-12-03 | Tracks OAC-SCD-SPEC workstream review revision 8. The SCDA Acceptance State Sensor's state 3 row in Section 9.5 is restated: state 3 covers an Assignment still being validated as well as one not yet written, and the post-reset default carries one exception, the reset that restores a retained Assignment under OAC-SCD-SPEC Section 11.5.5. No record, handle, sensor identifier, or field value changes, and no divergence is added. |
 | 0.9 | 2026-12-11 | Two changes. **The logical containment Entity Association PDR is recast:** its container entity is now the OAC rather than the metadata file, placing it alongside the physical association of Section 5.1 as a second child of the OAC entity, and it names all four management files rather than three. Section 5.2 is retitled *OAC Management File Set*, and Sections 4 and 5 follow. **The example record handles are renumbered** into the order the document presents them — 1600 and 1601 for the two associations, then 1602–1604 metadata, 1605–1607 CID, 1608–1610 Definition, 1611–1614 Assignment. Section 13 gains a row for each change. Handles are implementation-chosen and nothing depends on their values; no record is added or removed, no sensor identifier, entity instance number, or other field value changes, and the total is still fifteen. |
+| 0.9 | 2026-12-18 | Clean up and removal of unncessary content. |
 
 ---
 
