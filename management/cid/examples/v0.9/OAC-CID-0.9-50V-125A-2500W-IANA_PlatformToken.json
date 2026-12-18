@@ -1,0 +1,28 @@
+{
+  "$schema": "https://raw.githubusercontent.com/opencomputeproject/OCP-SVR-OAC-Open_Adapter_Card/refs/tags/cid-v0.9/management/cid/OAC-CID-v0.9.schema.json",
+  "oac_cid": {
+    "metadata": {
+      "oac_cid_spec_revision": "0.9",
+      "oac_base_spec_revision": "0.9",
+      "description": "Example CID for an OAC that relies exclusively on the optional iana_pen and platform_token values to validate OAC-to-baseboard signal compatibility.",
+      "iana_pen": 42623,
+      "platform_token": "OAC-DWO-G01-P1042"
+    },
+    "power": {
+      "primary": {
+        "input_voltage": "+50V",
+        "connector_type": "125A",
+        "opl_max_w": 2500,
+        "opl_emg_w": 600
+      }
+    },
+    "connectors": [
+      {
+        "id": "CONN0",
+        "populated": true,
+        "impedance_ohm": 85,
+        "mpesti_capable": false
+      }
+    ]
+  }
+}
